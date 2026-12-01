@@ -12666,3 +12666,22 @@ lists the records.
   `stance` sets, so it never names a Hasso or Seigan set.
 - Tests: tests/stance_sets.lua (parity for both tables, totals, the menu,
   the gates, labels). Not checked in game.
+
+## 2026-12-01: guild rings for Nexus's NQ only (`2026.12.01a`, AXI-218)
+
+A player with the Smith's and Carpenter's Rings, and no Craftsman's
+Restraint, asked for an NQ choice in Nexus. Nexus offered NQ only for the
+Restraint alone, and dlac put the Smith's Ring on by itself, so they kept the
+ring in the vault and moved it to a wardrobe when they wanted NQ.
+
+- `craftpick` wears a piece that blocks the recipe's HQ only under the nq
+  goal. The skill-up goal took the Smith's Ring for its +1% Smithing
+  success, and the server makes the whole synth NQ for it.
+- For Nexus's `nq=1` the pick reserves the Restraint, else a guild ring of a
+  craft the recipe needs (a subcraft's is enough). The hello says
+  `nqrings=1`. Nexus (AscensionXI, AXI-218) offers NQ only for such a ring.
+- For a synth without `nq=1`, `nexuslink` claims `'remove'` for a slot the
+  pick leaves empty whose worn piece blocks the recipe's HQ: an NQ-only
+  synth used to leave its ring on for the recipes after it.
+- Design: [nexus-craft-gear.md](design/nexus-craft-gear.md) § "Guild rings
+  for NQ only". Tests: NCQ8-NCQ11, NL28-NL32, NX11. Not checked in game.

@@ -68,7 +68,7 @@ Plain `key=value;key=value` text, parsed with patterns, never run as code.
 | Nexus | `nexus_craft` | `op=hello` | Nexus loaded, or a run starts |
 | Nexus | `nexus_craft` | `op=next;seq=N;crafts=Smithing:30,Woodworking:60;recipe=R;result=I;desynth=0\|1` | the next synth |
 | Nexus | `nexus_craft` | `op=preview;seq=N;crafts=...;recipe=R;result=I;desynth=0\|1` | what would you wear for this recipe? (same fields as `next`) |
-| dlac | `dlac_craft` | `op=hello;v=1;follow=1\|0;preview=1` | dlac is here (answer to hello, and on its first frame); `preview=1` = it answers previews |
+| dlac | `dlac_craft` | `op=hello;v=1;follow=1\|0;preview=1;nq=1;nqrings=1` | dlac is here (answer to hello, and on its first frame); `preview=1` = it answers previews, `nq=1` = it wears the Restraint for an NQ-only synth (`2026.10.21a`), `nqrings=1` = or a guild ring (`2026.12.01a`) |
 | dlac | `dlac_craft` | `op=ready;seq=N;state=S` | synth N may go |
 | dlac | `dlac_craft` | `op=gear;seq=N;state=pick\|none\|off;sk=...;anti=...;hqr=H;succ=S;pieces=A\|B` | the answer to preview N (below) |
 | dlac | `dlac_craft` | `op=bye` | dlac unloaded |
@@ -188,6 +188,41 @@ Tests: NCQ1-NCQ7 (Ring1 first, the skill ring in Ring2, missing, nq beats a
 skillup goal, no ring under skillup, the player's nq goal, one skill ring),
 NL24-NL27 (hello, the lock, `nq=pick|missing`, the preview), the autogear
 golden's Craftsmans Restraint row. Six ad-hoc mutants, all red.
+
+## Guild rings for NQ only, and a ring that blocks HQ comes off (2026-12-01, `2026.12.01a`, AXI-218)
+
+A player with the Smith's and Carpenter's Rings and no Craftsman's Restraint
+(AXI-218) got no NQ only in Nexus, and dlac put the Smith's Ring on by itself,
+so every Smithing synth came out NQ until the ring went back to the vault.
+
+- **Any goal but nq leaves a piece that blocks HQ off.** The server makes the
+  whole synth NQ when any craft it needs has its HQ blocked (synthutils
+  `canSynthesizeHQ`). The pick kept such a piece off only under the hq goal,
+  so a skill-up goal took the Smith's Ring for its +1% Smithing success. Now
+  `craftpick` keeps it off under hq and skillup alike, as it already did for
+  the Restraint.
+- **NQ only with a guild ring.** For `nq=1` the pick reserves the Restraint
+  first (its +1% success counts in every craft), else the first guild ring by
+  name that blocks HQ for a craft the recipe needs. A subcraft's ring is
+  enough. `info.nq` is `missing` only when neither is owned. The hello says
+  `nqrings=1`, so Nexus knows this dlac can do it.
+- **A worn ring that blocks HQ comes off.** For a synth without `nq=1`, under
+  any goal but nq, `nexuslink.pickFor` claims each slot the pick leaves empty
+  with the engine's `'remove'` when the piece worn there blocks the recipe's
+  HQ. An NQ-only synth leaves its ring on, and the next recipe may have
+  nothing else for Ring1, so it came out NQ too. `ready` waits until the slot
+  is empty, the preview counts the block coming off, and neither the preview's
+  `pieces` nor `/dl craft`'s count names the removal. Not under `nq=1` and not
+  under the player's own nq goal, where the pick may move the same ring from
+  Ring2 to Ring1.
+
+Tests: NCQ8-NCQ11 (the guild ring for its own craft and a subcraft, another
+craft's ring is missing, the Restraint first whatever the names, none under
+skillup), NL28-NL32 (hello, the lock, the removal and its ready, the preview,
+another craft's ring stays, the nq goal and `nq=1` leave Ring2 alone), NX11
+(the engine writes `'remove'` to the ring slot). NL25d-e changed: the
+Restraint now comes off for the next synth without `nq`. Every new line was
+broken once on purpose and a test went red.
 
 ## Where the lock lives (`feature/nexuslink.lua`, engine v169)
 

@@ -159,8 +159,11 @@ local function reply(seq, state, nq)
     emit({ op = 'ready', seq = seq, state = state, nq = nq });
 end
 
+-- nqrings=1 (AXI-218): for nq=1 this dlac also wears a guild ring that
+-- blocks the recipe's HQ when the player has no Craftsman's Restraint.
 local function hello()
-    emit({ op = 'hello', v = M.PROTOCOL, follow = (io_('follow') ~= false), preview = true, nq = true });
+    emit({ op = 'hello', v = M.PROTOCOL, follow = (io_('follow') ~= false), preview = true, nq = true,
+           nqrings = true });
     M._hello = true;
 end
 
@@ -176,29 +179,67 @@ function M.clear(why)
     end
 end
 
--- The slots whose picked piece is not on yet.
+-- A pick that empties its slot: the engine's own 'remove' literal.
+M.REMOVE = 'remove';
+
+-- The slots whose pick is not done yet: the piece is not on, or a slot to
+-- empty still holds something.
 function M.missing(picks)
     local out = {};
     for _, slot in ipairs(craftpick.SLOT_ORDER) do
         local want = picks[slot];
         if want ~= nil then
             local worn = io_('wornName', slot);
-            if type(worn) ~= 'string' or string.lower(worn) ~= string.lower(want) then
-                out[#out + 1] = slot;
+            local done;
+            if want == M.REMOVE then
+                done = type(worn) ~= 'string' or worn == '';
+            else
+                done = type(worn) == 'string' and string.lower(worn) == string.lower(want);
             end
+            if not done then out[#out + 1] = slot; end
         end
     end
     return out;
 end
 
+local function rowsByName(items)
+    local rows = {};
+    for _, it in ipairs(items or {}) do
+        if type(it) == 'table' and type(it.name) == 'string' then rows[string.lower(it.name)] = it; end
+    end
+    return rows;
+end
+
+-- A piece worn now that blocks this recipe's HQ comes off unless NQ is wanted
+-- (AXI-218): an NQ-only synth leaves its ring on, and the next recipe may
+-- have no other piece for that slot, so it would come out NQ too. (The
+-- manifest gives Craftsman's Restraint an HQ block in every craft.)
+local function removeHqBlocks(picks, items, req)
+    local involved = craftpick.involved(req);
+    local rows = rowsByName(items);
+    for _, slot in ipairs(craftpick.SLOT_ORDER) do
+        if picks[slot] == nil then
+            local worn = io_('wornName', slot);
+            local row = type(worn) == 'string' and rows[string.lower(worn)] or nil;
+            if row ~= nil and craftpick.blocksHq(row, involved) then
+                picks[slot] = M.REMOVE;
+            end
+        end
+    end
+end
+
 -- The pieces `next` would pick for `req`: the one place both messages read
 -- their inputs, so a preview always shows what the lock will wear. `nq`:
--- Nexus's NQ only (the message's nq=1), which puts Craftsman's Restraint on.
+-- Nexus's NQ only (the message's nq=1), which puts on Craftsman's Restraint
+-- or a guild ring that blocks the recipe's HQ.
 function M.pickFor(req, items, nq)
+    items = items or io_('items') or {};
     local skills = {};
     for c in pairs(req) do skills[c] = io_('skill', c); end
-    return craftpick.pick(items or io_('items') or {}, req, skills,
-        { goal = io_('goal'), level = io_('level'), nq = nq == true });
+    local goal = io_('goal');
+    local picks, info = craftpick.pick(items, req, skills, { goal = goal, level = io_('level'), nq = nq == true });
+    if nq ~= true and goal ~= 'nq' then removeHqBlocks(picks, items, req); end
+    return picks, info;
 end
 
 -- A message's nq=1: Nexus wants this synth NQ (hq-tier-cap.md in AscensionXI).
@@ -264,16 +305,15 @@ end
 -- it when the shield goes on (charutils EquipArmor, SLOT_SUB).
 -- Returns { sk = { Craft = n }, anti = { Craft = n }, hqr, succ, pieces = { name } }.
 function M.gearDelta(picks, items)
-    local rows = {};
-    for _, it in ipairs(items or {}) do
-        if type(it) == 'table' and type(it.name) == 'string' then rows[string.lower(it.name)] = it; end
-    end
+    local rows = rowsByName(items);
     local d = { sk = {}, anti = {}, hqr = 0, succ = 0, pieces = {} };
     for _, slot in ipairs(craftpick.SLOT_ORDER) do
         local want = picks[slot];
         if want ~= nil then
             local worn = io_('wornName', slot);
-            if type(worn) ~= 'string' or string.lower(worn) ~= string.lower(want) then
+            if want == M.REMOVE then
+                if type(worn) == 'string' then addRow(d, rows[string.lower(worn)], -1); end
+            elseif type(worn) ~= 'string' or string.lower(worn) ~= string.lower(want) then
                 addRow(d, rows[string.lower(want)], 1);
                 if type(worn) == 'string' then addRow(d, rows[string.lower(worn)], -1); end
                 d.pieces[#d.pieces + 1] = want;
@@ -406,7 +446,9 @@ function M.statusText()
         return 'no recipe from Nexus yet';
     end
     local n = 0;
-    for _ in pairs(lock.picks) do n = n + 1; end
+    for _, item in pairs(lock.picks) do
+        if item ~= M.REMOVE then n = n + 1; end
+    end
     local weak = '';
     if lock.info ~= nil and lock.info.weakest ~= nil then
         local m = lock.info.margins[lock.info.weakest];

@@ -9812,6 +9812,15 @@ end)();
     check('NX10b the shield reaches the equip door', wrote.Sub, 'Kupo Shield +2');
     check('NX10c and the apron', wrote.Body, 'Artisan\'s Apron');
     check('NX10d the main hand is not written', wrote.Main, nil);
+    -- NX11 (AXI-218): a lock that takes an HQ-blocking ring off claims the
+    -- slot with the engine's own 'remove', and it reaches the equip door.
+    lockSt = { enabled = true, craft = 'Nexus', nexus = { Ring1 = 'remove', Body = 'Artisan\'s Apron' } };
+    wrote = {};
+    okD, errD = pcall(dispatchM.dispatch, 'Default');
+    check('NX11 a lock with a removal dispatches', okD, true);
+    if not okD then print('NX11 error: ' .. tostring(errD)); end
+    check('NX11b the ring slot is emptied', wrote.Ring1, 'remove');
+    check('NX11c the apron still goes on', wrote.Body, 'Artisan\'s Apron');
     lockSt = nil;
     wrote = {};
     pcall(dispatchM.dispatch, 'Default');
