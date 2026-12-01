@@ -4,6 +4,36 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI catalog refresh, December 1, 2026
+
+DLAC `2026.12.01b` regenerates the complete pack from AscensionXI main
+`48ee89ca8e` (after #1511). It also carries `2026.12.01a`'s guild ring
+change (#277), which no AscensionXI pin had picked up yet. The generator
+needed no change. The `tools/dlac-pack` tests pass (84). 15,529 records
+(2 added, 4 changed, none removed), 2 new icons. Every other generated file
+is identical apart from line endings.
+
+- **Bronze Great Axe and Bronze G. Axe +1 (#1489, #1495):** ids 20052 and
+  20053, level 1 for WAR, DRK and RUN, with their icons and the NQ/HQ pair
+  in `hqpairs`.
+- **Prime Ring (#1494):** id 15790 is renamed from Multiple Ring. Its latent
+  is HP+6 and MP+7 at level 67, replacing DEF+50 and MP+20 on multiples of 10.
+- **Mercurial Kris (#1505):** Red Mage can equip it.
+- **Thrakon Breastplate (#1501):** level 60, not 61.
+- **Lu Shang's Fishing Rod (#1457):** Fishing skill +20, in the catalog and
+  in the Fishing Gear helper's `gearBonus`.
+- **Ability picker:** Samurai's Mikiri (20), Sasoi (30) and Shukuchi (30)
+  (#1451), and Velocity Shot at Ranger 20, not 45 (#1466). 565 abilities.
+
+Client DATs: the AXI checkout's LFS files were hydrated before generating,
+and all 15,529 records take their name from the tracked DATs, none from the
+fallback.
+
+Verification, offline only: pack lint (ascensionxi 51), core tests 8,204,
+UI smoke 1,849. Not checked in game.
+
+---
+
 # AscensionXI catalog refresh, November 23, 2026
 
 DLAC `2026.11.23b` regenerates the complete pack from AscensionXI main

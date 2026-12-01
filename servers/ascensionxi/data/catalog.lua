@@ -9253,7 +9253,7 @@ return {
                 Level = 50,
                 Id = 18020,
                 Model = 178,
-                Jobs = {"WAR", "THF", "PLD", "DRK", "BRD", "RNG", "SAM", "NIN", "DRG", "COR", "PUP", "DNC"},
+                Jobs = {"WAR", "RDM", "THF", "PLD", "DRK", "BRD", "RNG", "SAM", "NIN", "DRG", "COR", "PUP", "DNC"},
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
@@ -28019,6 +28019,32 @@ return {
                     ITEM_ADDEFFECT_TYPE = 1,
                     OCC_DO_EXTRA_DMG = 200,
                     WSDMG_METATRON_TORMENT = 40,
+                }
+            },
+            BronzeGAxe_1 = {
+                Name = "Bronze G. Axe +1",
+                Level = 1,
+                Id = 20053,
+                Model = 800,
+                Jobs = {"WAR", "DRK", "RUN"},
+                OneHanded = false,
+                Type = "GreatAxe",
+                Stats = {
+                    DMG = 18,
+                    Delay = 489,
+                }
+            },
+            BronzeGreatAxe = {
+                Name = "Bronze Great Axe",
+                Level = 1,
+                Id = 20052,
+                Model = 800,
+                Jobs = {"WAR", "DRK", "RUN"},
+                OneHanded = false,
+                Type = "GreatAxe",
+                Stats = {
+                    DMG = 17,
+                    Delay = 504,
                 }
             },
             BunzisChopper = {
@@ -73616,6 +73642,7 @@ return {
                 Pair = "48:0",
                 Stats = {
                     Delay = 240,
+                    FishingSkill = 20,
                 }
             },
             MMMFishingRod = {
@@ -142383,7 +142410,7 @@ return {
         },
         ThrkBreastplate = {
             Name = "Thrk. Breastplate",
-            Level = 61,
+            Level = 60,
             Id = 11343,
             Model = 108,
             Jobs = {"DRG"},
@@ -171616,15 +171643,6 @@ return {
                 MAGIC_BURST_BONUS_UNCAPPED = 5,
             }
         },
-        MultipleRing = {
-            Name = "Multiple Ring",
-            Level = 10,
-            Id = 15790,
-            Jobs = {"All"},
-            Type = "Ring",
-            Stats = {
-            }
-        },
         MummuRing = {
             Name = "Mummu Ring",
             Level = 99,
@@ -172347,6 +172365,15 @@ return {
             Stats = {
                 HP = 60,
                 MP = 20,
+            }
+        },
+        PrimeRing = {
+            Name = "Prime Ring",
+            Level = 10,
+            Id = 15790,
+            Jobs = {"All"},
+            Type = "Ring",
+            Stats = {
             }
         },
         ProlixRing = {

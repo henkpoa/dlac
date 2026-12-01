@@ -1714,8 +1714,8 @@ return {
         { stat = "Attack", add = 3, cond = "JOB_MULTIPLE", param = 5 },
     },
     [15790] = {
-        { stat = "DEF", add = 50, cond = "JOB_MULTIPLE", param = 10 },
-        { stat = "MP", add = 20, cond = "JOB_MULTIPLE", param = 10 },
+        { stat = "HP", add = 6, cond = "JOB_MULTIPLE", param = 67 },
+        { stat = "MP", add = 7, cond = "JOB_MULTIPLE", param = 67 },
     },
     [15807] = {
         { stat = "CHR", add = 4, cond = "IN_ASSAULT", param = 0 },
