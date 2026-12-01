@@ -1171,6 +1171,7 @@ gearBonus = {
   [14195] = { n = "Waders", sl = "Feet", lv = 1, fish = 2 },
   [14292] = { n = "Fisherman's Hose", sl = "Legs", lv = 1, fish = 1 },
   [14293] = { n = "Angler's Hose", sl = "Legs", lv = 1, fish = 2 },
+  [17386] = { n = "Lu Shang's F. Rod", sl = "Range", lv = 1, fish = 20 },
   [26557] = { n = "Fisherman's Cap", sl = "Head", lv = 1, fish = 1 },
   [26558] = { n = "Angler's Cap", sl = "Head", lv = 1, fish = 2 },
   [26559] = { n = "Angler's Tunica +1", sl = "Body", lv = 1, fish = 2 },
