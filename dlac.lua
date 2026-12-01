@@ -18,7 +18,7 @@
 
 addon.name    = 'dlac';
 addon.author  = 'Mindie';
-addon.version = '2026.11.27a';  -- date of the last shipped change (Ashita prints it at
+addon.version = '2026.12.01a';  -- date of the last shipped change (Ashita prints it at
                                 -- load) -- bump alongside every commit that changes behavior
                                 -- (03f = engine v163: the contest explains its own plan;
                                 --  03g = one floating tray: Teleports + the E-Box crates;
@@ -601,7 +601,12 @@ addon.version = '2026.11.27a';  -- date of the last shipped change (Ashita print
                                 --  the Forsaken and Rekindled great katanas,
                                 --  the Awakened weapons and three Onslaught
                                 --  rewards; Set Types Hasso and Seigan, and
-                                --  both as Stance Gates)
+                                --  both as Stance Gates;
+                                --  12.01a = Nexus's NQ only wears a guild
+                                --  ring when there is no Craftsman's
+                                --  Restraint, no goal but nq wears a ring that
+                                --  blocks HQ, and one left on comes off:
+                                --  AXI-218)
 addon.desc    ='Gear sets, triggers and live stats with level scaling -- dlac equips your gear itself.';
 
 -- Load BEACON ('/dl check' field round, 2026-07-23): written by PLAIN io at

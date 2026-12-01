@@ -162,6 +162,37 @@ p, info = pick.pick({ RESTRAINT, item('Forge Ring', 'ring', { sk = { Smithing = 
 check('NCQ7 one skill ring goes to Ring2', p.Ring2, 'Forge Ring');
 check('NCQ7b and counts', info.margins.Smithing, 2);
 
+-- NCQ8-NCQ11 (AXI-218): a guild ring blocks HQ for a synth that needs its
+-- craft (synthutils canSynthesizeHQ), so without the Restraint it does NQ
+-- only for that recipe. And no goal but nq ever wears one: a skill-up goal
+-- took the Smith's Ring for its +1% Smithing success, so every Smithing synth
+-- came out NQ.
+local SMITHS = item('Smith\'s Ring', 'ring', { anti = { Smithing = 1 }, sb = { Smithing = 1 } });
+local CARPENTERS = item('Carpenter\'s Ring', 'ring', { anti = { Woodworking = 1 }, sb = { Woodworking = 1 } });
+local FORGE = item('Forge Ring', 'ring', { sk = { Smithing = 2 } });
+p, info = pick.pick({ SMITHS, FORGE, CARPENTERS, item('Smithy\'s Torque', 'neck', { sk = { Smithing = 2 } }) },
+    { Smithing = 30 }, { Smithing = 30 }, { goal = 'hq', level = 75, nq = true });
+check('NCQ8 nq without the Restraint: the guild ring of the recipe\'s craft takes Ring1', p.Ring1, 'Smith\'s Ring');
+check('NCQ8b the skill ring keeps Ring2', p.Ring2, 'Forge Ring');
+check('NCQ8c info says it was picked', info.nq, 'pick');
+p, info = pick.pick({ CARPENTERS }, { Smithing = 30 }, { Smithing = 30 }, { goal = 'hq', level = 75, nq = true });
+check('NCQ9 another craft\'s guild ring does not count: missing', info.nq, 'missing');
+check('NCQ9b and it is not worn', p.Ring1, nil);
+p, info = pick.pick({ CARPENTERS, RESTRAINT }, { Woodworking = 30 }, { Woodworking = 30 },
+    { goal = 'hq', level = 75, nq = true });
+check('NCQ10 the Restraint goes first, though the guild ring comes first by name', p.Ring1, 'Craftsman\'s Restraint');
+p, info = pick.pick({ CARPENTERS }, { Smithing = 30, Woodworking = 20 }, { Smithing = 30, Woodworking = 30 },
+    { goal = 'hq', level = 75, nq = true });
+check('NCQ10b a subcraft\'s guild ring blocks the whole synth', p.Ring1, 'Carpenter\'s Ring');
+p = pick.pick({ SMITHS }, { Smithing = 30 }, { Smithing = 30 }, { goal = 'skillup', level = 75 });
+check('NCQ11 skillup: never a guild ring that blocks the recipe\'s HQ', p.Ring1, nil);
+p = pick.pick({ SMITHS, FORGE }, { Smithing = 30 }, { Smithing = 30 }, { goal = 'skillup', level = 75 });
+check('NCQ11b skillup: the skill ring, not the guild ring', (p.Ring1 or '') .. '|' .. (p.Ring2 or ''), 'Forge Ring|');
+p = pick.pick({ SMITHS }, { Woodworking = 30 }, { Woodworking = 30 }, { goal = 'skillup', level = 75 });
+check('NCQ11c skillup: a guild ring that blocks nothing here is no use either', p.Ring1, nil);
+p = pick.pick({ SMITHS }, { Smithing = 30 }, { Smithing = 30 }, { goal = 'nq', level = 75 });
+check('NCQ11d the player\'s own nq goal still wears it', p.Ring1, 'Smith\'s Ring');
+
 -- NC7 a ring owned once fills one ring slot; owned twice, both.
 local RINGS = { item('Craftmaster\'s Ring', 'ring', { hqr = 1 }) };
 p = pick.pick(RINGS, { Cooking = 5 }, {}, {});
@@ -663,8 +694,11 @@ check('NL25c and says the Restraint was picked', last() and last().nq, 'pick');
 deliver('op=next;seq=71;crafts=Smithing:30;recipe=7;result=9');
 link._pump(403);
 st = link.lockState();
-check('NL25d the same recipe without nq: the Restraint comes off the lock', st and st.nexus.Ring1, nil);
-check('NL25e a ready without nq carries none', last() and last().op == 'ready' and last().nq or nil, nil);
+check('NL25d the same recipe without nq: the lock takes the worn Restraint off', st and st.nexus.Ring1, 'remove');
+W.worn.Ring1 = nil;
+link._pump(403.5);
+check('NL25e a ready without nq carries none',
+    last() and last().op == 'ready' and last().seq == '71' and (last().nq or 'none'), 'none');
 W.items = { item('Smithy\'s Torque', 'neck', { sk = { Smithing = 2 } }) };
 W.worn = {};
 deliver('op=next;seq=72;crafts=Smithing:30;nq=1');
@@ -684,6 +718,59 @@ check('NL27 a preview with nq=1 names the Restraint', g27 and sortedPieces(g27.p
     'Craftsman\'s Restraint|Smithy\'s Torque');
 check('NL27b and its HQ block in every craft', deltas(g27 and g27.anti).Cooking, 1);
 check('NL27c and its success', g27 and g27.succ, '1');
+link.clear('test');
+W.items, W.worn = GEAR, {};
+
+-- NL28-NL32 (AXI-218). Guild rings for NQ only, and a ring that blocks HQ
+-- comes off when Nexus did not ask for NQ: an NQ-only synth leaves it on, and
+-- the next recipe may have no other piece for that slot.
+local TORQUE = item('Smithy\'s Torque', 'neck', { sk = { Smithing = 2 } });
+link.clear('test');
+W.follow, W.goal, W.worn = true, 'hq', {};
+W.items = { SMITHS, TORQUE };
+deliver('op=hello');
+link._pump(500);
+check('NL28 dlac\'s hello says it wears guild rings for nq', last() and last().nqrings, '1');
+deliver('op=next;seq=80;crafts=Smithing:30;recipe=7;result=9;nq=1');
+link._pump(501);
+st = link.lockState();
+check('NL29 nq=1 without the Restraint locks the Smith\'s Ring on', st and st.nexus.Ring1, 'Smith\'s Ring');
+wearAll();
+link._pump(502);
+check('NL29b and says it was picked', last() and last().nq, 'pick');
+deliver('op=next;seq=81;crafts=Smithing:30;recipe=8;result=10');
+link._pump(503);
+st = link.lockState();
+check('NL30 the next synth without nq takes the ring off', st and st.nexus.Ring1, 'remove');
+check('NL30b the rest of the pick stands', st and st.nexus.Neck, 'Smithy\'s Torque');
+check('NL30c not ready while the ring is still on', last() and last().seq ~= '81', true);
+W.worn.Ring1 = nil;
+link._pump(504);
+check('NL30d ready once it is off', last() and last().op .. ':' .. tostring(last().seq) .. ':' .. tostring(last().state),
+    'ready:81:worn');
+check('NL30e the lock counts only the pieces it puts on', link.statusText():match('^(%d+) piece'), '1');
+W.worn = { Ring2 = 'Smith\'s Ring' };
+g = preview(82, 'Smithing:30', 505);
+check('NL31 a preview without nq: the worn ring\'s block comes off', g and g.anti, 'Smithing:-1');
+check('NL31b and the removal is not named as a piece', sortedPieces(g and g.pieces), 'Smithy\'s Torque');
+W.worn = { Ring1 = 'Smith\'s Ring' };
+g = preview(83, 'Woodworking:30', 506);
+check('NL31c a ring that blocks another craft stays on', g and g.state, 'none');
+W.goal = 'nq';
+g = preview(84, 'Smithing:30', 507);
+check('NL32 the player\'s own nq goal keeps it on', g and g.anti, '');
+W.worn = { Ring2 = 'Smith\'s Ring' };
+local p32 = link.pickFor({ Smithing = 30 });
+check('NL32a under the nq goal a ring the pick moves to Ring1 is not also taken off Ring2',
+    tostring(p32.Ring1) .. '|' .. tostring(p32.Ring2), 'Smith\'s Ring|nil');
+W.goal = 'hq';
+p32 = link.pickFor({ Smithing = 30 }, nil, true);
+check('NL32c and neither under nq=1',
+    tostring(p32.Ring1) .. '|' .. tostring(p32.Ring2), 'Smith\'s Ring|nil');
+W.worn = { Ring1 = 'Craftsman\'s Restraint' };
+W.items = { RESTRAINT, TORQUE };
+g = preview(85, 'Cooking:30', 508);
+check('NL32b the Restraint comes off for any craft', deltas(g and g.anti).Cooking, -1);
 link.clear('test');
 W.items, W.worn = GEAR, {};
 

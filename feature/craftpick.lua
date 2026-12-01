@@ -27,14 +27,19 @@
            nq      a ring that blocks HQ for a needed craft, then success,
                    material loss, conserve, skill-up gain
            skillup skill-up gain, then success, material loss, Synth HQ
-    A piece that blocks HQ for a needed craft is never worn under the hq goal.
+    A piece that blocks HQ for a needed craft is worn only under the nq goal:
+    the server makes the whole synth NQ when any craft it needs has its HQ
+    blocked, so a skill-up goal's +1% success guild ring would quietly turn
+    every HQ into NQ (AXI-218).
 
     NEXUS'S NQ ONLY (opts.nq). AscensionXI's Max HQ never makes a synth NQ:
-    only wearing Craftsman's Restraint does (its server stat SynthNQOnly;
-    the craftItems row's nqOnly). So an NQ-only synth puts that piece in the
-    first slot of its family (Ring1) BEFORE the skill pass, which then has one
-    ring slot fewer, and the free slots follow the nq goal whatever the
-    player's goal is. info.nq = 'pick' when one is owned, 'missing' when not.
+    only wearing a piece that blocks HQ does. Craftsman's Restraint blocks it
+    in every craft (its server stat SynthNQOnly; the craftItems row's nqOnly),
+    a guild ring in its own craft (AXI-218). So an NQ-only synth puts such a
+    piece, the Restraint first, in the first slot of its family (Ring1) BEFORE
+    the skill pass, which then has one ring slot fewer, and the free slots
+    follow the nq goal whatever the player's goal is. info.nq = 'pick' when one
+    is owned, 'missing' when not.
 ]]--
 
 local M = {};
@@ -83,6 +88,7 @@ local function blocksHq(item, involved)
     end
     return false;
 end
+M.blocksHq = blocksHq;
 
 -- Success the piece adds to this recipe: the flat rate, plus a guild ring's
 -- own-craft success (which the server only grants with its HQ block worn).
@@ -218,9 +224,9 @@ function M.pick(items, req, skills, opts)
     local byFamily = {};
     local list = {};
     for _, it in ipairs(items or {}) do
-        -- An NQ-only piece (Craftsman's Restraint) is worn only when NQ is
-        -- wanted: never as a skill-up goal's +1% success ring.
-        if usable(it, level) and not (goal == 'hq' and blocksHq(it, involved))
+        -- A piece that blocks HQ is worn only when NQ is wanted: never as a
+        -- skill-up goal's +1% success ring.
+        if usable(it, level) and not (goal ~= 'nq' and blocksHq(it, involved))
            and not (it.nqOnly == true and goal ~= 'nq') then
             list[#list + 1] = it;
         end
@@ -233,12 +239,19 @@ function M.pick(items, req, skills, opts)
         fl[#fl + 1] = it;
     end
 
-    -- Nexus's NQ only: the NQ-only piece (first by name) takes the first slot
-    -- of its family before anything else is chosen.
+    -- Nexus's NQ only: a piece that blocks HQ for this recipe takes the first
+    -- slot of its family before anything else is chosen. The Restraint goes
+    -- first (it also adds +1% success to every craft, a guild ring only to its
+    -- own), then a guild ring, each by name.
     local reserved, reservedSlot = nil, nil;
     if opts.nq then
         for _, it in ipairs(list) do
             if it.nqOnly == true then reserved = it; break; end
+        end
+        if reserved == nil then
+            for _, it in ipairs(list) do
+                if blocksHq(it, involved) then reserved = it; break; end
+            end
         end
         if reserved ~= nil then reservedSlot = M.FAMILY[string.lower(reserved.slot)][1]; end
         info.nq = reserved ~= nil and 'pick' or 'missing';
