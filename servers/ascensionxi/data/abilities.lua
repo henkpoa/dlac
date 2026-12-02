@@ -99,7 +99,7 @@ return {
     { Name = "Claw Cyclone", Jobs = { BST = 25 } },
     { Name = "Collaborator", Jobs = { THF = 30 }, MainOnly = true },
     { Name = "Collimated Fervor", Jobs = { GEO = 40 } },
-    { Name = "Composure", Jobs = { RDM = 20 }, MainOnly = true },
+    { Name = "Composure", Jobs = { RDM = 10 }, MainOnly = true },
     { Name = "Consume Mana", Jobs = { DRK = 55 } },
     { Name = "Contradance", Jobs = { DNC = 50 } },
     { Name = "Convergence", Jobs = { BLU = 75 } },

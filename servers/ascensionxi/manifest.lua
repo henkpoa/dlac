@@ -39,7 +39,7 @@ return {
 
     counts = {
         catalog      = 15529,
-        spells       = 537,
+        spells       = 543,
         abilities    = 565,
         zones        = 300,
         gearsets     = 126,

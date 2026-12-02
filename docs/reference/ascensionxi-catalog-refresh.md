@@ -4,6 +4,38 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI catalog refresh, December 2, 2026
+
+DLAC `2026.12.02a` regenerates the complete pack from AscensionXI main
+`5a4e91ceaa` (after #1515) plus the generator change in AscensionXI commit
+`162c611865` (branch `claude/addon-catalogs-recure`). The spell picker read
+only the stock spell table, so it never saw a module change. It now replays
+the enabled module SQL, as the ability picker already did. The
+`tools/dlac-pack` tests pass (91). Only the two picker databases and the
+manifest's spell count change. The item catalog, icons and every other
+generated file are identical apart from line endings.
+
+- **Spell picker (543 spells, was 537):** Recure, Recure II, III and IV at
+  Red Mage 10, 20, 30 and 40 (#1498, #1515), and Baramnesia (Red Mage 65)
+  and Baramnesra (White Mage 65) are new. Cure II is White Mage 10 (#1476),
+  Refresh is Red Mage 40 (#1476), Regen is 20 for White Mage, Red Mage and
+  Rune Fencer, Regen II is White Mage 40 and Red Mage 75, Regen III is White
+  Mage 60, Sleep II is Red Mage 50, and Banishga is White Mage only (the era
+  rollback).
+- **Ability picker:** Composure at Red Mage 10, not 20 (#1515). 565 abilities.
+
+The GM diagnostic spell 4095 gives every job level 1 on the server, so the
+generator leaves it out.
+
+Client DATs: the AXI checkout's LFS files were hydrated before generating,
+and all 15,529 records take their name from the tracked DATs, none from the
+fallback.
+
+Verification, offline only: pack lint (ascensionxi 51), core tests 8,204,
+UI smoke 1,849. Not checked in game.
+
+---
+
 # AscensionXI catalog refresh, December 1, 2026
 
 DLAC `2026.12.01b` regenerates the complete pack from AscensionXI main
