@@ -483,6 +483,12 @@ return {
     [20035] = {
         Wyvern = { StoreTP = 5 },
     },
+    [20075] = {
+        Avatar = { Accuracy = 6, Attack = 6 },
+    },
+    [20078] = {
+        Wyvern = { StoreTP = 6 },
+    },
     [20516] = {
         Automaton = { Refresh = 4, Regen = 4 },
     },

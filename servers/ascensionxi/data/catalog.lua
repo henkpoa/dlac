@@ -235,6 +235,22 @@ return {
                     StoreTP = 5,
                 }
             },
+            AwkKnuckles_1 = {
+                Name = "Awk. Knuckles +1",
+                Level = 50,
+                Id = 20067,
+                Model = 901,
+                Jobs = {"MNK"},
+                OneHanded = false,
+                Type = "HandToHand",
+                Stats = {
+                    DMG = 20,
+                    Delay = 570,
+                    STR = 6,
+                    Haste = 6,
+                    StoreTP = 6,
+                }
+            },
             Baghnakhs = {
                 Name = "Baghnakhs",
                 Level = 24,
@@ -5957,6 +5973,39 @@ return {
                     DEX = 5,
                     CHR = 5,
                     StepAccuracy = 10,
+                }
+            },
+            AwkDagger_1 = {
+                Name = "Awk. Dagger +1",
+                Level = 50,
+                Id = 20071,
+                Model = 905,
+                Jobs = {"THF"},
+                OneHanded = true,
+                Type = "Dagger",
+                Stats = {
+                    DMG = 23,
+                    Delay = 190,
+                    STR = 5,
+                    DEX = 5,
+                    AGI = 5,
+                    CriticalHitRate = 5,
+                }
+            },
+            AwkJambiya_1 = {
+                Name = "Awk. Jambiya +1",
+                Level = 50,
+                Id = 20072,
+                Model = 906,
+                Jobs = {"DNC"},
+                OneHanded = true,
+                Type = "Dagger",
+                Stats = {
+                    DMG = 23,
+                    Delay = 190,
+                    DEX = 6,
+                    CHR = 6,
+                    StepAccuracy = 13,
                 }
             },
             Azoth = {
@@ -12773,6 +12822,35 @@ return {
                     VIT = 5,
                     Enmity = 5,
                     ShieldSkill = 5,
+                }
+            },
+            AwkRapier_1 = {
+                Name = "Awk. Rapier +1",
+                Level = 50,
+                Id = 20070,
+                Model = 904,
+                Jobs = {"RDM"},
+                OneHanded = true,
+                Type = "Sword",
+                Stats = {
+                    DMG = 34,
+                    Delay = 215,
+                }
+            },
+            AwkSword_1 = {
+                Name = "Awk. Sword +1",
+                Level = 50,
+                Id = 20073,
+                Model = 907,
+                Jobs = {"PLD"},
+                OneHanded = true,
+                Type = "Sword",
+                Stats = {
+                    DMG = 41,
+                    Delay = 240,
+                    VIT = 6,
+                    Enmity = 6,
+                    ShieldSkill = 6,
                 }
             },
             Badelaire = {
@@ -19991,6 +20069,22 @@ return {
                     Attack = 5,
                 }
             },
+            AwkGreatSword_1 = {
+                Name = "Awk. Great Sword +1",
+                Level = 50,
+                Id = 20074,
+                Model = 908,
+                Jobs = {"PLD"},
+                OneHanded = false,
+                Type = "GreatSword",
+                Stats = {
+                    DMG = 77,
+                    Delay = 444,
+                    STR = 6,
+                    Accuracy = 6,
+                    Attack = 6,
+                }
+            },
             Bahadur = {
                 Name = "Bahadur",
                 Level = 73,
@@ -23941,6 +24035,22 @@ return {
                     Accuracy = 5,
                 }
             },
+            AwkAxe_1 = {
+                Name = "Awk. Axe +1",
+                Level = 50,
+                Id = 20077,
+                Model = 914,
+                Jobs = {"BST"},
+                OneHanded = true,
+                Type = "Axe",
+                Stats = {
+                    DMG = 42,
+                    Delay = 276,
+                    STR = 6,
+                    CHR = 6,
+                    Accuracy = 6,
+                }
+            },
             Aymur = {
                 Name = "Aymur",
                 Level = 75,
@@ -27617,6 +27727,22 @@ return {
                     STR = 5,
                     Accuracy = 5,
                     Retaliation = 5,
+                }
+            },
+            AwkGreatAxe_1 = {
+                Name = "Awk. Great Axe +1",
+                Level = 50,
+                Id = 20066,
+                Model = 900,
+                Jobs = {"WAR"},
+                OneHanded = false,
+                Type = "GreatAxe",
+                Stats = {
+                    DMG = 82,
+                    Delay = 490,
+                    STR = 6,
+                    Accuracy = 6,
+                    Retaliation = 6,
                 }
             },
             AxeOfTrials = {
@@ -31472,6 +31598,21 @@ return {
                     ElementalMagicSkill = 5,
                 }
             },
+            AwkSickle_1 = {
+                Name = "Awk. Sickle +1",
+                Level = 50,
+                Id = 20069,
+                Model = 903,
+                Jobs = {"BLM"},
+                OneHanded = false,
+                Type = "Scythe",
+                Stats = {
+                    DMG = 78,
+                    Delay = 470,
+                    INT = 8,
+                    ElementalMagicSkill = 6,
+                }
+            },
             BahamutZaghnal = {
                 Name = "Bahamut Zaghnal",
                 Level = 75,
@@ -34771,6 +34912,21 @@ return {
                     Delay = 492,
                     STR = 5,
                     Accuracy = 5,
+                }
+            },
+            AwkLance_1 = {
+                Name = "Awk. Lance +1",
+                Level = 50,
+                Id = 20078,
+                Model = 916,
+                Jobs = {"DRG"},
+                OneHanded = false,
+                Type = "Polearm",
+                Stats = {
+                    DMG = 84,
+                    Delay = 492,
+                    STR = 6,
+                    Accuracy = 6,
                 }
             },
             Barchha = {
@@ -42986,6 +43142,22 @@ return {
                     StoreTP = 5,
                 }
             },
+            AwkGrKatana_1 = {
+                Name = "Awk. Gr. Katana +1",
+                Level = 50,
+                Id = 20079,
+                Model = 917,
+                Jobs = {"SAM"},
+                OneHanded = false,
+                Type = "GreatKatana",
+                Stats = {
+                    DMG = 74,
+                    Delay = 450,
+                    STR = 6,
+                    Accuracy = 6,
+                    StoreTP = 6,
+                }
+            },
             Azukinagamitsu = {
                 Name = "Azukinagamitsu",
                 Level = 99,
@@ -46354,6 +46526,21 @@ return {
                     Delay = 310,
                     MND = 7,
                     HealingMagicSkill = 5,
+                }
+            },
+            AwkClub_1 = {
+                Name = "Awk. Club +1",
+                Level = 50,
+                Id = 20068,
+                Model = 902,
+                Jobs = {"WHM"},
+                OneHanded = true,
+                Type = "Club",
+                Stats = {
+                    DMG = 33,
+                    Delay = 310,
+                    MND = 8,
+                    HealingMagicSkill = 6,
                 }
             },
             BaguaWand = {
@@ -52657,6 +52844,20 @@ return {
                     DMG = 42,
                     Delay = 366,
                     SummoningMagicSkill = 5,
+                }
+            },
+            AwkStaff_1 = {
+                Name = "Awk. Staff +1",
+                Level = 50,
+                Id = 20075,
+                Model = 910,
+                Jobs = {"SMN"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 49,
+                    Delay = 366,
+                    SummoningMagicSkill = 6,
                 }
             },
             BahamutsStaff = {
@@ -60607,6 +60808,21 @@ return {
                 DEF = 4,
             }
         },
+        Emberguard = {
+            Name = "Emberguard",
+            Level = 40,
+            Id = 26588,
+            Model = 678,
+            Jobs = {"WAR", "RDM", "PLD", "BST"},
+            Type = "Sub",
+            Stats = {
+                DEF = 12,
+                VIT = 1,
+                ITEM_ADDEFFECT_CHANCE = 25,
+                ITEM_ADDEFFECT_DMG = 8,
+                ITEM_SUBEFFECT = 1,
+            }
+        },
         EminentShield = {
             Name = "Eminent Shield",
             Level = 99,
@@ -64747,6 +64963,22 @@ return {
                     AGI = 5,
                     RangedAccuracy = 5,
                     RangedAttack = 19,
+                }
+            },
+            AwkBow_1 = {
+                Name = "Awk. Bow +1",
+                Level = 50,
+                Id = 20076,
+                Model = 149,
+                Jobs = {"RNG"},
+                Type = "Archery",
+                Pair = "25:0",
+                Stats = {
+                    DMG = 78,
+                    Delay = 540,
+                    AGI = 6,
+                    RangedAccuracy = 6,
+                    RangedAttack = 20,
                 }
             },
             Bateleur = {
@@ -131436,6 +131668,21 @@ return {
                 DEF = 29,
             }
         },
+        IronboundHauberk = {
+            Name = "Ironbound Hauberk",
+            Level = 40,
+            Id = 26587,
+            Model = 221,
+            Jobs = {"WAR", "PLD", "DRK", "BST", "SAM", "NIN"},
+            Type = "Body",
+            Stats = {
+                DEF = 28,
+                STR = 2,
+                DEX = 2,
+                Accuracy = 5,
+                Attack = 8,
+            }
+        },
         IschemiaChasu = {
             Name = "Ischemia Chasu.",
             Level = 99,
@@ -190256,6 +190503,21 @@ return {
             Jobs = {"SMN"},
             Type = "Legs",
             Stats = {
+            }
+        },
+        ConcordSlops = {
+            Name = "Concord Slops",
+            Level = 40,
+            Id = 26589,
+            Model = 240,
+            Jobs = {"WHM", "BLM", "RDM", "SMN", "SCH"},
+            Type = "Legs",
+            Stats = {
+                DEF = 18,
+                MP = 10,
+                INT = 3,
+                MND = 3,
+                Enmity = -1,
             }
         },
         ConteCosciales = {
