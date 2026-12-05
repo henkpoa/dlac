@@ -3413,6 +3413,16 @@ return {
         { stat = "INT", add = 7, cond = "RDM_STANCE_EXACTLY", param = 1 },
         { stat = "MND", add = 7, cond = "RDM_STANCE_EXACTLY", param = 1 },
     },
+    [20068] = {
+        { stat = "JUDGEMENT_BONUS", add = 5, cond = "STATUS_EFFECT_ACTIVE", param = 418 },
+        { stat = "REGEN_BONUS", add = 5, cond = "STATUS_EFFECT_ACTIVE", param = 417 },
+    },
+    [20070] = {
+        { stat = "EnhancingMagicSkill", add = 7, cond = "RDM_STANCE_AT_LEAST", param = 2 },
+        { stat = "EnspellDamage", add = 6, cond = "RDM_STANCE_AT_LEAST", param = 2 },
+        { stat = "INT", add = 8, cond = "RDM_STANCE_EXACTLY", param = 1 },
+        { stat = "MND", add = 8, cond = "RDM_STANCE_EXACTLY", param = 1 },
+    },
     [20482] = {
         { stat = "Accuracy", add = 30, cond = "STATUS_EFFECT_ACTIVE", param = 59 },
         { stat = "AttackPct", add = 5, cond = "STATUS_EFFECT_ACTIVE", param = 59 },
