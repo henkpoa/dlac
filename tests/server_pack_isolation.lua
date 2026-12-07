@@ -47,9 +47,11 @@ gate.set('tab', 'stable', true);
 assert(not offersStable(), 'a saved override cannot expose an unsupported Settings control');
 local stats = require('dlac\\gear\\statdefs');
 assert(sp.statdefs() == nil and stats.get('BSTShinyChance').label == 'BSTShinyChance');
+assert(sp.teleports() == nil, 'CEXI keeps the shared Return Ring row');
 -- Reset models addon reload; live server selection deliberately reloads the addon.
 sp._reset(); sp._configLoader = function() return { server = 'ascensionxi' }; end; sp.init();
 assert(offersStable() and stats.get('BSTShinyChance').label == 'Shiny Chance Bonus');
+assert(sp.teleports()[15542].dest == 'your home nation', 'AscensionXI Return Ring repatriates (AXI-91)');
 sp._reset(); sp._configLoader = function() return { server = 'cexi' }; end; sp.init();
 assert(not offersStable() and sp.statdefs() == nil);
 assert(stats.get('BSTShinyChance').label == 'BSTShinyChance', 'pack stat cache must reset');
@@ -70,4 +72,4 @@ end
 assert(recast.liveRemaining({ timerId = 999 }) == 0);
 recast._recastMgr = function() return nil; end;
 assert(recast.liveRemaining({ timerId = 102 }) == nil);
-print('Server isolation: real CEXI modules/data, no AXI modules/packets/gauge/setting, stat reset, neutral selection and shared recast compatibility passed.');
+print('Server isolation: real CEXI modules/data, no AXI modules/packets/gauge/setting, stat reset, pack teleport rows, neutral selection and shared recast compatibility passed.');

@@ -7,7 +7,8 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 # AscensionXI catalog refresh, December 7, 2026
 
 DLAC `2026.12.07a` regenerates the complete pack from AscensionXI main
-`4d1df58e52` (after #1544), for the December 7 release. The generator needed
+`4d1df58e52` (after #1544), for the December 7 release, and `2026.12.07b`
+makes the Return Ring's row follow AscensionXI (below). The generator needed
 no change. The `tools/dlac-pack` tests pass (93). One record changes. Nothing
 is added or removed.
 
@@ -23,21 +24,28 @@ skillchains (AXI-238), Ammo Mastery (AXI-231), the weapon skill numbers, the
 Dragon Talon recipe (#1544), the crafted HQ sale prices and Burdock Root on
 HELM band 5 (AXI-230) have no field in the pack.
 
-Hand-kept, not changed: `feature/useitem.lua` still labels the Return Ring
-"Outpost" and calls it the Homing Ring's enchant with fewer charges. On
-AscensionXI it now takes you to the nation you serve and never runs out, one
-use an hour (AXI-91). That table is shared with the other server packs, so
-the label needs a per-server destination before it can follow. `/dl t return`
-still equips and uses the ring with the same 30 second wait. Only the label is
-wrong on AscensionXI.
+**Return Ring (AXI-91), `2026.12.07b`:** on AscensionXI the Return Ring now
+takes you to the nation you serve, keeps one charge that is never spent, and
+works once an hour. `feature/useitem.lua` still called it the outpost warp, in
+a table shared with the other server packs. The new hand-kept
+`servers/ascensionxi/teleports.lua`, read through `serverpack.teleports()`,
+changes that row by item id. The Teleports menu reads "Home nation",
+`/dl t return` says "teleporting to your home nation", `/dl t home` finds it
+beside the Nomad and Moogle Caps, and `/dl t outpost` is the Homing Ring
+alone. The CEXI pack ships no such file and keeps "Outpost". The charge count
+(1/1) and the hour's countdown were already read from the game, so they
+follow the server with no change. The 30 second equip wait is the same. No
+generated file changes for this.
 
 Client DATs: the AXI checkout's LFS files were hydrated before generating,
 and all 15,546 records take their name from the tracked DATs, none from the
 fallback.
 
-Verification, offline only: pack lint (ascensionxi 51), core tests 8,204,
-UI smoke 1,849, and the other 45 commands in DLAC CI, all on Lua 5.4. Not
-checked in game.
+Verification, offline only: pack lint (ascensionxi 51), core tests 8,216
+(SPK33b-f and UTP1-5 are new, and UTP1, 2b, 3 and 4 fail with the pack
+lookup switched off), UI smoke 1,849, the server pack isolation check (both
+packs' `teleports()`), and the other commands in DLAC CI, all on Lua 5.4.
+Not checked in game.
 
 ---
 

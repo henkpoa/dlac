@@ -16,6 +16,7 @@ servers/
     features.lua             -- optional, HAND-MAINTAINED surface defaults (below)
     detect.lua               -- optional, HAND-MAINTAINED client-bundle matcher (below)
     modules.lua              -- optional, HAND-MAINTAINED module list (outranks manifest.modules)
+    teleports.lua            -- optional, HAND-MAINTAINED teleport row changes (below)
     data/<file>.lua          -- one Lua table per file, mounted as dlac\data\<file>
     modules/<name>/init.lua  -- optional pack modules (jobhelpers containment rules)
 ```
@@ -112,6 +113,23 @@ When absent, all helpers remain visible. Parent-tab/menu overrides do not
 expand the allowlist. AscensionXI enables `gearhelpers`, `jobhelpers` and
 `hobbybar`; its list is `helm`, `choco`, `autoacc`, `fish` and `maxmp`
 (2026-10-15).
+
+## teleports.lua — teleport row changes (optional, hand-maintained)
+
+`feature/useitem.lua` keeps one shared table of teleport items (`/dl t` and
+the Teleports menu). When a server sends an item somewhere else, its pack
+says so by item id, and each field replaces that field of the shared row:
+
+```lua
+return {
+    [15542] = { dest = 'your home nation', lbl = 'Home nation' },   -- Return Ring
+}
+```
+
+Read only through `serverpack.teleports()` (nil when the pack ships none) and
+applied when useitem loads, after `serverpack.init()`. Only rows with an `id`
+can change. AscensionXI ships the Return Ring above (AXI-91, `2026.12.07b`).
+`cexi` ships no file and keeps the outpost warp.
 
 ## catalog.lua — the contract that matters most
 

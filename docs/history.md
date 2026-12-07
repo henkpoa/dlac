@@ -12685,3 +12685,21 @@ ring in the vault and moved it to a wardrobe when they wanted NQ.
   synth used to leave its ring on for the recipes after it.
 - Design: [nexus-craft-gear.md](design/nexus-craft-gear.md) § "Guild rings
   for NQ only". Tests: NCQ8-NCQ11, NL28-NL32, NX11. Not checked in game.
+
+## 2026-12-07: a pack can send a teleport item elsewhere (`2026.12.07b`, AXI-91)
+
+AscensionXI's Return Ring now repatriates you to the nation you serve, once
+an hour, and its one charge is never spent. useitem's shared teleport table
+still called it the outpost warp, and the December 7 catalog refresh could
+not fix that: the table is code shared with the CEXI pack, where the ring is
+still the outpost warp.
+
+- New optional, hand-maintained `servers/<id>/teleports.lua`, read through
+  `serverpack.teleports()` (the `statdefs()` shape). It changes useitem's
+  rows by item id when the module loads. AscensionXI's sets the Return Ring
+  to "your home nation" / "Home nation", the Nomad Cap's words.
+- The charges and the hour were already read from the game. The 30 second
+  equip wait is unchanged.
+- Contract: [server-pack-contract.md](reference/server-pack-contract.md)
+  § "teleports.lua". Tests: SPK33b-f, UTP1-5, server_pack_isolation. Not
+  checked in game.
