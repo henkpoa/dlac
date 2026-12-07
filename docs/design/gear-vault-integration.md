@@ -340,6 +340,27 @@ cleanup because the derivation cannot prove their gear unused. This is separate
 from the existing pressure/LRU policy. Pin a manually assigned piece to keep
 it without a set reference. Legacy-server behavior is unchanged.
 
+### Add to Mog Wardrobe from the Vault tab (2026-10-06, 2026-12-08)
+
+Right-click a vault row for two actions. Both act on that exact copy and need
+instance mode and a fresh vault mirror, or they ask for a refresh.
+
+- **Add to Mog Wardrobe on all MW Layouts** asks for the copy, pinned, in all
+  22 job layouts.
+- **Add to Mog Wardrobe on MW Layouts of jobs that can use it** (AXI-258) asks
+  only for the jobs in the piece's job list, read by
+  `vaultfilters.jobIdsThatWear`. Its hover names those jobs, and its result
+  line counts the layouts. A piece whose record has no job list is refused,
+  never sent to every layout. The job's level is not checked, and locked jobs
+  are not skipped.
+
+Each job's request is remembered in `gearvault_usage.lua` (`usage.queueManual`)
+until that layout holds the copy pinned. The active job's request is left to
+the layout engine, which adds it when the server accepts edits to the active
+job. Every other job's layout is asked at once. A copy already in a layout is
+pinned there instead. A full layout keeps the request until there is room. The
+piece also leaves the Bench.
+
 ### Shared opcode pacing and edit evidence (2026-09-18)
 
 The server drops a second 0x1E0 frame within 100 ms. The old client's 350 ms

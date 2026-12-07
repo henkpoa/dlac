@@ -70,6 +70,24 @@ ok(vf.shows(row(15), on({ job = true }), { held = {}, recOf = function() end }),
 ok(vf.wearableBy({ Jobs = { WAR = 1 } }, 'WAR') and not vf.wearableBy({ Jobs = { WAR = 1 } }, 'BLM'),
     'a keyed job table reads the same as a list');
 
+-- ---- the jobs that can wear a piece, as job ids (AXI-258) ------------------
+local function idList(rec)
+    local ids = vf.jobIdsThatWear(rec);
+    return ids and table.concat(ids, ',') or 'nil';
+end
+local EVERY = '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22';
+ok(idList(R[1]) == '1,7', 'WAR and PLD are jobs 1 and 7');
+ok(idList({ Jobs = { 'PLD', 'WAR', 'PLD' } }) == '1,7', 'in job order, each job once');
+ok(idList(R[3]) == EVERY, 'All is every job, 1 to 22');
+ok(idList({ Jobs = { WAR = 1, RUN = 1 } }) == '1,22', 'a keyed job table reads the same as a list');
+ok(idList({ Jobs = 2 + 2 ^ 7 }) == '1,7', 'a resource mask reads bit 2^job');
+ok(idList({ Jobs = 0x7FFFFE }) == EVERY, 'the all-jobs mask is every job');
+ok(idList({ Jobs = 1 + 2 ^ 23 }) == 'nil', 'bits outside jobs 1-22 name no job');
+ok(idList({ Jobs = 0 }) == 'nil' and idList({ Jobs = {} }) == 'nil', 'an empty job list names no job');
+ok(idList({ Jobs = { 'XYZ' } }) == 'nil', 'an unknown abbreviation names no job');
+ok(idList({ Slot = 'Body', Level = 1 }) == 'nil' and idList(nil) == 'nil',
+    'no record or no job list is nil, never every job');
+
 -- ---- level ----------------------------------------------------------------
 ok(vf.shows(row(1), on({ lvMin = 59, lvMax = 59 }), ctx()), 'the ends of the range are inside it');
 ok(not vf.shows(row(1), on({ lvMax = 58 }), ctx()), 'above the top level is hidden');
@@ -169,5 +187,8 @@ ok(vf.isHobby(real(28586)), 'Craftmaster\'s Ring is crafting gear');
 ok(vf.isHobby(real(26580)), 'Craftsman\'s Restraint is crafting gear');
 ok(not vf.isHobby(real(13735)), 'Haubergeon +1 is not');
 ok(not vf.wearableBy(real(13735), 'BLM') and vf.wearableBy(real(13735), 'WAR'), 'the real job list reads');
+-- the ticket's own example: "Scale mail is usable on 10 jobs"
+ok(real(12560).Name == 'Scale Mail' and idList(real(12560)) == '1,5,7,8,9,11,12,14,16,22',
+    'Scale Mail: WAR RDM PLD DRK BST RNG SAM DRG BLU RUN, ten jobs');
 
 print(string.format('OK -- Gear Vault filters: %d checks', n));
