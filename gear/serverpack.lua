@@ -37,7 +37,8 @@
     * QUESTIONS -- active()/name()/manifest() identity; maxLevel() (75 when
       no pack says otherwise); cap('<key>') (false unless declared -- a
       capability the pack does not declare DOES NOT EXIST); const('<key>')
-      (nil unless carried); data('<file>') (table or nil, never an error).
+      (nil unless carried); data('<file>') (table or nil, never an error);
+      teleports() (the pack's changes to useitem's teleport rows, or nil).
 
     * SERVICES -- provide()/service(): the door a pack MODULE registers a
       live provider through (game-mode detection, prestige state), so core
@@ -324,6 +325,21 @@ function M.statdefs()
         state.statsRead = true;
     end
     return state.stats;
+end
+
+-- The pack's hand-kept changes to feature\useitem's shared teleport table
+-- (servers\<id>\teleports.lua): { [itemId] = { dest = ..., lbl = ... } }, each
+-- field replacing that row's. For an item this server sends somewhere else
+-- (AscensionXI's Return Ring repatriates). nil when the pack ships none. Do
+-- not cache a pre-init miss.
+function M.teleports()
+    if not state.ready or not state.active then return nil; end
+    if not state.telesRead then
+        local ok, rows = pcall(M._require, 'dlac\\servers\\' .. state.active .. '\\teleports');
+        state.teles = ok and type(rows) == 'table' and rows or nil;
+        state.telesRead = true;
+    end
+    return state.teles;
 end
 
 -- True when several packs ship but none was selected: the first-run chooser is owed a render.

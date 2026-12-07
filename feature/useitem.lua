@@ -148,10 +148,11 @@ local TELEPORTS = {
     { name = 'Tavnazian Ring',     dest = 'Tavnazia',        slot = 'ring2', grp = 'util', aliases = { 'tavnazia' }, id = 14672 },
     { name = 'Nomad Cap',          dest = 'your home nation', lbl = 'Home nation', slot = 'head', grp = 'util', aliases = { 'nomad' }, id = 16119 },
     { name = 'Moogle Cap',         dest = 'your home nation', lbl = 'Home nation', slot = 'head', grp = 'util', aliases = { 'moogle' }, id = 16118 },
-    -- Return and Homing Ring are the SAME enchant on this server (both cast
-    -- the current region's outpost warp; scripts verified 07-23) -- they
-    -- differ only in charges (10 vs 30).
-    { name = 'Return Ring',        dest = 'the outpost',     lbl = 'Outpost', slot = 'ring2', grp = 'util', aliases = { 'return' }, id = 15542 },
+    -- On stock LSB the Return and Homing Rings cast the same outpost warp
+    -- (scripts verified 07-23) and differ only in charges (10 vs 30). A
+    -- server can send one elsewhere through its pack's teleports.lua:
+    -- AscensionXI's Return Ring repatriates you (AXI-91).
+    { name = 'Return Ring',       dest = 'the outpost',     lbl = 'Outpost', slot = 'ring2', grp = 'util', aliases = { 'return' }, id = 15542 },
     { name = 'Homing Ring',        dest = 'the outpost',     lbl = 'Outpost', slot = 'ring2', grp = 'util', aliases = { 'homing' }, id = 15541 },
     { name = 'Olduum Ring',        dest = 'Wajaom Woodlands', lbl = 'Wajaom', slot = 'ring2', grp = 'util', aliases = { 'olduum', 'wajaom' }, id = 15769 },
     -- The [S] Recall rings (Campaign).
@@ -205,6 +206,20 @@ for _, t in ipairs(TELEPORTS) do
         end);
     end
 end
+
+-- Where the active server sends an item differently, its pack says so by item
+-- id (servers\<id>\teleports.lua). serverpack.init() runs before this module
+-- loads, so the menu rows built below already carry the change.
+pcall(function()
+    local changes = require('dlac\\gear\\serverpack').teleports();
+    if type(changes) ~= 'table' then return; end
+    for _, t in ipairs(TELEPORTS) do
+        local change = (t.id ~= nil) and changes[t.id] or nil;
+        if type(change) == 'table' then
+            for field, value in pairs(change) do t[field] = value; end
+        end
+    end
+end);
 
 -- Experience bands/rings (Henrik): equip Ring2, wait out the equip delay, use
 -- -- exactly the teleport machinery. `dest` doubles as the short label the

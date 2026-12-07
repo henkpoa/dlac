@@ -17356,6 +17356,77 @@ end)();
 end)();
 
 -- ---------------------------------------------------------------------------
+-- UTP. A pack's teleports.lua sends an item elsewhere (AXI-91, 2026-12-07):
+--      AscensionXI's Return Ring repatriates, so its row reads Home nation
+--      and /dl t matches it as a home-nation trip. The Homing Ring stays the
+--      outpost warp, and the CEXI baseline keeps the shared Outpost row.
+--      The stub serverpack answers teleports() with the shipped AXI file.
+-- ---------------------------------------------------------------------------
+(function()
+    local function load(changes)
+        local savedReg, savedSp = ashita.events.register, package.loaded['dlac\\gear\\serverpack'];
+        local cmdHandler = nil;
+        ashita.events.register = function(evt, name, fn)
+            if evt == 'command' then cmdHandler = fn; end
+        end;
+        if changes ~= nil then
+            package.loaded['dlac\\gear\\serverpack'] = { teleports = function() return changes; end };
+        end
+        local said = {};
+        package.loaded['dlac\\chatfmt'] = { print = function(s) said[#said + 1] = s; end };
+        local nameById = { [15542] = 'Return Ring', [15541] = 'Homing Ring' };
+        local bag0 = { { Id = 15542, Count = 1, Extra = '' }, { Id = 15541, Count = 1, Extra = '' } };
+        local inv = {
+            GetContainerCountMax = function(self, bag) return (bag == 0) and #bag0 or 0; end,
+            GetContainerItem = function(self, bag, i) return (bag == 0) and bag0[i] or nil; end,
+        };
+        AshitaCore = {
+            GetMemoryManager = function(self) return { GetInventory = function() return inv; end }; end,
+            GetResourceManager = function(self) return {
+                GetItemById = function(self2, id)
+                    if nameById[id] == nil then return nil; end
+                    return { Name = { nameById[id] }, MaxCharges = 0 };
+                end,
+            }; end,
+            GetChatManager = function(self) return { QueueCommand = function() end }; end,
+        };
+        local useitem = dofile('feature/useitem.lua');
+        ashita.events.register = savedReg;
+        package.loaded['dlac\\gear\\serverpack'] = savedSp;
+        return useitem, cmdHandler, said;
+    end
+    local function labels(useitem)
+        local out = {};
+        for _, r in ipairs(useitem.menu()) do out[r.name] = r.label; end
+        return out;
+    end
+
+    local useitem, cmd, said = load(dofile('servers/ascensionxi/teleports.lua'));
+    local lbl = labels(useitem);
+    check('UTP1 AscensionXI: the Return Ring row reads Home nation', lbl['Return Ring'], 'Home nation');
+    check('UTP1b ...the Homing Ring row still reads Outpost', lbl['Homing Ring'], 'Outpost');
+    pcall(cmd, { command = '/dl t return' });
+    check('UTP2 /dl t return stages the Return Ring', useitem.pending() and useitem.pending().name, 'Return Ring');
+    check('UTP2b ...teleporting to your home nation',
+          (said[#said] or ''):find('teleporting to your home nation', 1, true) ~= nil, true);
+    pcall(cmd, { command = '/dl t off' });
+    pcall(cmd, { command = '/dl t outpost' });
+    check('UTP3 /dl t outpost is the Homing Ring alone', useitem.pending() and useitem.pending().name, 'Homing Ring');
+    pcall(cmd, { command = '/dl t off' });
+    pcall(cmd, { command = '/dl t home' });
+    check('UTP4 /dl t home finds the owned Return Ring among the home-nation items',
+          useitem.pending() and useitem.pending().name, 'Return Ring');
+    pcall(cmd, { command = '/dl t off' });
+
+    -- The suite's CEXI baseline ships no teleports.lua: the shared row stands.
+    useitem = load(nil);
+    lbl = labels(useitem);
+    check('UTP5 CEXI: the Return Ring row still reads Outpost', lbl['Return Ring'], 'Outpost');
+
+    AshitaCore = nil;
+end)();
+
+-- ---------------------------------------------------------------------------
 -- UW. useitem "Stop moving" warning (Henrik, 2026-11-10): moving interrupts
 --     the use, so one yellow line comes WARN_LEAD (2s) before the /item goes
 --     out -- you run until it shows. Driven through the real tick handler on
@@ -29974,6 +30045,26 @@ end)();
     configured = nil; arm();
     sp.init();
     check('SPK33 a pack without the file -> nil', sp.features(), nil);
+
+    -- teleports(): the pack's changes to useitem's teleport rows (AXI-91,
+    -- 2026-12-07), the features() shape: nil pre-init without latching.
+    fixtures = {
+        ['dlac\\servers\\index'] = { 'aaa' },
+        ['dlac\\servers\\aaa\\manifest'] = { id = 'aaa', files = {} },
+        ['dlac\\servers\\aaa\\teleports'] = { [15542] = { dest = 'your home nation' } },
+    };
+    configured = nil; arm();
+    check('SPK33b teleports() pre-init is nil', sp.teleports(), nil);
+    sp.init();
+    check('SPK33c ...and does not latch: post-init it answers',
+          sp.teleports() ~= nil and sp.teleports()[15542].dest, 'your home nation');
+    check('SPK33d ...memoized to one table', sp.teleports(), sp.teleports());
+    fixtures['dlac\\servers\\aaa\\teleports'] = nil;
+    configured = nil; arm();
+    sp.init();
+    check('SPK33e a pack without the file -> nil', sp.teleports(), nil);
+    sp._reset();
+    check('SPK33f no pack -> nil', sp.teleports(), nil);
 
     -- modules(): the pack's MODULE list -- a hand-maintained modules.lua
     -- OUTRANKS manifest.modules (2026-08-30: a GENERATED manifest once

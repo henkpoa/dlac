@@ -172110,7 +172110,7 @@ return {
         },
         OlduumRing = {
             Name = "Olduum Ring",
-            Level = 60,
+            Level = 50,
             Id = 15769,
             Jobs = {"All"},
             Type = "Ring",
