@@ -4,6 +4,43 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI catalog refresh, December 7, 2026
+
+DLAC `2026.12.07a` regenerates the complete pack from AscensionXI main
+`4d1df58e52` (after #1544), for the December 7 release. The generator needed
+no change. The `tools/dlac-pack` tests pass (93). One record changes. Nothing
+is added or removed.
+
+- **Olduum Ring (AXI-247):** id 15769 is worn from level 50, not 60.
+
+Everything else in the pack comes back identical apart from line endings:
+15,546 records (the Tier 5 Onslaught rewards and Awakened +1 gear from #280
+included), 151 icons, 543 spells, 565 abilities, 897 latent-stat items, 508
+pet-stat items and 1,627 HQ pairs. The other server changes in this release
+reach no generated table here. Recure's new main-job-only flag (AXI-246) is
+not something the spell picker models, its levels are labels only. Rage pact
+skillchains (AXI-238), Ammo Mastery (AXI-231), the weapon skill numbers, the
+Dragon Talon recipe (#1544), the crafted HQ sale prices and Burdock Root on
+HELM band 5 (AXI-230) have no field in the pack.
+
+Hand-kept, not changed: `feature/useitem.lua` still labels the Return Ring
+"Outpost" and calls it the Homing Ring's enchant with fewer charges. On
+AscensionXI it now takes you to the nation you serve and never runs out, one
+use an hour (AXI-91). That table is shared with the other server packs, so
+the label needs a per-server destination before it can follow. `/dl t return`
+still equips and uses the ring with the same 30 second wait. Only the label is
+wrong on AscensionXI.
+
+Client DATs: the AXI checkout's LFS files were hydrated before generating,
+and all 15,546 records take their name from the tracked DATs, none from the
+fallback.
+
+Verification, offline only: pack lint (ascensionxi 51), core tests 8,204,
+UI smoke 1,849, and the other 45 commands in DLAC CI, all on Lua 5.4. Not
+checked in game.
+
+---
+
 # AscensionXI catalog refresh, December 2, 2026
 
 DLAC `2026.12.02a` regenerates the complete pack from AscensionXI main
