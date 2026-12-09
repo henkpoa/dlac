@@ -19,6 +19,10 @@ On a main Red Mage in Duelist's Focus or Duelist's Trance, two boxes:
   seconds it stays gatherable. Skyward Edge cannot be used while this box is
   empty.
 
+An empty row shows its greyed title alone. The panel is as wide as the
+longest label and time it can show, measured in the font in use, so a label
+never runs into its time.
+
 Hover explains the current state and names the held nuke. Drag it to move.
 `/dl gauge` toggles it on a Red Mage. `show`, `hide`, `lock`, `unlock`,
 `scale 1.5`, `demo` and `status` work like the other job gauges. Position,
@@ -56,7 +60,7 @@ push. `/dl gauge hide` and unloading stop the requests.
 | `servers/ascensionxi/modules.lua` | mounts `rdmgauge` |
 | `servers/ascensionxi/transport.lua` | slot 5 is the `rdm gauge` producer |
 | `servers/ascensionxi/modules/whmgauge/init.lua` | yields `/dl gauge` to a Red Mage |
-| `tests/ascensionxi_rdmgauge.lua` | 131 checks |
+| `tests/ascensionxi_rdmgauge.lua` | 321 checks |
 
 ## Checks
 

@@ -251,25 +251,46 @@ check(gauge.view().enspell == nil, 'a newer one empties the gauge');
 check(draw.clock(42) == '42s' and draw.clock(59.2) == '1:00' and draw.clock(522) == '8:42' and draw.clock(0) == '0s',
       'seconds below a minute, minutes and seconds above');
 local t = draw.text({});
-check(t.blade.label == 'Blade: empty' and not t.blade.lit and t.blade.right == '', 'an empty blade');
-check(t.enspell.label == 'No Enspell III' and t.gather.label == 'Nothing to gather', 'an empty enspell and nothing in the air');
+check(t.blade.label == 'Blade' and not t.blade.lit and t.blade.right == '', 'an empty blade is its greyed title');
+check(t.enspell.label == 'Enspell III' and not t.enspell.lit, 'no Enspell III: the greyed title, with no "No"');
+check(t.gather.label == 'In the air' and not t.gather.lit, 'nothing in the air: the greyed title');
 t = draw.text({ blade = { chain = DISTORTION, level = 2, left = 41.2 } });
-check(t.blade.label == 'Distortion  Lv 2' and t.blade.right == '42s' and t.blade.lit, 'a held chain, by name');
+check(t.blade.label == 'Distortion Lv 2' and t.blade.right == '42s' and t.blade.lit, 'a held chain, by name');
 t = draw.text({ blade = { element = ICE, level = 3, left = 9 }, enspell = { element = THUNDER, level = 4, left = 522 },
                 gather = { chain = 15, level = 4, left = 12 } });
-check(t.blade.label == 'Charged: Ice  Lv 3', 'a charge, by element');
-check(t.enspell.label == 'Enthunder III  Lv 4' and t.enspell.right == '8:42', 'Enspell III, by name, with its time');
-check(t.gather.label == 'In the air: Light  Lv 4', 'a level 4 Light reads as Light');
+check(t.blade.label == 'Ice charge Lv 3', 'a charge, by element');
+check(t.enspell.label == 'Enthunder III Lv 4' and t.enspell.right == '8:42', 'Enspell III, by name, with its time');
+check(t.gather.label == 'Light Lv 4', 'a level 4 Light reads as Light');
 check(#draw.CHAIN == 16 and #draw.ELEMENT == 8 and #draw.ENSPELL == 6, 'sixteen skillchains, eight elements, six enspells');
 for id, chain in ipairs(draw.CHAIN) do
     check(draw.ELEMENT[chain.a] ~= nil and draw.ELEMENT[chain.b] ~= nil, 'skillchain ' .. id .. ' has two colours');
 end
+-- The panel is as wide as its longest label and time, in the font in use:
+-- a label never runs into its time (owner's screenshots, 2026-12-10).
 local w, h = draw.size(1);
-check(w == 236 and h == 106, 'the panel\'s size');
+check(w == 232 and h == 106, 'the panel\'s size in the default 7 px font: ' .. w);
 local w2, h2 = draw.size(1.5);
-check(w2 == 354 and h2 == 159, 'and at scale 1.5');
-local L = draw.layout();
-check(L.main[4] < L.air[2] and L.air[4] == draw.H, 'two boxes, one above the other');
+check(w2 == 258 and h2 == 159, 'at scale 1.5 only the icon column and the edge grow: ' .. w2);
+local function wide(text) return #tostring(text) * 11, 18; end
+local wWide = draw.size(1, wide);
+check(wWide == 52 + 19 * 11 + 12 + 5 * 11, 'a wider font makes a wider panel: ' .. wWide);
+for _, measure in ipairs({ function(text) return #tostring(text) * 7, 14; end, wide }) do
+    local width = draw.width(1, measure);
+    local layout = draw.layout(1, width);
+    for _, label in ipairs(draw.longestLabels()) do
+        for _, time in ipairs({ '59s', '9:59', '10:00' }) do
+            local labelEnd = layout.rows.blade.text[1] + measure(label);
+            local timeStart = layout.right - measure(time);
+            check(labelEnd < timeStart, 'no overlap: "' .. label .. '" and "' .. time .. '"');
+        end
+    end
+end
+local longest = 0;
+for _, label in ipairs(draw.longestLabels()) do longest = math.max(longest, #label); end
+check(longest == 19, 'the longest label is 19 characters: ' .. longest);
+local L = draw.layout(1, w);
+check(L.main[4] < L.air[2] and L.air[4] == draw.H and L.main[3] == w and L.air[3] == w, 'two boxes, one above the other');
+check(L.rows.blade.bar[3] == L.right and L.right == w - 10, 'bars and times end ten pixels inside the edge');
 check(L.rows.blade.bar[2] < L.rows.enspell.text[2] and L.rows.enspell.bar[4] < L.main[4], 'both blade rows inside the first box');
 check(L.rows.gather.text[2] > L.air[2] and L.rows.gather.bar[4] < L.air[4], 'the gather row inside the second');
 check(#draw.swordPoints(0, 0, 10) == 5, 'a sword blade is one convex shape');
@@ -288,11 +309,12 @@ ui.begins, ui.draws, ui.texts = 0, 0, {};
 hovered = true;
 mod._render();
 check(ui.begins == 1 and ui.name == '##dlac_rdmgauge', 'one window');
-check(ui.dummy[1] == 236 and ui.dummy[2] == 106, 'reserving the panel');
+check(ui.dummy[1] == 232 and ui.dummy[2] == 106, 'reserving the panel');
 check(ui.draws > 20, 'the art is painted');
 local seen = table.concat(ui.texts, '|');
-check(seen:find('Light  Lv 3', 1, true) and seen:find('No Enspell III', 1, true)
-      and seen:find('In the air: Distortion  Lv 2', 1, true), 'with the three rows\' text: ' .. seen);
+check(seen:find('Light Lv 3', 1, true) and seen:find('|Enspell III', 1, true)
+      and not seen:find('No Enspell', 1, true) and seen:find('Distortion Lv 2', 1, true),
+      'with the three rows\' text: ' .. seen);
 check(type(ui.tooltip) == 'string' and ui.tooltip:find('Holding Light', 1, true), 'and the hover text');
 hovered = false;
 player.buffs = {};

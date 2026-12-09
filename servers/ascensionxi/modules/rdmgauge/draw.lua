@@ -18,7 +18,14 @@
                   seconds it stays gatherable. The ability cannot be used
                   while this box is empty.
 
-    Text is pure (draw.text) and so is the geometry (draw.layout,
+    An empty row shows its greyed title and nothing else.
+
+    The panel has no fixed width. Text does not scale with the gauge and
+    every client has its own font, so the panel is as wide as the longest
+    label and the longest time it can ever show, measured in the font in use
+    (draw.width). A label and its time can then never run into each other.
+
+    Text is pure (draw.text) and so is the geometry (draw.width, draw.layout,
     draw.swordPoints), so the suite checks both without imgui; painting goes
     through the dl handed in.
 ]]--
@@ -27,13 +34,14 @@ local M = {};
 
 local PI = math.pi;
 
--- Base layout at scale 1.
-M.W, M.H = 236, 106;
+-- Base layout at scale 1. The width comes from the text (draw.width).
+M.MIN_W, M.H = 150, 106;
 M.MAIN_H = 70;         -- the blade box
 M.GAP = 6;             -- between the two boxes
 local ICON_X = 22;
 local TEXT_X = 42;
 local RIGHT_PAD = 10;
+local TEXT_GAP = 12;   -- pixels between a label and its time
 local ROWS = {
     blade   = { y = 6,  icon = 19, bar = 27, r = 12 },
     enspell = { y = 38, icon = 51, bar = 59, r = 10 },
@@ -80,25 +88,60 @@ local GOLD = { 1.00, 0.82, 0.30 };
 local BG, TRACK = { 0.05, 0.06, 0.10, 0.74 }, { 0.16, 0.18, 0.24, 0.95 };
 local EDGE = { 0.86, 0.36, 0.44 };   -- Red Mage's frame
 
-function M.size(scale)
-    scale = scale or 1;
-    return math.floor(M.W * scale + 0.5), math.floor(M.H * scale + 0.5);
+-- Text size when no measure is handed in: about the game font's.
+local function guessSize(text) return #tostring(text) * 7, 14; end
+
+-- Every label a row can show, at its longest.
+function M.longestLabels()
+    local out = { 'Blade', 'Enspell III', 'In the air' };
+    for _, chain in ipairs(M.CHAIN) do out[#out + 1] = chain.name .. ' Lv 4'; end
+    for i = 1, #M.ENSPELL do
+        out[#out + 1] = M.ELEMENT[i].name .. ' charge Lv 4';
+        out[#out + 1] = M.ENSPELL[i] .. ' III Lv 4';
+    end
+    return out;
 end
 
--- The two boxes and each row's icon centre, text origin and bar, relative
--- to the panel's top-left, at scale 1.
-function M.layout()
+-- The panel's width in pixels at `scale`: the icon, the longest label, a
+-- gap and the longest time, in the font `measure` sizes text in.
+local widths = {};
+function M.width(scale, measure)
+    scale = scale or 1;
+    measure = measure or guessSize;
+    local key = string.format('%.2f:%d', scale, math.floor((measure('Fragmentation Lv 4 10:00'))));
+    if widths[key] ~= nil then return widths[key]; end
+    local label = 0;
+    for _, text in ipairs(M.longestLabels()) do label = math.max(label, (measure(text))); end
+    local time = math.max((measure('10:00')), (measure('59s')));
+    local w = math.ceil((TEXT_X + RIGHT_PAD) * scale + label + TEXT_GAP + time);
+    w = math.max(w, math.floor(M.MIN_W * scale + 0.5));
+    widths[key] = w;
+    return w;
+end
+
+function M.size(scale, measure)
+    scale = scale or 1;
+    return M.width(scale, measure), math.floor(M.H * scale + 0.5);
+end
+
+-- The two boxes, each row's icon centre, text origin and bar, and the x the
+-- times end at, in pixels from the panel's top-left, for a panel `w` pixels
+-- wide at `scale`.
+function M.layout(scale, w)
+    scale = scale or 1;
+    w = w or M.width(scale);
     local L = {
-        main = { 0, 0, M.W, M.MAIN_H },
-        air  = { 0, M.MAIN_H + M.GAP, M.W, M.H },
-        rows = {},
+        main  = { 0, 0, w, M.MAIN_H * scale },
+        air   = { 0, (M.MAIN_H + M.GAP) * scale, w, M.H * scale },
+        right = w - RIGHT_PAD * scale,
+        rows  = {},
     };
     for name, row in pairs(ROWS) do
         L.rows[name] = {
-            icon = { ICON_X, row.icon },
-            r    = row.r,
-            text = { TEXT_X, row.y },
-            bar  = { TEXT_X, row.bar, M.W - RIGHT_PAD, row.bar + BAR_H },
+            icon = { ICON_X * scale, row.icon * scale },
+            r    = row.r * scale,
+            text = { TEXT_X * scale, row.y * scale },
+            bar  = { TEXT_X * scale, row.bar * scale, L.right, (row.bar + BAR_H) * scale },
         };
     end
     return L;
@@ -118,31 +161,32 @@ end
 local function chainName(id) local c = M.CHAIN[id]; return c and c.name or '?'; end
 local function elementName(id) local e = M.ELEMENT[id]; return e and e.name or '?'; end
 
--- What each row says: { label, right, lit }.
+-- What each row says: { label, right, lit }. An empty row is its greyed
+-- title: grey already says "nothing here" (owner, 2026-12-10).
 function M.text(v)
     local out = {};
     local b = v.blade;
     if b == nil then
-        out.blade = { label = 'Blade: empty', right = '', lit = false };
+        out.blade = { label = 'Blade', right = '', lit = false };
     elseif b.chain ~= nil then
-        out.blade = { label = string.format('%s  Lv %d', chainName(b.chain), b.level or 0),
+        out.blade = { label = string.format('%s Lv %d', chainName(b.chain), b.level or 0),
                       right = M.clock(b.left), lit = true };
     else
-        out.blade = { label = string.format('Charged: %s  Lv %d', elementName(b.element), b.level or 0),
+        out.blade = { label = string.format('%s charge Lv %d', elementName(b.element), b.level or 0),
                       right = M.clock(b.left), lit = true };
     end
     local e = v.enspell;
     if e == nil then
-        out.enspell = { label = 'No Enspell III', right = '', lit = false };
+        out.enspell = { label = 'Enspell III', right = '', lit = false };
     else
-        out.enspell = { label = string.format('%s III  Lv %d', M.ENSPELL[e.element] or 'Enspell', e.level or 0),
+        out.enspell = { label = string.format('%s III Lv %d', M.ENSPELL[e.element] or 'Enspell', e.level or 0),
                         right = M.clock(e.left), lit = true };
     end
     local g = v.gather;
     if g == nil then
-        out.gather = { label = 'Nothing to gather', right = '', lit = false };
+        out.gather = { label = 'In the air', right = '', lit = false };
     else
-        out.gather = { label = string.format('In the air: %s  Lv %d', chainName(g.chain), g.level or 0),
+        out.gather = { label = string.format('%s Lv %d', chainName(g.chain), g.level or 0),
                        right = M.clock(g.left), lit = true };
     end
     return out;
@@ -290,16 +334,13 @@ local function chainColour(chain)
     return c and M.ELEMENT[c.a].colour or GREY;
 end
 
--- Text size when no measure is handed in: about the game font's.
-local function guessSize(text) return #tostring(text) * 7, 14; end
-
--- One row's text: the label on the left, the time on the right.
-local function rowText(P, x0, y0, s, row, t, measure)
+-- One row's text: the label on the left, the time ending at `right`.
+local function rowText(P, x0, y0, right, row, t, measure)
     local colour = t.lit and WHITE or GREY;
-    P.text(x0 + row.text[1] * s, y0 + row.text[2] * s, rgba(colour, t.lit and 1 or 0.85), t.label);
+    P.text(x0 + row.text[1], y0 + row.text[2], rgba(colour, t.lit and 1 or 0.85), t.label);
     if t.right ~= '' then
         local tw = measure(t.right);
-        P.text(x0 + (M.W - RIGHT_PAD) * s - tw, y0 + row.text[2] * s, rgba(WHITE, 0.9), t.right);
+        P.text(x0 + right - tw, y0 + row.text[2], rgba(WHITE, 0.9), t.right);
     end
 end
 
@@ -309,25 +350,25 @@ end
 function M.panel(dl, u32, x0, y0, s, v, measure)
     measure = measure or guessSize;
     local P = painter(dl, u32);
-    local L = M.layout();
+    local L = M.layout(s, M.width(s, measure));
     local text = M.text(v);
     local now = v.now or 0;
     local spin = now * 1.6;
 
     local function box(b, edgeAlpha)
-        P.rect(x0 + b[1] * s, y0 + b[2] * s, x0 + b[3] * s, y0 + b[4] * s, BG, 8 * s);
-        P.frame(x0 + b[1] * s, y0 + b[2] * s, x0 + b[3] * s, y0 + b[4] * s, rgba(EDGE, edgeAlpha), 8 * s, 1);
+        P.rect(x0 + b[1], y0 + b[2], x0 + b[3], y0 + b[4], BG, 8 * s);
+        P.frame(x0 + b[1], y0 + b[2], x0 + b[3], y0 + b[4], rgba(EDGE, edgeAlpha), 8 * s, 1);
     end
     local function barOf(row, fraction, colour)
         local b = row.bar;
-        bar(P, x0 + b[1] * s, y0 + b[2] * s, x0 + b[3] * s, y0 + b[4] * s, fraction, colour, s);
+        bar(P, x0 + b[1], y0 + b[2], x0 + b[3], y0 + b[4], fraction, colour, s);
     end
 
     box(L.main, 0.45);
 
     -- Row 1: what the blade holds.
     local row = L.rows.blade;
-    local ix, iy, r = x0 + row.icon[1] * s, y0 + row.icon[2] * s, row.r * s;
+    local ix, iy, r = x0 + row.icon[1], y0 + row.icon[2], row.r;
     local b = v.blade;
     if b == nil then
         M.sword(P, ix, iy, r, nil, 0.5, false);
@@ -347,11 +388,11 @@ function M.panel(dl, u32, x0, y0, s, v, measure)
         flash(P, ix, iy, r * 1.25, colour, b.flash, s);
         barOf(row, b.fraction, colour);
     end
-    rowText(P, x0, y0, s, row, text.blade, measure);
+    rowText(P, x0, y0, L.right, row, text.blade, measure);
 
     -- Row 2: Enspell III.
     row = L.rows.enspell;
-    ix, iy, r = x0 + row.icon[1] * s, y0 + row.icon[2] * s, row.r * s;
+    ix, iy, r = x0 + row.icon[1], y0 + row.icon[2], row.r;
     local e = v.enspell;
     if e == nil then
         P.ring(ix, iy, r, rgba(GREY, 0.45), 1.2 * s, 28);
@@ -364,13 +405,13 @@ function M.panel(dl, u32, x0, y0, s, v, measure)
         flash(P, ix, iy, r, colour, e.flash, s);
         barOf(row, e.fraction, colour);
     end
-    rowText(P, x0, y0, s, row, text.enspell, measure);
+    rowText(P, x0, y0, L.right, row, text.enspell, measure);
 
     -- The second box: what Skyward Edge would gather now.
     local g = v.gather;
     box(L.air, g ~= nil and 0.75 or 0.3);
     row = L.rows.gather;
-    ix, iy, r = x0 + row.icon[1] * s, y0 + row.icon[2] * s, row.r * s;
+    ix, iy, r = x0 + row.icon[1], y0 + row.icon[2], row.r;
     if g == nil then
         P.ring(ix, iy, r, rgba(GREY, 0.4), 1.2 * s, 28);
         barOf(row, nil, GREY);
@@ -382,7 +423,7 @@ function M.panel(dl, u32, x0, y0, s, v, measure)
         flash(P, ix, iy, r, colour, g.flash, s);
         barOf(row, g.fraction, colour);
     end
-    rowText(P, x0, y0, s, row, text.gather, measure);
+    rowText(P, x0, y0, L.right, row, text.gather, measure);
 end
 
 -- ---------------------------------------------------------------------------

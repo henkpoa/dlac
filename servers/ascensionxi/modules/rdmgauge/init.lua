@@ -154,7 +154,7 @@ local function render()
     if v == nil then return; end
 
     local s = cfg.scale;
-    local w, h = draw.size(s);
+    local w, h = draw.size(s, measure);
     if cfg.x ~= nil then
         imgui.SetNextWindowPos({ cfg.x, cfg.y }, flag('ImGuiCond_Once'));
     else

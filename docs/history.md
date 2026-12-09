@@ -12725,4 +12725,8 @@ shows them.
 - `/dl gauge` belongs to this module on a Red Mage. The White Mage gauge
   yields it, as it does for the Paladin's.
 - Design: [rdm-blade-gauge.md](design/rdm-blade-gauge.md). Tests:
-  `tests/ascensionxi_rdmgauge.lua`, 131 checks. Not checked in game.
+  `tests/ascensionxi_rdmgauge.lua`, 321 checks.
+- 2026-12-10, from the owner's first look in game: labels ran into their
+  times in the game's font. The panel is now as wide as its longest label
+  and time, measured in the font in use (`draw.width`), the labels are
+  shorter, and an empty row shows its greyed title with no "No".
