@@ -171,7 +171,7 @@ function M.producerOf(op)
         if slot == 1 then return 'dnc status'; end
         if slot == 2 then return 'pld gauge'; end
         if slot == 3 then return 'rng gauge'; end
-        if slot == 4 then return 'rdm gauge'; end
+        if slot == 5 then return 'rdm gauge'; end
         return 'whm gauge';
     end
     return op;

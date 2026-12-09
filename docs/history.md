@@ -12713,8 +12713,8 @@ is charged with, whether the enspell up is an Enspell III, or which
 skillchain is in the air to gather. The owner asked for a job gauge that
 shows them.
 
-- New pack module `rdmgauge`, slot 4 of the job gauge partition (0xD4,
-  0xDC), in the Paladin gauge's shape: `wire.lua`, `gauge.lua`, `draw.lua`,
+- New pack module `rdmgauge`, slot 5 of the job gauge partition (0xD5,
+  0xDD), in the Paladin gauge's shape: `wire.lua`, `gauge.lua`, `draw.lua`,
   `demo.lua`, `init.lua`.
 - Two boxes. The blade: the held skillchain or the charged element with its
   seconds, and Enspell III with a bar for its time. In the air: the

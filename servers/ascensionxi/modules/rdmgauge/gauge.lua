@@ -4,7 +4,7 @@
     a fake clock and fake frames (tests/ascensionxi_rdmgauge.lua).
 
         gauge.pump()        once a frame: subscribes when it should
-        gauge.onFrame(f)    a decoded frame of slot 4 (wire.incoming)
+        gauge.onFrame(f)    a decoded frame of slot 5 (wire.incoming)
         gauge.view()        what the renderer draws, or nil (draw nothing)
 
     The server owns the blade: which skillchain Skyward Edge gathered, which
@@ -148,7 +148,7 @@ function M.pump()
     end
 end
 
--- A decoded frame of slot 4 (the init's tap passes nothing else, but other
+-- A decoded frame of slot 5 (the init's tap passes nothing else, but other
 -- ops are ignored here too).
 function M.onFrame(f)
     if type(f) ~= 'table' then return; end

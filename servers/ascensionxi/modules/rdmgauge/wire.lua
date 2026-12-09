@@ -8,8 +8,9 @@
 
     The partition is shared by job: the slot is op % 8. Slot 0 is the White
     Mage flower gauge, slot 1 the Dancer status, slot 2 the Paladin, slot 3
-    the Ranger, slot 4 the Red Mage (0xD4, 0xDC). Each module reads only its
-    own slot's ops.
+    the Ranger, slot 5 the Red Mage (0xD5, 0xDD). Slot 4 is held for another
+    job's work that is not on main yet. Each module reads only its own slot's
+    ops.
 
     Why a channel at all: the blade's state lives only on the server. The
     client gets buff icons, never what they hold: not which skillchain
@@ -26,13 +27,13 @@
       4 u8 op   5 u8 seq   6 u8 status   7 u8 flags   8.. payload
     Little-endian, offsets 0-based into the payload.
 
-    0xD4 SUBSCRIBE  client -> server, payload 4 bytes:
+    0xD5 SUBSCRIBE  client -> server, payload 4 bytes:
          0 u8 proto (1)   1 u8 mode (1 subscribe, 0 stop)   2 u16 0
-    0xD4 reply      server -> client, same seq, status 0 = OK, payload = STATE.
+    0xD5 reply      server -> client, same seq, status 0 = OK, payload = STATE.
          BUSY (3): more than one subscribe a second; ask again shortly.
          A server without the slot answers BAD_OP (1), UNAVAILABLE (5) or
          nothing.
-    0xDC STATE      server -> client push, seq 0, payload = STATE.
+    0xDD STATE      server -> client push, seq 0, payload = STATE.
 
     STATE, 22 bytes. Skillchains are the game's ids 1-16 (Transfixion ...
     Darkness at level 4), elements 1-6 (Fire, Ice, Wind, Earth, Thunder,
@@ -60,7 +61,7 @@ local M = {};
 
 M.PKT = 0x1E0;
 M.OP_FIRST, M.OP_LAST = 0xD0, 0xDF;
-M.op = { SUBSCRIBE = 0xD4, STATE = 0xDC };
+M.op = { SUBSCRIBE = 0xD5, STATE = 0xDD };
 M.PROTO = 1;
 M.STATE_SIZE = 22;
 M.JOB_RDM = 5;

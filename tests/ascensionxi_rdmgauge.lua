@@ -1,6 +1,6 @@
 -- lua tests/ascensionxi_rdmgauge.lua   (from the dlac repo root)
--- The AscensionXI Red Mage blade gauge: the 0x1E0 slot-4 client (ops 0xD4,
--- 0xDC), its packet budget (one subscribe per zone, nothing more), the
+-- The AscensionXI Red Mage blade gauge: the 0x1E0 slot-5 client (ops 0xD5,
+-- 0xDD), its packet budget (one subscribe per zone, nothing more), the
 -- stance check, the timers it counts down itself, the text and art (drawn
 -- into a recording draw list), the shared /dl gauge command and the demo
 -- loop. Server contract: ascensionxi repo,
@@ -63,8 +63,8 @@ local demo  = require('dlac\\servers\\ascensionxi\\modules\\rdmgauge\\demo');
 local transport = require('dlac\\servers\\ascensionxi\\transport');
 check(sp.service('rdmGauge') == gauge, 'the module provides the rdmGauge service');
 check(type(mod.pump) == 'function', 'the module hands its beat to the servermods pump');
-check(transport.producerOf(0xD4) == 'rdm gauge' and transport.producerOf(0xDC) == 'rdm gauge',
-      'the shared gate knows slot 4 as its own producer');
+check(transport.producerOf(0xD5) == 'rdm gauge' and transport.producerOf(0xDD) == 'rdm gauge',
+      'the shared gate knows slot 5 as its own producer');
 check(transport.producerOf(0xD0) == 'whm gauge' and transport.producerOf(0xD1) == 'dnc status'
       and transport.producerOf(0xD2) == 'pld gauge' and transport.producerOf(0xD3) == 'rng gauge',
       'slots 0 to 3 keep their producers');
@@ -106,16 +106,16 @@ check(wire.state(wire.encodeState({ blade = 1, bladeChain = 0 })).blade == 0, 'a
 check(wire.state(wire.encodeState({ blade = 2, bladeElement = 0 })).blade == 0, 'a charge with no element is an empty blade');
 check(wire.newer(0, 65535) and wire.newer(5, 4) and not wire.newer(4, 5) and not wire.newer(7, 7),
       'rev comparison survives the wrap');
-check(wire.ours(0xD4) and wire.ours(0xDC) and not wire.ours(0xD0) and not wire.ours(0xD2)
-      and not wire.ours(0xDA) and not wire.ours(0xD3) and not wire.ours(0xD5), 'only slot 4 is ours');
+check(wire.ours(0xD5) and wire.ours(0xDD) and not wire.ours(0xD0) and not wire.ours(0xD2)
+      and not wire.ours(0xDA) and not wire.ours(0xD3) and not wire.ours(0xD4) and not wire.ours(0xDC), 'only slot 5 is ours');
 local sub = wire.subscribe(300, true);
-check(#sub == 12 and sub[5] == 0xD4 and sub[6] == 300 % 256 and sub[9] == 1 and sub[10] == 1,
-      'SUBSCRIBE: op 0xD4, seq, protocol 1, mode 1');
+check(#sub == 12 and sub[5] == 0xD5 and sub[6] == 300 % 256 and sub[9] == 1 and sub[10] == 1,
+      'SUBSCRIBE: op 0xD5, seq, protocol 1, mode 1');
 check(wire.subscribe(1, false)[10] == 0, 'stop = mode 0');
-local f = wire.incoming(wire.s2cFrame(0xDC, 0, 0, bytes) .. string.rep('\0', 400));
+local f = wire.incoming(wire.s2cFrame(0xDD, 0, 0, bytes) .. string.rep('\0', 400));
 -- 4 + 4 + 22 bytes, padded to whole words: the payload carries 2 bytes of
 -- padding, which the STATE decode ignores.
-check(f.op == 0xDC and f.seq == 0 and #f.payload == 24 and f.payload:sub(1, 22) == bytes
+check(f.op == 0xDD and f.seq == 0 and #f.payload == 24 and f.payload:sub(1, 22) == bytes
       and wire.state(f.payload).rev == 258, 'incoming trims to the declared size');
 
 -- ---------------------------------------------------------------------------
@@ -153,9 +153,9 @@ local function st(over)
     return base;
 end
 local function reply(seq, status, state)
-    return deliver(wire.s2cFrame(0xD4, seq, status, state and wire.encodeState(state) or ''));
+    return deliver(wire.s2cFrame(0xD5, seq, status, state and wire.encodeState(state) or ''));
 end
-local function push(state) return deliver(wire.s2cFrame(0xDC, 0, 0, wire.encodeState(state))); end
+local function push(state) return deliver(wire.s2cFrame(0xDD, 0, 0, wire.encodeState(state))); end
 local function zoneIn() receive({ id = 0x00A, data = string.rep('\0', 16) }); end
 local function zoneOut() receive({ id = 0x00B, data = '' }); end
 
@@ -169,7 +169,7 @@ zoneIn();
 time = 1012; mod.pump();
 check(sent == 0, 'nothing asked while the zone settles');
 time = 1013.5; mod.pump(); mod.pump(); mod.pump();
-check(sent == 1 and last[5] == 0xD4 and last[10] == 1, 'a RDM subscribes once the zone settles: one request');
+check(sent == 1 and last[5] == 0xD5 and last[10] == 1, 'a RDM subscribes once the zone settles: one request');
 local seq1 = last[6];
 player.buffs = { [FOCUS] = true };
 check(gauge.view() == nil, 'a stance up before the server has answered: nothing drawn');
@@ -180,7 +180,7 @@ check(not deliver(wire.s2cFrame(0xDA, 0, 0, string.rep('\1', 14))), 'the Paladin
 check(reply((seq1 + 1) % 256, 0, S0), 'a reply to another seq is still blocked');
 check(gauge.debugState().sub == 'pending', 'but it does not answer the request');
 check(reply(seq1, 0, st({ rev = 10 })), 'the reply is blocked');
-check(#received == 1 and received[1][1] == 0xD4 and received[1][2] == seq1, 'the reply frees the shared gate');
+check(#received == 1 and received[1][1] == 0xD5 and received[1][2] == seq1, 'the reply frees the shared gate');
 check(gauge.debugState().sub == 'live', 'subscribed');
 time = 1100; for _ = 1, 50 do mod.pump(); end
 check(sent == 1, 'no polling: a live subscription asks nothing more');
@@ -320,7 +320,7 @@ check(gauge.view() == nil, 'hidden by the player: nothing drawn');
 shown = true;
 
 gauge.unload();
-check(direct ~= nil and direct[5] == 0xD4 and direct[10] == 0, 'unloading tells the server to stop');
+check(direct ~= nil and direct[5] == 0xD5 and direct[10] == 0, 'unloading tells the server to stop');
 
 -- A server without the slot: no asking after BAD_OP.
 gauge.reset();

@@ -21,7 +21,7 @@
     ownsCommand).
 
     This init owns only the Ashita glue: the shared 0x1E0 send gate, the tap
-    on slot 4 of the 0xD0-0xDF partition (0xD4, 0xDC; the retail client has
+    on slot 5 of the 0xD0-0xDF partition (0xD5, 0xDD; the retail client has
     no handler for these frames), the zone and unload edges, the window, and
     a small settings file. Every rule runs headless in gauge.lua, wire.lua
     and draw.lua.

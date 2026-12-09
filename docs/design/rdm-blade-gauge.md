@@ -27,7 +27,7 @@ other jobs and zoning hide it. A server without the slot leaves it hidden.
 
 ## Authority and traffic
 
-`rdmgauge/wire.lua` owns slot 4, subscribe 0xD4 and push 0xDC, in the existing
+`rdmgauge/wire.lua` owns slot 5, subscribe 0xD5 and push 0xDD, in the existing
 0x1E0 job gauge partition. STATE is 22 bytes: the blade's state, chain, level,
 element, spell and seconds, Enspell III's element, level, seconds and total,
 the chain in the air with its level and seconds, flags and a revision. The
@@ -54,7 +54,7 @@ push. `/dl gauge hide` and unloading stop the requests.
 | `servers/ascensionxi/modules/rdmgauge/demo.lua` | `/dl gauge demo`, a 40 second loop |
 | `servers/ascensionxi/modules/rdmgauge/init.lua` | the Ashita glue |
 | `servers/ascensionxi/modules.lua` | mounts `rdmgauge` |
-| `servers/ascensionxi/transport.lua` | slot 4 is the `rdm gauge` producer |
+| `servers/ascensionxi/transport.lua` | slot 5 is the `rdm gauge` producer |
 | `servers/ascensionxi/modules/whmgauge/init.lua` | yields `/dl gauge` to a Red Mage |
 | `tests/ascensionxi_rdmgauge.lua` | 131 checks |
 
