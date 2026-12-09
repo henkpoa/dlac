@@ -12703,3 +12703,26 @@ still the outpost warp.
 - Contract: [server-pack-contract.md](reference/server-pack-contract.md)
   § "teleports.lua". Tests: SPK33b-f, UTP1-5, server_pack_isolation. Not
   checked in game.
+
+## 2026-12-09: the Red Mage blade gauge (`2026.12.09a`)
+
+AscensionXI gives the Red Mage a loop in the Duelist stances (Skyward Edge,
+Spellblade, Enspell III, AscensionXI PR #1597). The client only gets buff
+icons, so it cannot tell which skillchain the sword holds, which element it
+is charged with, whether the enspell up is an Enspell III, or which
+skillchain is in the air to gather. The owner asked for a job gauge that
+shows them.
+
+- New pack module `rdmgauge`, slot 4 of the job gauge partition (0xD4,
+  0xDC), in the Paladin gauge's shape: `wire.lua`, `gauge.lua`, `draw.lua`,
+  `demo.lua`, `init.lua`.
+- Two boxes. The blade: the held skillchain or the charged element with its
+  seconds, and Enspell III with a bar for its time. In the air: the
+  skillchain Skyward Edge would gather now.
+- It shows only on a main Red Mage in Duelist's Focus or Trance, after the
+  server's first STATE. Timers count down on the client. One subscribe per
+  zone.
+- `/dl gauge` belongs to this module on a Red Mage. The White Mage gauge
+  yields it, as it does for the Paladin's.
+- Design: [rdm-blade-gauge.md](design/rdm-blade-gauge.md). Tests:
+  `tests/ascensionxi_rdmgauge.lua`, 131 checks. Not checked in game.
