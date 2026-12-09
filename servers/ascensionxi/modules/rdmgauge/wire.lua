@@ -55,6 +55,8 @@
         19 u8  flags
         20 u16 rev              (wraps; a push older than the last one is ignored)
     Flag IN_STANCE (0x01): the server sees Duelist's Focus or Trance.
+    Flag CHAIN_BLADE (0x02): Chain Blade is on the held skillchain, so the
+    next weapon skill takes a piece of it.
 ]]--
 
 local M = {};
@@ -72,6 +74,7 @@ M.MAX_LEVEL = 4;
 M.status = { OK = 0, BAD_OP = 1, MALFORMED = 2, BUSY = 3, UNAVAILABLE = 5 };
 M.flag = {
     IN_STANCE = 0x01,   -- the server sees Duelist's Focus or Trance
+    CHAIN_BLADE = 0x02, -- Chain Blade is on the held skillchain
 };
 
 local function u16(s, o)

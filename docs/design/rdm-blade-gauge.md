@@ -12,7 +12,9 @@ On a main Red Mage in Duelist's Focus or Duelist's Trance, two boxes:
 - **The blade.** Row 1 is what the sword holds: the skillchain Skyward Edge
   gathered (a sword inside a turning ring in the chain's colours, with its
   name and level), or the element of the nuke cast on yourself (a sword on a
-  glow in that element's colour). The seconds it still waits stand on the
+  glow in that element's colour). Once Chain Blade is on a gathered
+  skillchain (flag 0x02), its name, the sword and an outer ring are gold:
+  the next weapon skill takes a piece of it. The seconds it still waits stand on the
   right and a bar runs out with them. Row 2 is Enspell III: its name, the
   level of the chain it was made from, the time left and a bar for it.
 - **In the air.** The skillchain Skyward Edge would gather now, with the

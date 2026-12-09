@@ -256,6 +256,15 @@ check(t.enspell.label == 'Enspell III' and not t.enspell.lit, 'no Enspell III: t
 check(t.gather.label == 'In the air' and not t.gather.lit, 'nothing in the air: the greyed title');
 t = draw.text({ blade = { chain = DISTORTION, level = 2, left = 41.2 } });
 check(t.blade.label == 'Distortion Lv 2' and t.blade.right == '42s' and t.blade.lit, 'a held chain, by name');
+check(not t.blade.gold, 'a held chain without Chain Blade is not gold');
+t = draw.text({ blade = { chain = DISTORTION, level = 2, left = 41.2, armed = true } });
+check(t.blade.label == 'Distortion Lv 2' and t.blade.gold == true, 'Chain Blade turns the held chain gold and keeps its label');
+check(draw.tooltip({ blade = { chain = DISTORTION, level = 2, left = 41, armed = true } }):find('Chain Blade is on it', 1, true) ~= nil,
+      'the tooltip says Chain Blade is on it');
+check(draw.tooltip({ blade = { chain = DISTORTION, level = 2, left = 41 } }):find('Chain Blade readies it', 1, true) ~= nil,
+      'and what Chain Blade would do while it is not');
+check(wire.flag.CHAIN_BLADE == 0x02 and wire.hasFlag(0x03, wire.flag.CHAIN_BLADE) and not wire.hasFlag(0x01, wire.flag.CHAIN_BLADE),
+      'the Chain Blade flag is bit 1');
 t = draw.text({ blade = { element = ICE, level = 3, left = 9 }, enspell = { element = THUNDER, level = 4, left = 522 },
                 gather = { chain = 15, level = 4, left = 12 } });
 check(t.blade.label == 'Ice charge Lv 3', 'a charge, by element');

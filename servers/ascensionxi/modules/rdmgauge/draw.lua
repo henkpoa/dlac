@@ -9,7 +9,8 @@
 
       The blade   row 1: what the sword holds. A skillchain Skyward Edge
                   gathered (a sword inside a turning ring in the chain's
-                  colours), or the element of the nuke cast on yourself (a
+                  colours, and a gold sword, gold ring and gold name once
+                  Chain Blade is on it), or the element of the nuke cast on yourself (a
                   sword on a glow in that element's colour), with the seconds
                   it still waits and a bar that runs out with them.
                   row 2: Enspell III, with its element, the level of the
@@ -161,8 +162,9 @@ end
 local function chainName(id) local c = M.CHAIN[id]; return c and c.name or '?'; end
 local function elementName(id) local e = M.ELEMENT[id]; return e and e.name or '?'; end
 
--- What each row says: { label, right, lit }. An empty row is its greyed
--- title: grey already says "nothing here" (owner, 2026-12-10).
+-- What each row says: { label, right, lit, gold }. An empty row is its
+-- greyed title: grey already says "nothing here" (owner, 2026-12-10). A
+-- held chain with Chain Blade on it is gold.
 function M.text(v)
     local out = {};
     local b = v.blade;
@@ -170,7 +172,7 @@ function M.text(v)
         out.blade = { label = 'Blade', right = '', lit = false };
     elseif b.chain ~= nil then
         out.blade = { label = string.format('%s Lv %d', chainName(b.chain), b.level or 0),
-                      right = M.clock(b.left), lit = true };
+                      right = M.clock(b.left), lit = true, gold = b.armed == true };
     else
         out.blade = { label = string.format('%s charge Lv %d', elementName(b.element), b.level or 0),
                       right = M.clock(b.left), lit = true };
@@ -336,7 +338,7 @@ end
 
 -- One row's text: the label on the left, the time ending at `right`.
 local function rowText(P, x0, y0, right, row, t, measure)
-    local colour = t.lit and WHITE or GREY;
+    local colour = t.lit and (t.gold and GOLD or WHITE) or GREY;
     P.text(x0 + row.text[1], y0 + row.text[2], rgba(colour, t.lit and 1 or 0.85), t.label);
     if t.right ~= '' then
         local tw = measure(t.right);
@@ -377,7 +379,10 @@ function M.panel(dl, u32, x0, y0, s, v, measure)
         local colour = chainColour(b.chain);
         glow(P, ix, iy, r * 1.2, colour, 0.28);
         M.chainRing(P, ix, iy, r * 1.25, b.chain, 0.95, spin, 2.2 * s);
-        M.sword(P, ix, iy, r * 0.9, nil, 1, true);
+        if b.armed then
+            P.ring(ix, iy, r * 1.55, rgba(GOLD, 0.9), 1.6 * s, 32);
+        end
+        M.sword(P, ix, iy, r * 0.9, b.armed and GOLD or nil, 1, true);
         flash(P, ix, iy, r * 1.25, colour, b.flash, s);
         barOf(row, b.fraction, colour);
     else
@@ -437,7 +442,11 @@ function M.tooltip(v)
         lines[#lines + 1] = 'Your blade holds nothing.';
     elseif b.chain ~= nil then
         lines[#lines + 1] = string.format('Holding %s (level %d) for %s.', chainName(b.chain), b.level or 0, M.clock(b.left));
-        lines[#lines + 1] = 'Your next weapon skill carries it, or cast a matching nuke on yourself.';
+        if b.armed then
+            lines[#lines + 1] = 'Chain Blade is on it: your next weapon skill takes the piece of it that closes a higher skillchain.';
+        else
+            lines[#lines + 1] = 'Chain Blade readies it for a weapon skill, or cast a matching nuke on yourself.';
+        end
     else
         lines[#lines + 1] = string.format('Charged with %s%s (level %d) for %s.', elementName(b.element),
             b.spell and (', ' .. b.spell) or '', b.level or 0, M.clock(b.left));

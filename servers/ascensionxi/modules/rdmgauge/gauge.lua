@@ -237,6 +237,7 @@ function M.view()
         blade.state, blade.level = s.blade, s.bladeLevel;
         if s.blade == wire.blade.CHAIN_HELD then
             blade.chain = s.bladeChain;
+            blade.armed = wire.hasFlag(s.flags, wire.flag.CHAIN_BLADE);
         else
             blade.element = s.bladeElement;
             local ok, name = pcall(M._spellName, s.bladeSpell);

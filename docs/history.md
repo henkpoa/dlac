@@ -12730,3 +12730,8 @@ shows them.
   times in the game's font. The panel is now as wide as its longest label
   and time, measured in the font in use (`draw.width`), the labels are
   shorter, and an empty row shows its greyed title with no "No".
+- 2026-12-10, Chain Blade (the owner's new third ability, which readies the
+  gathered skillchain for a weapon skill): flag 0x02 of the STATE's flags
+  byte. The held chain's row turns gold (name, sword and an outer ring) and
+  the tooltip says what Chain Blade does. A pack without this change ignores
+  the bit, so no size or protocol number moved. 326 checks.
