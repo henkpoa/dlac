@@ -30,12 +30,12 @@ local function stateAt(e)
         step = 1;
     end
     if e >= 7 and e < 13 then
-        st.blade, st.bladeChain, st.bladeLevel, st.bladeSeconds = 1, DISTORTION, 2, math.ceil(60 - (e - 7));
+        st.blade, st.bladeChain, st.bladeLevel, st.bladeSeconds = 1, DISTORTION, 2, math.ceil(180 - (e - 7));
         step = 2;
     end
     if e >= 13 and e < 18 then
         st.blade, st.bladeElement, st.bladeSpell, st.bladeLevel = 2, ICE, BLIZZARD_II, 2;
-        st.bladeSeconds = math.ceil(60 - (e - 13));
+        st.bladeSeconds = math.ceil(180 - (e - 13));
         step = 3;
     end
     if e >= 18 then
@@ -48,7 +48,7 @@ local function stateAt(e)
         step = 5;
     end
     if e >= 29 and e < 35 then
-        st.blade, st.bladeChain, st.bladeLevel, st.bladeSeconds = 1, LIGHT, 3, math.ceil(60 - (e - 29));
+        st.blade, st.bladeChain, st.bladeLevel, st.bladeSeconds = 1, LIGHT, 3, math.ceil(180 - (e - 29));
         step = 6;
     end
     if e >= 35 then step = 7; end
