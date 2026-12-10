@@ -213,18 +213,18 @@ check(gauge.view().gather == nil, 'out of time: the box empties without waiting 
 
 -- Skyward Edge: the blade holds the chain.
 time = 1200;
-push(st({ blade = 1, bladeChain = DISTORTION, bladeLevel = 2, bladeSeconds = 60, rev = 12 }));
+push(st({ blade = 1, bladeChain = DISTORTION, bladeLevel = 2, bladeSeconds = 180, rev = 12 }));
 v = gauge.view();
 check(v.blade ~= nil and v.blade.chain == DISTORTION and v.blade.level == 2 and v.blade.element == nil, 'a chain held');
-check(v.blade.left == 60 and v.blade.fraction == 1, 'a minute, a full bar');
+check(v.blade.left == 180 and v.blade.fraction == 1, 'three minutes, a full bar');
 check(v.gather == nil, 'nothing more in the air');
 
 -- A push that arrives late with the timer already running keeps the bar honest.
-push(st({ blade = 1, bladeChain = DISTORTION, bladeLevel = 2, bladeSeconds = 45, rev = 13 }));
-check(math.abs(gauge.view().blade.fraction - 45 / 60) < 1e-9, 'the same chain, re-sent with 45 s: three quarters of the bar');
+push(st({ blade = 1, bladeChain = DISTORTION, bladeLevel = 2, bladeSeconds = 135, rev = 13 }));
+check(math.abs(gauge.view().blade.fraction - 135 / 180) < 1e-9, 'the same chain, re-sent with 135 s: three quarters of the bar');
 
 -- The nuke cast on yourself: a charged blade.
-push(st({ blade = 2, bladeElement = ICE, bladeSpell = BLIZZARD_II, bladeLevel = 2, bladeSeconds = 60, rev = 14 }));
+push(st({ blade = 2, bladeElement = ICE, bladeSpell = BLIZZARD_II, bladeLevel = 2, bladeSeconds = 180, rev = 14 }));
 v = gauge.view();
 check(v.blade.element == ICE and v.blade.chain == nil and v.blade.level == 2, 'a charged blade');
 check(v.blade.spell == 'Blizzard II', 'with the nuke\'s name for the hover text');

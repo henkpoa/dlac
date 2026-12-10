@@ -12735,3 +12735,5 @@ shows them.
   byte. The held chain's row turns gold (name, sword and an outer ring) and
   the tooltip says what Chain Blade does. A pack without this change ignores
   the bit, so no size or protocol number moved. 326 checks.
+- 2026-12-10, later: the blade's states last 3 minutes on the server (one
+  before), so the blade bar's tuned full length is 180 s (`gauge.FULL`).

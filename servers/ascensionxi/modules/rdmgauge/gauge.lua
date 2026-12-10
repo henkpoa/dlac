@@ -42,7 +42,7 @@ M.BUFF = { FOCUS = 520, TRANCE = 521 };
 -- What a timer starts from when the server's first frame for it is already
 -- running (ascensionxi xi.rdm.tuning: heldChainSeconds, chargedBladeSeconds,
 -- chainMemorySeconds). Only the bars' full width reads them.
-M.FULL = { blade = 60, gather = 30 };
+M.FULL = { blade = 180, gather = 30 };   -- the blade's states last 3 minutes since 2026-12-10
 
 -- Seams (init.lua wires them; the suite replaces them).
 M._clock     = os.clock;
