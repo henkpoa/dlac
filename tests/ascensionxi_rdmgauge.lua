@@ -61,6 +61,8 @@ local wire  = require('dlac\\servers\\ascensionxi\\modules\\rdmgauge\\wire');
 local draw  = require('dlac\\servers\\ascensionxi\\modules\\rdmgauge\\draw');
 local demo  = require('dlac\\servers\\ascensionxi\\modules\\rdmgauge\\demo');
 local transport = require('dlac\\servers\\ascensionxi\\transport');
+-- init.lua's own seams, before the suite replaces them (stage 8 checks them below).
+local initPlayer, initSpellName, initSend, initShown = gauge._player, gauge._spellName, gauge._send, gauge._shown;
 check(sp.service('rdmGauge') == gauge, 'the module provides the rdmGauge service');
 check(type(mod.pump) == 'function', 'the module hands its beat to the servermods pump');
 check(transport.producerOf(0xD5) == 'rdm gauge' and transport.producerOf(0xDD) == 'rdm gauge',
@@ -383,5 +385,364 @@ v = gauge.view();
 check(v ~= nil and v.blade ~= nil and v.blade.chain == DISTORTION, 'the demo draws with no stance and no server');
 mod._command(' demo');
 check(not gauge.demoOn() and gauge.view() == nil, 'and stops again');
+
+-- ---------------------------------------------------------------------------
+-- Stage 8 (AscensionXI pass of December 10, 2026, group d). Each check below
+-- failed under a mutant of tests/rdmgauge_mutation_sweep.py.
+-- ---------------------------------------------------------------------------
+-- Silence: abandoned after REPLY_WAIT, asked again after 5, 15 and 60
+-- seconds, then never again this session.
+gauge._shown = function() return shown; end;
+player = { job = 5, level = 75, buffs = { [FOCUS] = true } };
+gauge.setDemo(nil);
+gauge.reset();
+abandoned = {};
+zoneIn();
+time = time + 3; mod.pump();
+local asked0 = sent;
+check(gauge.debugState().sub == 'pending', 'silence: a subscribe is out');
+local function silence(wait, label)
+    local before = #abandoned;
+    time = time + 4.5; mod.pump();
+    check(#abandoned == before, label .. ': still waiting at 4.5 s');
+    time = time + 0.5; mod.pump();
+    check(#abandoned == before + 1 and abandoned[#abandoned][1] == 0xD5, label .. ': abandoned at 5 s, freeing the gate');
+    if wait == nil then return; end
+    local s = sent;
+    time = time + wait - 0.5; mod.pump();
+    check(sent == s, label .. ': nothing asked before ' .. wait .. ' s');
+    time = time + 0.5; mod.pump();
+    check(sent == s + 1, label .. ': asked again after ' .. wait .. ' s');
+end
+silence(5, 'first silence');
+silence(15, 'second silence');
+silence(60, 'third silence');
+silence(nil, 'fourth silence');
+check(gauge.debugState().dormant == true, 'silence four times: dormant');
+local asked4 = sent;
+time = time + 600; for _ = 1, 20 do mod.pump(); end
+zoneIn(); time = time + 10; mod.pump();
+check(sent == asked4 and sent == asked0 + 3, 'and nothing more is asked, not even after a zone-in');
+
+-- An answer clears the count: the next silence waits 5 seconds again.
+gauge.reset();
+zoneIn();
+time = time + 3; mod.pump();
+silence(5, 'before an answer');
+reply(last[6], 0, st({ rev = 30 }));
+check(gauge.debugState().sub == 'live', 'answered on the second try');
+gauge.setDemo({ at = function() return nil; end });
+gauge.setDemo(nil);
+mod.pump();
+silence(5, 'after an answer');
+
+-- BUSY: ask again after BUSY_WAIT, not before, and never go dormant.
+gauge.reset();
+zoneIn();
+time = time + 3; mod.pump();
+local busyAsked = sent;
+reply(last[6], wire.status.BUSY);
+check(gauge.debugState().dormant == false and gauge.debugState().sub == nil, 'BUSY: not dormant, not pending');
+time = time + 1.5; mod.pump();
+check(sent == busyAsked, 'BUSY: nothing asked within two seconds');
+time = time + 0.5; mod.pump();
+check(sent == busyAsked + 1, 'BUSY: asked again after two seconds');
+reply(last[6], 0, st({ rev = 31 }));
+check(gauge.debugState().sub == 'live', 'and answered');
+
+-- A send the shared gate refuses is not pending: the next frame tries again.
+gauge.reset();
+zoneIn();
+time = time + 3;
+local realSend = gauge._send;
+gauge._send = function() return false; end;
+mod.pump();
+check(gauge.debugState().sub == nil, 'a refused send is not pending');
+gauge._send = realSend;
+local before = sent;
+mod.pump();
+check(sent == before + 1 and gauge.debugState().sub == 'pending', 'the next frame sends it');
+reply(last[6], 0, st({ rev = 32 }));
+
+-- Hidden asks nothing; neither does a demo; neither does a zone-out.
+local s0 = sent;
+shown = false;
+gauge.reset(); zoneIn(); time = time + 10; mod.pump();
+check(sent == s0, 'hidden: nothing asked');
+shown = true;
+gauge.reset(); zoneIn();
+gauge.setDemo(demo.make(gauge._clock));
+time = time + 10; mod.pump();
+check(sent == s0, 'during the demo: nothing asked');
+gauge.setDemo(nil);
+mod.pump();
+check(sent == s0 + 1, 'the demo ends: one subscribe at once');
+reply(last[6], 0, st({ rev = 33 }));
+zoneOut();
+time = time + 30; for _ = 1, 5 do mod.pump(); end
+check(sent == s0 + 1, 'between a zone-out and the zone-in: nothing asked');
+
+-- A zone-in while a subscribe is out frees the gate for it.
+abandoned = {};
+zoneIn(); time = time + 3; mod.pump();
+local pendingSeq = last[6];
+zoneIn();
+check(#abandoned == 1 and abandoned[1][2] == pendingSeq, 'a zone-in abandons the pending subscribe');
+
+-- A dormant channel stays dormant through a zone-in and the demo.
+gauge.reset(); zoneIn(); time = time + 3; mod.pump();
+reply(last[6], wire.status.BAD_OP);
+local d0 = sent;
+zoneIn(); time = time + 10; mod.pump();
+gauge.setDemo(demo.make(gauge._clock)); gauge.setDemo(nil); mod.pump();
+check(sent == d0 and gauge.debugState().dormant == true, 'dormant through a zone-in and the demo');
+
+-- Unloading a channel that never went live sends no stop.
+direct = nil;
+gauge.unload();
+check(direct == nil, 'unloading a dormant channel sends nothing');
+
+-- A state left from before a zone-in is not drawn once the channel is dormant.
+gauge.reset(); zoneIn(); time = time + 3; mod.pump();
+reply(last[6], 0, st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 120, rev = 40 }));
+check(gauge.view() ~= nil, 'precondition: drawn');
+zoneIn(); time = time + 3; mod.pump();
+reply(last[6], wire.status.BAD_OP);
+check(gauge.view() == nil, 'dormant: nothing drawn, not even the old state');
+
+-- Only a Red Mage is drawn.
+gauge.reset(); zoneIn(); time = time + 3; mod.pump();
+reply(last[6], 0, st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 120, rev = 41 }));
+player = { job = 1, level = 75, buffs = { [FOCUS] = true } };
+check(gauge.view() == nil, 'a Warrior with the old state draws nothing');
+player = { job = 5, level = 75, buffs = { [FOCUS] = true } };
+
+-- A Warrior's job is read once a second, not every frame.
+gauge.reset();
+local reads = 0;
+local realPlayer = gauge._player;
+gauge._player = function() reads = reads + 1; return { job = 1, level = 75, buffs = {} }; end;
+zoneIn(); time = time + 3;
+for _ = 1, 30 do mod.pump(); end
+check(reads == 1, 'one read of the job per second: ' .. reads);
+time = time + 1; mod.pump();
+check(reads == 2, 'and the next a second later');
+gauge._player = realPlayer;
+
+-- Every push is noted for the packet budget.
+local noted = {};
+local realNote = gauge._notePush;
+gauge._notePush = function(op, why) noted[#noted + 1] = { op, why }; end;
+gauge.reset(); zoneIn(); time = time + 3; mod.pump();
+reply(last[6], 0, st({ rev = 50 }));
+push(st({ gatherChain = DISTORTION, gatherLevel = 2, gatherSeconds = 30, rev = 51 }));
+check(#noted == 1 and noted[1][1] == 0xDD and noted[1][2] == 'rdm gauge', 'a push is noted as the rdm gauge\'s');
+gauge._notePush = realNote;
+
+-- The bars: a part that first arrives already running, and a new part.
+time = 5000;
+push(st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 90, rev = 52 }));
+check(math.abs(gauge.view().blade.fraction - 0.5) < 1e-9, 'a held chain with 90 s left: half of the 3 minute bar');
+push(st({ gatherChain = DISTORTION, gatherLevel = 2, gatherSeconds = 21, rev = 53 }));
+check(math.abs(gauge.view().gather.fraction - 21 / 30) < 1e-9, 'a chain in the air with 21 s left: of 30');
+push(st({ enspellElement = ICE, enspellLevel = 2, enspellSeconds = 300, enspellTotal = 540, rev = 54 }));
+check(math.abs(gauge.view().enspell.fraction - 300 / 540) < 1e-9, 'an Enspell III with 300 of 540 s: the server\'s total');
+push(st({ enspellElement = THUNDER, enspellLevel = 2, enspellSeconds = 120, enspellTotal = 120, rev = 55 }));
+check(gauge.view().enspell.fraction == 1, 'a new, shorter Enspell III starts a full bar');
+push(st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 200, rev = 56 }));
+time = time + 100;
+check(math.abs(gauge.view().blade.fraction - 0.5) < 1e-9, 'a frame longer than 3 minutes makes the bar that long');
+push(st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 90, rev = 57 }));
+check(math.abs(gauge.view().blade.fraction - 90 / 200) < 1e-9, 'and keeps that length when the same chain is sent again');
+
+-- What makes a part new (its flash): the level, the element, the chain.
+time = 6000;
+push(st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 120,
+          enspellElement = ICE, enspellLevel = 2, enspellSeconds = 300, enspellTotal = 540,
+          gatherChain = DISTORTION, gatherLevel = 2, gatherSeconds = 20, rev = 60 }));
+time = 6010;
+push(st({ blade = 1, bladeChain = LIGHT, bladeLevel = 4, bladeSeconds = 110,
+          enspellElement = THUNDER, enspellLevel = 2, enspellSeconds = 290, enspellTotal = 540,
+          gatherChain = 12, gatherLevel = 2, gatherSeconds = 10, rev = 61 }));
+v = gauge.view();
+check(v.blade.flash == 0, 'a held chain of another level is new');
+check(v.enspell.flash == 0, 'an Enspell III of another element is new');
+check(v.gather.flash == 0, 'another chain in the air is new');
+
+-- The end: a part is gone the moment its time is up.
+time = 7000;
+push(st({ gatherChain = DISTORTION, gatherLevel = 2, gatherSeconds = 30, rev = 62 }));
+time = 7030;
+check(gauge.view().gather == nil, 'thirty seconds later the chain in the air is gone');
+
+-- A part with nothing in it draws nothing, whatever its seconds say.
+push(st({ enspellElement = 0, enspellSeconds = 30, gatherChain = 0, gatherSeconds = 30, rev = 63 }));
+v = gauge.view();
+check(v.enspell == nil and v.gather == nil, 'no element or chain: nothing drawn');
+
+-- Chain Blade on the held chain reaches the view, and an empty spell name is none.
+push(st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 60, flags = 3, rev = 64 }));
+check(gauge.view().blade.armed == true, 'flag 0x02: Chain Blade on it');
+push(st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 60, flags = 1, rev = 65 }));
+check(gauge.view().blade.armed == false, 'without it: not');
+local realName = gauge._spellName;
+gauge._spellName = function() return ''; end;
+push(st({ blade = 2, bladeElement = ICE, bladeSpell = 999, bladeLevel = 2, bladeSeconds = 60, rev = 66 }));
+check(gauge.view().blade.spell == nil, 'an empty spell name is no name');
+gauge._spellName = realName;
+
+-- The codec keeps the last chain (Darkness at level 4) and the last element (Water).
+local edges = wire.state(wire.encodeState({ blade = 2, bladeElement = 6, gatherChain = 16, gatherLevel = 4 }));
+check(edges.gatherChain == 16 and edges.bladeElement == 6 and edges.blade == 2, 'chain 16 and element 6 are read');
+
+-- The names the server's ids stand for (ascensionxi xi.skillchainType, xi.element).
+local chainNames = { 'Transfixion', 'Compression', 'Liquefaction', 'Scission', 'Reverberation', 'Detonation',
+    'Induration', 'Impaction', 'Gravitation', 'Distortion', 'Fusion', 'Fragmentation', 'Light', 'Darkness', 'Light', 'Darkness' };
+for id, name in ipairs(chainNames) do
+    check(draw.text({ gather = { chain = id, level = 2, left = 5 } }).gather.label == name .. ' Lv 2', 'skillchain ' .. id .. ' is ' .. name);
+end
+local elementNames = { 'Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water' };
+local enspellNames = { 'Enfire', 'Enblizzard', 'Enaero', 'Enstone', 'Enthunder', 'Enwater' };
+for id = 1, 6 do
+    check(draw.text({ blade = { element = id, level = 1, left = 5 } }).blade.label == elementNames[id] .. ' charge Lv 1', 'element ' .. id);
+    check(draw.text({ enspell = { element = id, level = 1, left = 5 } }).enspell.label == enspellNames[id] .. ' III Lv 1', 'enspell ' .. id);
+end
+
+-- The hover text names Enspell III and the chain in the air with their times.
+tooltip = draw.tooltip({ enspell = { element = THUNDER, level = 4, left = 522 }, gather = { chain = 15, level = 4, left = 12 } });
+check(tooltip:find('Enthunder III (level 4): 8:42 left.', 1, true) ~= nil, 'the tooltip\'s Enspell III line: ' .. tooltip);
+check(tooltip:find('Skyward Edge would gather Light (level 4). 12s left.', 1, true) ~= nil, 'the tooltip\'s gather line: ' .. tooltip);
+
+-- No label can run into its time, in a font whose letters differ in width:
+-- every label the gauge can show, not only the list the width is taken from.
+local function uneven(text)
+    local w = 0;
+    for c in tostring(text):gmatch('.') do w = w + ((c == 'z' or c == 'E' or c == 'I' or c == 'F') and 14 or 7); end
+    return w, 14;
+end
+local unevenWidth = draw.width(1, uneven);
+local unevenLayout = draw.layout(1, unevenWidth);
+local labels = {};
+for id = 1, 16 do labels[#labels + 1] = draw.text({ blade = { chain = id, level = 4, left = 600 } }).blade.label; end
+for id = 1, 6 do
+    labels[#labels + 1] = draw.text({ blade = { element = id, level = 4, left = 600 } }).blade.label;
+    labels[#labels + 1] = draw.text({ enspell = { element = id, level = 4, left = 600 } }).enspell.label;
+end
+for _, label in ipairs(labels) do
+    check(unevenLayout.rows.blade.text[1] + uneven(label) < unevenLayout.right - uneven('10:00'), 'room for "' .. label .. '" and its time');
+end
+
+-- Chain Blade paints gold: the label, a gold ring, and a gold-tinted sword.
+local function paint(view)
+    local calls = {};
+    local dl = setmetatable({}, { __index = function(_, method)
+        return function(_, ...) calls[#calls + 1] = { method = method, args = { ... } }; end;
+    end });
+    draw.panel(dl, function(c) return c; end, 0, 0, 1, view);
+    return calls;
+end
+local function isGold(c, a) return type(c) == 'table' and c[1] == 1.00 and c[2] == 0.82 and c[3] == 0.30 and (a == nil or c[4] == a); end
+local function goldCalls(calls, method)
+    local n = 0;
+    for _, call in ipairs(calls) do
+        if call.method == method then
+            for _, arg in ipairs(call.args) do if isGold(arg) then n = n + 1; break; end end
+        end
+    end
+    return n;
+end
+local armedCalls = paint({ now = 0, blade = { chain = LIGHT, level = 3, left = 60, fraction = 1, armed = true } });
+local plainCalls = paint({ now = 0, blade = { chain = LIGHT, level = 3, left = 60, fraction = 1 } });
+check(goldCalls(armedCalls, 'AddText') == 1 and goldCalls(plainCalls, 'AddText') == 0, 'Chain Blade: the label in gold');
+check(goldCalls(armedCalls, 'AddCircle') == 1 and goldCalls(plainCalls, 'AddCircle') == 0, 'Chain Blade: a gold ring');
+local function bladeColour(calls)
+    for _, call in ipairs(calls) do
+        if call.method == 'PathFillConvex' then return call.args[1]; end
+    end
+end
+local tinted, steel = bladeColour(armedCalls), bladeColour(plainCalls);
+check(tinted ~= nil and steel ~= nil and tinted[1] > steel[1] and tinted[3] < steel[3], 'Chain Blade: the sword is tinted gold');
+
+-- The demo: a 40 second loop that starts over empty; Distortion and Light at their levels.
+check(demo.stateAt(4).gatherLevel == 2 and demo.stateAt(26).gatherChain == LIGHT and demo.stateAt(26).gatherLevel == 3, 'demo levels');
+local src = demo.make(function() return 0; end);
+check(src.at(41).state.gatherChain == 0 and src.at(41).state.blade == 0, 'demo: at 41 s the loop has started over');
+
+-- ---------------------------------------------------------------------------
+-- The Ashita glue (init.lua), with a stub AshitaCore
+-- ---------------------------------------------------------------------------
+local ashitaJob, ashitaBuffs = 5, { FOCUS, 0, 2000, -1, 255 };
+AshitaCore = {
+    GetMemoryManager = function() return { GetPlayer = function() return {
+        GetMainJob = function() return ashitaJob; end,
+        GetMainJobLevel = function() return 75; end,
+        GetBuffs = function() return ashitaBuffs; end,
+    }; end }; end,
+    GetResourceManager = function() return { GetSpellById = function(_, id)
+        return id == BLIZZARD_II and { Name = { 'Blizzard II', 'ja' } } or nil;
+    end }; end,
+};
+local rdmSeen = initPlayer();
+check(rdmSeen.job == 5 and rdmSeen.buffs[FOCUS] == true and rdmSeen.buffs[255] == true, 'a Red Mage\'s buffs are read');
+check(rdmSeen.buffs[2000] == nil and rdmSeen.buffs[0] == nil and rdmSeen.buffs[-1] == nil, 'only buff ids 1 to 1023');
+ashitaJob = 1;
+check(next(initPlayer().buffs) == nil, 'another job\'s buffs are not read');
+ashitaJob = 5;
+check(initSpellName(BLIZZARD_II) == 'Blizzard II', 'the spell\'s English name');
+
+local producer = nil;
+local realTransportSend = transport.send;
+transport.send = function(_, who) producer = who; return true; end;
+initSend(wire.subscribe(1, true));
+transport.send = realTransportSend;
+check(producer == 'rdm gauge', 'sent through the shared gate as the rdm gauge');
+
+local cmd = assert(handlers.dlac_axi_rdmgauge_cmd).fn;
+local e = { command = '/dl gauges' }; cmd(e);
+check(not e.blocked, '/dl gauges is not this command');
+e = { command = '/dl gauge status' }; cmd(e);
+check(e.blocked == true, '/dl gauge status is, on a Red Mage');
+
+-- /dl gauge hide and show, lock and scale, through the real settings.
+gauge._shown = initShown;
+gauge.reset(); zoneIn(); time = time + 3;
+mod._command('hide');
+local h0 = sent;
+mod.pump();
+check(sent == h0, '/dl gauge hide: nothing asked');
+mod._command('show');
+mod.pump();
+check(sent == h0 + 1, '/dl gauge show: asked');
+reply(last[6], 0, st({ blade = 1, bladeChain = LIGHT, bladeLevel = 3, bladeSeconds = 60, rev = 70 }));
+check(gauge.view() ~= nil, 'and drawn');
+mod._command('hide');
+check(gauge.view() == nil, '/dl gauge hide: nothing drawn');
+mod._command('show');
+
+local imguiStub = package.loaded['imgui'];
+local realBegin, beginFlags = imguiStub.Begin, nil;
+imguiStub.Begin = function(name, _, flags) ui.begins = ui.begins + 1; ui.name = name; beginFlags = flags; return true; end;
+ImGuiWindowFlags_NoMove = 4096;
+mod._command('lock'); mod._render();
+check(beginFlags ~= nil and beginFlags % 8192 >= 4096, '/dl gauge lock: the window does not move');
+mod._command('unlock'); mod._render();
+check(beginFlags % 8192 < 4096, '/dl gauge unlock: it moves again');
+ImGuiWindowFlags_NoMove = nil;
+mod._command('scale 9'); mod._render();
+check(ui.dummy[2] == 318, '/dl gauge scale 9 is 3: ' .. tostring(ui.dummy[2]));
+mod._command('scale 0.1'); mod._render();
+check(ui.dummy[2] == math.floor(106 * 0.6 + 0.5), '/dl gauge scale 0.1 is 0.6');
+mod._command('scale 1');
+
+ui.tooltip = nil; hovered = false;
+mod._render();
+check(ui.tooltip == nil, 'no hover, no tooltip');
+package.loaded['dlac\\feature\\gamehud'] = { hidden = function() return true; end };
+ui.begins = 0;
+mod._render();
+check(ui.begins == 0, 'the game HUD hidden: no window');
+package.loaded['dlac\\feature\\gamehud'] = nil;
+imguiStub.Begin = realBegin;
+gauge._shown = function() return shown; end;
 
 print(string.format('ascensionxi_rdmgauge: %d checks passed', checks));
