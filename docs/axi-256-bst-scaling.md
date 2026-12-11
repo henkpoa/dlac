@@ -1,11 +1,12 @@
-# AXI-256: damage scaling and shiny ranged descriptions
+# AXI-256: companion scaling, defense and control references
 
 The Stable now describes the implemented INT and STR damage growth for Death
 Ray, Fireball and Tremors in generated
 `servers/ascensionxi/modules/stable/catalog.lua`. The shiny tooltip in
 `servers/ascensionxi/modules/stable/view.lua` also lists ranged attack and ranged
-accuracy, matching the server's base-stat repair. Costs and effects are
-unchanged. Tremors still describes DEX Down. No addon logic or artwork changes.
+accuracy, matching the server's base-stat repair. Those three magic changes keep their costs and effects; Tremors still
+describes DEX Down. Later batches below update the approved costs/effects.
+No addon logic or artwork changes are included here.
 
 The physical follow-up updates Spinning Top and Cyclotail to fTP 4.375 at
 1,000/2,000/3,000 TP, and Fluid Spread to fTP 3.125 at all three TP values.
@@ -35,6 +36,30 @@ an available status slot. The paralysis experiment does not establish a
 positive standalone control advantage at 95% confidence. Full measurements,
 implementation verification and local installation status are in AscensionXI's
 `documentation/custom/axi-256-bst-ability-review/funguar-opo-implementation.md`.
+
+The accepted defensive/control batch adds **Crab Provoke** (one charge from
+level 15), reduces Scissor Guard to one charge, and describes Uragnite magic
+return and Beetle owner protection. Shell return uses actual HP lost while
+surviving, capped cumulatively at half maximum HP at activation before enemy
+mitigation. Rhino Guard transfers half the owner's resolved direct physical
+damage within 5 yalms for 30 seconds, limited by pet HP, while retaining its
+90-second self-evasion buff. Protection can kill the pet and does not erase
+the combined HP cost or stack another interception after Cover.
+
+The same refresh describes Coeurl Silence/paralysis at 120 seconds and Flytrap
+20% Slow/30% base paralysis at 90 seconds, with area Sleep at 60 seconds.
+These are base durations subject to resistance and immunity. Charge costs
+remain unchanged except Scissor Guard and the new one-charge command.
+
+The final refresh passes all **153** detail views and Stable protocol checks.
+Semantic comparison shows only the nine approved commands changed across
+16 family records in nine catalog varieties; the three Crab Provoke rows are
+new. Other metadata is unchanged. All 136 existing Stable PNG hashes (134
+portraits plus two shared assets) match the prior tree. Server native receipts,
+useful-value limits and client delivery are documented in
+`documentation/custom/axi-256-bst-ability-review/defensive-implementation.md`.
+A full client exit and relaunch after launcher delivery is required for the
+new native command and protection status; reloading DLAC alone is insufficient.
 
 Source: AscensionXI PR #1618, branch `codex/axi-256-bst-ability-review`, canonical
 checkout `C:\Projects\AscensionXI`. Authored descriptions are in
