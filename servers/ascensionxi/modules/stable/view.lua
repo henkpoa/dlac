@@ -548,7 +548,7 @@ function M.render(c)
     -- Every companion reserves the same identity rows, including unnamed forms.
     imgui.Text(c.label(selected));
     if selected % 2 == 1 then
-        tip(c.label(selected) .. '\nShiny: +10% base HP, STR, DEX, VIT, AGI, INT, MND, CHR, attack, defense, accuracy and evasion.\nRounded down, before gear and buffs.');
+        tip(c.label(selected) .. '\nShiny: +10% base HP, STR, DEX, VIT, AGI, INT, MND, CHR,\nmelee and ranged attack, defense, melee and ranged accuracy, and evasion.\nRounded down, before gear and buffs.');
     else
         tip(c.label(selected));
     end
