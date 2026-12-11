@@ -82,8 +82,10 @@ The client asks for nothing it can see itself:
 - the Unbroken Rhythm stacks (icons 624, 634 and 635) and their timer;
 - Trance (376).
 
-Timers come from `GetStatusTimers`, decoded by foodwatch's `_remaining`. The server sends only
-what it alone knows.
+Timers come from `GetStatusTimers`, decoded by foodwatch's `_remaining` against the client's own
+copy of the server clock (`feature/gameclock.lua`), never `os.time()`: the raw value is an end on
+the server's clock, and a PC 42 s behind showed 1:12 on a 30 s stack (AXI-307). When that clock
+cannot be read, the lines show no time. The server sends only what it alone knows.
 
 - **One request per zone, only on demand.** `SUBSCRIBE` goes out 3 s after zone-in, only while
   the main job is Dancer **and** the window or the Panel is showing the status (`want()` within

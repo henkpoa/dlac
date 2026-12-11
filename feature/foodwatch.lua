@@ -160,6 +160,9 @@ M.BAG     = 0;
 -- (Hobgoblin Pie decoded to 3598s against its 3600s server script). The cost is
 -- that a machine clock badly out of step with the client's would skew this --
 -- which is why every consumer treats an out-of-range answer as UNKNOWN.
+-- A short combat timer cannot afford that skew: the Dancer status passes the
+-- client's stamp (`feature\gameclock`) as `utc` instead (AXI-307). The meal
+-- timers here still use os.time(), so "~X left" is off by the PC's clock offset.
 M.VANA_EPOCH = 0x3C307D70;
 M.INFINITE   = 0x7FFFFFFF;   -- the client's "permanent effect" marker
 -- No food in the game lasts a day. A decode that says otherwise is a decode that

@@ -28,6 +28,7 @@ package.loaded['imgui'] = setmetatable({}, { __index = function() return functio
 
 local mod    = require('dlac\\servers\\ascensionxi\\modules\\dncstatus\\init');
 local status = require('dlac\\servers\\ascensionxi\\modules\\dncstatus\\status');
+local realPlayer = status._player;   -- init.lua's live read, before the suite replaces it
 local wire   = require('dlac\\servers\\ascensionxi\\modules\\dncstatus\\wire');
 local transport = require('dlac\\servers\\ascensionxi\\transport');
 local svc = sp.service('dncStatus');
@@ -388,6 +389,83 @@ check(has('dim:This server does not send Dancer status.'), 'without the pack ser
 win.begins = 0;
 helper.window(noServer);
 check(win.begins == 0, 'and draws no window');
+
+-- ---------------------------------------------------------------------------
+-- The live read: status timers end on the SERVER's clock (AXI-307)
+-- ---------------------------------------------------------------------------
+-- A PC 42 s behind the server showed 1:12 on an Unbroken Rhythm stack with
+-- 30 s left, and 2:28 on a Perpetual Step memory that lasts 2:00.
+do
+    local SERVER = 1796942637;            -- the server's clock, as the client tracks it
+    local function rawEnd(secondsLeft)    -- what the status icon packet carries
+        return ((SERVER - 0x3C307D70 + secondsLeft) * 60) % 4294967296;
+    end
+    local realAshitaCore, realOsTime = AshitaCore, os.time;
+    local gameUtc = SERVER;
+    local savedClock = package.loaded['dlac\\feature\\gameclock'];
+    package.loaded['dlac\\feature\\gameclock'] = { utc = function() return gameUtc; end };
+    os.time = function() return SERVER - 42; end;
+    local livePlayer = {
+        GetBuffs = function() return { [0] = 624, [1] = 472 }; end,
+        GetStatusTimers = function() return { [0] = rawEnd(30), [1] = rawEnd(106) }; end,
+        GetMainJob = function() return 19; end,
+        GetMainJobLevel = function() return 75; end,
+    };
+    AshitaCore = { GetMemoryManager = function() return {
+        GetPlayer = function() return livePlayer; end,
+        GetParty = function() return { GetMemberTP = function() return 300; end }; end,
+    }; end };
+
+    local tick = 5000;
+    local keptClock = transport._clock;
+    transport._clock = function() tick = tick + 1; return tick; end;   -- past the 0.1 s reuse
+    local p = realPlayer();
+    check(type(p) == 'table' and p.buffs[624] and p.buffs[472], 'the live read sees both buffs');
+    check(p.timers[624] == 30, 'Unbroken Rhythm reads 30 s on a PC 42 s behind, got ' .. tostring(p.timers[624]));
+    check(p.timers[472] == 106, 'Perpetual Step reads 106 s on a PC 42 s behind, got ' .. tostring(p.timers[472]));
+
+    -- No game clock (signature not found, or not in game): no countdown, never
+    -- the PC clock's wrong one.
+    gameUtc = nil;
+    p = realPlayer();
+    check(p.buffs[624] and p.timers[624] == nil and p.timers[472] == nil,
+          'without the game clock the timers are unknown');
+    local unknown = p;
+    status._player = function()
+        return { job = 19, level = 75, tp = 300, buffs = unknown.buffs, timers = unknown.timers };
+    end;
+    local v = status.view();
+    check(v ~= nil and v.rhythm.stacks == 1 and v.rhythm.remaining == nil,
+          'and the view still counts the stack, without a time');
+    status._player = function() return player; end;
+
+    transport._clock = keptClock;
+    AshitaCore, os.time = realAshitaCore, realOsTime;
+    package.loaded['dlac\\feature\\gameclock'] = savedClock;
+
+    -- The clock itself, through its seams.
+    local gc = require('dlac\\feature\\gameclock');
+    local keptFind, keptU32 = gc._find, gc._u32;
+    local mem = {};
+    gc._u32 = function(addr) return mem[addr] or 0; end;
+    gc._find = function() return 0; end;
+    gc._reset();
+    check(gc.utc() == nil, 'no signature in this client: no clock');
+    gc._find = function() error('scan failed'); end;
+    gc._reset();
+    check(gc.utc() == nil, 'a scan that throws: no clock');
+    local scans = 0;
+    gc._find = function() scans = scans + 1; return 16; end;
+    gc._reset();
+    check(gc.utc() == nil, 'the pointer is still 0 at the title screen: no clock');
+    mem[16] = 100; mem[100] = 200; mem[200 + 0x0C] = SERVER;
+    check(gc.utc() == SERVER, 'and it is followed again on the next read');
+    mem[200 + 0x0C] = gc.VANA_EPOCH;
+    check(gc.utc() == nil, 'a stamp at the epoch is no clock');
+    check(scans == 1, 'the signature is scanned for once');
+    gc._find, gc._u32 = keptFind, keptU32;
+    gc._reset();
+end
 
 -- The loader: a module built for another server is skipped quietly.
 local skipped, failed, inits = {}, { total = 0, failed = {} }, 0;
