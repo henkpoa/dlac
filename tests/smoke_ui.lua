@@ -9449,6 +9449,175 @@ end)();
         usgMod._reset();
     end
 
+    -- ADD TO MOG WARDROBE ON ALL MW LAYOUTS, OR ON THE JOBS THAT CAN USE IT
+    -- (AXI-258, "Scale mail is usable on 10 jobs"): the vault row's menu
+    -- offers both, each asks its own layouts, the active job's request is left
+    -- to the layout engine, and a piece whose jobs are unknown goes nowhere.
+    do
+        usgMod._reset();
+        local oldLookup4, oldSet4, oldSave4, oldMode4 = svc.lookupById, vc.requestLayoutSet, usgMod.save, vc.instanceMode;
+        local oldSelect4, oldClick4, oldTip4, oldCache4 = IM.Selectable, IM.IsMouseClicked, IM.SetTooltip, vc.layoutCache;
+        local records = {
+            [12560] = { Id = 12560, Name = 'Scale Mail', Slot = 'Body', Level = 10,
+                Jobs = { 'WAR', 'RDM', 'PLD', 'DRK', 'BST', 'RNG', 'SAM', 'DRG', 'BLU', 'RUN' } },
+            [13112] = { Id = 13112, Name = 'Rabbit Charm', Slot = 'Body', Level = 7, Jobs = { 'All' } },
+            [16000] = { Id = 16000, Name = 'Black Robe', Slot = 'Body', Level = 1, Jobs = { 'BLM' } },
+            [12345] = { Id = 12345, Name = 'Old Record', Slot = 'Body', Level = 1 },   -- no job list
+        };
+        svc.lookupById = function(id) return records[id]; end;
+        local sent, replies = {}, {};
+        vc.requestLayoutSet = function(edit, cb) sent[#sent + 1] = edit; replies[#replies + 1] = cb; return true; end;
+        vc.instanceMode = function() return true; end;
+        local saves = true;
+        usgMod.save = function() return saves; end;
+        vc.layoutCache = { job = 7, fresh = true, stamp = 900, entries = {} };
+        local function piece(itemId, instanceId)
+            local r = { rowId = instanceId, itemId = itemId, instanceId = instanceId, qty = 1, identity = string.rep('\0', 24) };
+            vc.mirror.rows = { r };
+            vc.mirror.fresh = true;
+            vc.mirror.stamp = (vc.mirror.stamp or 0) + 1;
+            sent, replies = {}, {};
+            usgMod._reset();
+            return r;
+        end
+        local function jobsSent(verb)
+            local out = {};
+            for _, e in ipairs(sent) do
+                if e.verb == (verb or vc.verb.ADD) then out[#out + 1] = tostring(e.job); end
+            end
+            return table.concat(out, ',');
+        end
+        local function jobsQueued()
+            local out = {};
+            for job = 1, 22 do
+                if next(usgMod.manualFor(job)) ~= nil then out[#out + 1] = tostring(job); end
+            end
+            return table.concat(out, ',');
+        end
+        local SCALE = '1,5,7,8,9,11,12,14,16,22';
+        local ALL22 = '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22';
+
+        -- the menu, through the real tab: a right-click on the one vault row
+        vc.noteJob(7);   -- PLD, one of Scale Mail's jobs
+        piece(12560, 501);
+        usgMod.exclude({ usgMod.keyOf(12560, nil) });
+        local offered, tips = {}, {};
+        IM.Selectable = function(label)
+            offered[#offered + 1] = tostring(label);
+            return label == 'Add to Mog Wardrobe on MW Layouts of jobs that can use it';
+        end;
+        IM.SetTooltip = function(s) tips[#tips + 1] = tostring(s); end;
+        IM.IsMouseClicked = function(button) return button == 1; end;
+        check('GVA1 the tab renders with the vault menu open', pcall(vui.render, 7, 75), true);
+        IM.IsMouseClicked = oldClick4;
+        local menu = table.concat(offered, '|');
+        check('GVA1a the menu keeps Add to Mog Wardrobe on all MW Layouts',
+            menu:find('Add to Mog Wardrobe on all MW Layouts', 1, true) ~= nil, true);
+        check('GVA1b ...and offers the jobs that can use it beside it',
+            menu:find('Add to Mog Wardrobe on MW Layouts of jobs that can use it', 1, true) ~= nil, true);
+        check('GVA1c its hover names those jobs', table.concat(tips, '|'):find(
+            'Pin this copy in the layout of each job that can use it:\nWAR, RDM, PLD, DRK, BST, RNG, SAM, DRG, BLU, RUN.', 1, true) ~= nil, true);
+        local doneLine = vui._lastResult();
+        local doneSent = jobsSent();
+        local function hoverOn(itemId, instanceId)
+            local saveRows, saveSent, saveReplies = vc.mirror.rows, sent, replies;
+            vc.mirror.rows = { { rowId = instanceId, itemId = itemId, instanceId = instanceId, qty = 1,
+                identity = string.rep('\0', 24) } };
+            vc.mirror.stamp = (vc.mirror.stamp or 0) + 1;
+            tips = {};
+            IM.Selectable = function() return false; end;
+            IM.IsMouseClicked = function(button) return button == 1; end;
+            pcall(vui.render, 7, 75);
+            IM.IsMouseClicked = oldClick4;
+            vc.mirror.rows, sent, replies = saveRows, saveSent, saveReplies;
+            return table.concat(tips, '|');
+        end
+        check('GVA1d an all-jobs piece\'s hover says it matches all MW Layouts', hoverOn(13112, 601):find(
+            'Every job can use this piece, so this is the same as all MW Layouts.', 1, true) ~= nil, true);
+        check('GVA1e a piece without a job list says it goes nowhere', hoverOn(12345, 602):find(
+            'dlac does not know which jobs can use this piece, so this adds it nowhere.', 1, true) ~= nil, true);
+        check('GVA1f hovering sends nothing and changes no line', jobsSent() == doneSent and vui._lastResult() == doneLine, true);
+        check('GVA2 the pick asks the other nine layouts now, the active job\'s not',
+            jobsSent(), '1,5,8,9,11,12,14,16,22');
+        check('GVA2a ...each an add of that copy, pinned', (function()
+            for _, e in ipairs(sent) do
+                if e.instanceId ~= 501 or e.itemId ~= 12560 or e.count ~= 1 or e.pinned ~= true then return false; end
+            end
+            return #sent == 9;
+        end)(), true);
+        check('GVA2b all ten are remembered, PLD\'s for the layout engine', jobsQueued(), SCALE);
+        check('GVA2c the piece leaves the bench', usgMod.isExcluded(usgMod.keyOf(12560, nil)), false);
+        check('GVA2d the line says how many layouts', vui._lastResult().text,
+            'Item12560 requested and pinned for 10 MW layouts (every job that can use it). Full layouts wait for room');
+        check('GVA2e ...as a result, not an error', vui._lastResult().err, false);
+        -- the answers: an add clears that job's request, a copy already
+        -- there is pinned instead, and its pin clears the request
+        local function answer(i, code) if replies[i] ~= nil then replies[i](code); end end
+        answer(1, vc.code.OK);
+        answer(2, vc.code.ALREADY_BOUND);
+        check('GVA3 an accepted add forgets WAR\'s request', jobsQueued(), '5,7,8,9,11,12,14,16,22');
+        check('GVA3a a copy already in RDM\'s layout is pinned', jobsSent(vc.verb.PIN), '5');
+        answer(#replies, vc.code.OK);
+        check('GVA3b ...and the pin forgets RDM\'s request', jobsQueued(), '7,8,9,11,12,14,16,22');
+
+        -- the active job cannot use it: every usable layout is asked now
+        vc.noteJob(4);   -- BLM
+        vui.addToUsableLayouts(piece(12560, 502));
+        check('GVA4 on BLM all ten layouts are asked', jobsSent(), SCALE);
+        check('GVA4a ...and BLM is neither asked nor remembered', jobsQueued(), SCALE);
+
+        -- one job: the line says layout
+        vc.noteJob(1);
+        vui.addToUsableLayouts(piece(16000, 503));
+        check('GVA5 a BLM-only piece goes to the BLM layout alone', jobsSent() .. '/' .. jobsQueued(), '4/4');
+        check('GVA5a the line counts one layout', vui._lastResult().text,
+            'Item16000 requested and pinned for 1 MW layout (every job that can use it). Full layouts wait for room');
+
+        -- every job: the same layouts as all MW Layouts
+        vui.addToUsableLayouts(piece(13112, 504));
+        check('GVA6 an all-jobs piece asks every layout but the active job\'s',
+            jobsSent(), '2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22');
+        check('GVA6a ...and remembers all 22', jobsQueued(), ALL22);
+        check('GVA6b ...counted', vui._lastResult().text,
+            'Item13112 requested and pinned for 22 MW layouts (every job that can use it). Full layouts wait for room');
+
+        -- the existing action is unchanged: all 22, whatever the jobs
+        vc.noteJob(7);
+        vui.addToAllLayouts(piece(12560, 505));
+        check('GVA7 all MW Layouts still asks every layout but the active job\'s',
+            jobsSent(), '1,2,3,4,5,6,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22');
+        check('GVA7a ...remembers all 22', jobsQueued(), ALL22);
+        check('GVA7b ...and says so as before', vui._lastResult().text,
+            'Item12560 requested and pinned for all MW layouts; full layouts wait for room');
+
+        -- refusals: nothing is sent and nothing is remembered
+        vui.addToUsableLayouts(piece(12345, 506));
+        check('GVA8 a record without a job list goes nowhere', jobsSent() .. '/' .. jobsQueued(), '/');
+        check('GVA8a ...in words', vui._lastResult().text,
+            'Item12345: dlac does not know which jobs can use it, so nothing was added');
+        check('GVA8b ...as an error', vui._lastResult().err, true);
+        vui.addToUsableLayouts(piece(999, 507));
+        check('GVA8c no record at all goes nowhere either', jobsSent() .. '/' .. jobsQueued(), '/');
+        check('GVA8d ...in the same words', vui._lastResult().text,
+            'Item999: dlac does not know which jobs can use it, so nothing was added');
+        local stale = piece(12560, 508);
+        vc.mirror.fresh = false;
+        vui.addToUsableLayouts(stale);
+        check('GVA9 a vault being re-read is refused', jobsSent() .. '/' .. jobsQueued(), '/');
+        check('GVA9a ...naming these layouts', vui._lastResult().text,
+            'refresh the vault before adding this copy to the layouts of the jobs that can use it');
+        saves = false;
+        vui.addToUsableLayouts(piece(12560, 509));
+        check('GVA10 an unsaved request sends nothing', jobsSent(), '');
+        check('GVA10a ...and says so', vui._lastResult().text, 'could not save the pending layout additions');
+        saves = true;
+
+        svc.lookupById, vc.requestLayoutSet, usgMod.save, vc.instanceMode = oldLookup4, oldSet4, oldSave4, oldMode4;
+        IM.Selectable, IM.SetTooltip, vc.layoutCache = oldSelect4, oldTip4, oldCache4;
+        vc.noteJob(1);
+        usgMod._reset();
+    end
+
     vc._reset();
     for _, k in ipairs(NAMES) do package.loaded[k] = saved[k]; end
 end)();

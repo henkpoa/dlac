@@ -21,6 +21,7 @@
 local M = {};
 
 local counts = require('dlac\\servers\\ascensionxi\\modules\\gearvault\\layoutcounts');
+local JOBS   = require('dlac\\gear\\jobgate').JOBS;
 
 M.HOBBY = { 'show', 'hide', 'only' };
 
@@ -103,6 +104,27 @@ function M.wearableBy(rec, job)
     if type(rec) ~= 'table' or type(rec.Jobs) ~= 'table' or job == nil then return true; end
     local set, all = jobSet(rec);
     return all or set[job] == true;
+end
+
+-- The job ids (1-22, the client's order) that can wear rec at some level, or
+-- nil when the record names no job. A job list ({ 'WAR', 'PLD' }, { 'All' },
+-- a keyed table) or a raw resource mask (bit 2^job) both read. Unlike
+-- wearableBy, an unreadable record is nil, never every job: the caller acts on
+-- the answer (AXI-258, Add to Mog Wardrobe for the jobs that can use it).
+function M.jobIdsThatWear(rec)
+    if type(rec) ~= 'table' then return nil; end
+    local ids = {};
+    if type(rec.Jobs) == 'number' then
+        for id = 1, #JOBS do
+            if math.floor(rec.Jobs / 2 ^ id) % 2 == 1 then ids[#ids + 1] = id; end
+        end
+    elseif type(rec.Jobs) == 'table' then
+        local set, all = jobSet(rec);
+        for id, abbr in ipairs(JOBS) do
+            if all or set[abbr] then ids[#ids + 1] = id; end
+        end
+    end
+    return (#ids > 0) and ids or nil;
 end
 
 -- Does every job that wears `low` also wear `high`?

@@ -12703,3 +12703,30 @@ still the outpost warp.
 - Contract: [server-pack-contract.md](reference/server-pack-contract.md)
   § "teleports.lua". Tests: SPK33b-f, UTP1-5, server_pack_isolation. Not
   checked in game.
+
+## 2026-12-08: Add to Mog Wardrobe for the jobs that can use it (`2026.12.08a`, AXI-258)
+
+A player asked for a way to add a piece to the layout of every job that can
+use it: "Scale mail is usable on 10 jobs. I want to add it to all of those
+profiles, instead of either individually doing it or doing all and then
+manually removing them."
+
+- The Vault tab's right-click menu gains **Add to Mog Wardrobe on MW Layouts
+  of jobs that can use it**, under **Add to Mog Wardrobe on all MW Layouts**.
+  It does what the all-layouts action does, for the jobs in the piece's job
+  list only. Its hover names those jobs. Its result line counts the layouts.
+- Both actions now share one helper in `vaultui.lua` that takes a job
+  predicate. The all-layouts action sends, remembers and says exactly what it
+  did before (GVA7).
+- `vaultfilters.jobIdsThatWear(rec)` turns a record's job list (`{ 'All' }`
+  included) or a raw resource mask (bit `2^job`) into job ids. A record with
+  no readable job list is nil, never every job, so the action refuses such a
+  piece in words and sends nothing.
+- The active job is handled as before: its request waits in the usage file
+  for the layout engine, and only the other jobs' layouts are asked at once.
+- The job's level is not checked, and locked jobs are not skipped. The
+  all-layouts action never asked either.
+- Design: [gear-vault-integration.md](design/gear-vault-integration.md)
+  § "Add to Mog Wardrobe from the Vault tab". Tests: GVA1-GVA10 in
+  smoke_ui, the job-id rules and the real Scale Mail in gearvault_filters.
+  Every new line was broken once and a test went red. Not checked in game.

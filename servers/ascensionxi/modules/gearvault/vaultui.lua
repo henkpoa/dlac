@@ -372,9 +372,16 @@ local function withdrawRow(row)
     end
 end
 
-function M.addToAllLayouts(e)
+-- The vault copy `e`, requested and pinned in the layout of every job that
+-- `wanted(job)` accepts. Every job's request is remembered in the usage file.
+-- The active job's waits there for the layout engine, which knows when the
+-- server takes an edit to it, and every other job's is sent now. Returns the
+-- fresh vault row and how many layouts were asked, or nil after a refusal note
+-- that names `where`.
+local function addToLayouts(e, wanted, where, why)
     if not vc.instanceMode() or (e.instanceId or 0) == 0 or not usg then
-        return noteResult('refresh the vault before adding this copy to all layouts', true);
+        noteResult('refresh the vault before adding this copy to ' .. where, true);
+        return nil;
     end
     local fresh;
     if vc.mirror.fresh then
@@ -382,13 +389,23 @@ function M.addToAllLayouts(e)
             if row.instanceId == e.instanceId then fresh = row; break; end
         end
     end
-    if not fresh then return noteResult('refresh the vault before adding this copy to all layouts', true); end
+    if not fresh then
+        noteResult('refresh the vault before adding this copy to ' .. where, true);
+        return nil;
+    end
     e = fresh;
-    usg.load();
-    for job = 1, 22 do usg.queueManual(job, e); end
-    if not usg.save() then return noteResult('could not save the pending layout additions', true); end
-    usg.unexclude(usg.keyOf(e.itemId, nil));
+    local jobs = {};
     for job = 1, 22 do
+        if wanted(job) then jobs[#jobs + 1] = job; end
+    end
+    usg.load();
+    for _, job in ipairs(jobs) do usg.queueManual(job, e); end
+    if not usg.save() then
+        noteResult('could not save the pending layout additions', true);
+        return nil;
+    end
+    usg.unexclude(usg.keyOf(e.itemId, nil));
+    for _, job in ipairs(jobs) do
         if job ~= vc.currentJob() then
             local target = job;
             vc.requestLayoutSet({ job = target, verb = vc.verb.ADD, itemId = e.itemId,
@@ -402,8 +419,38 @@ function M.addToAllLayouts(e)
             end);
         end
     end
-    kickEngine('manual-all-layouts');
-    noteResult(nameOf(e.itemId) .. ' requested and pinned for all MW layouts; full layouts wait for room');
+    kickEngine(why);
+    return e, #jobs;
+end
+
+function M.addToAllLayouts(e)
+    local row = addToLayouts(e, function() return true; end, 'all layouts', 'manual-all-layouts');
+    if row == nil then return; end
+    noteResult(nameOf(row.itemId) .. ' requested and pinned for all MW layouts; full layouts wait for room');
+end
+
+-- The jobs whose layouts `addToUsableLayouts` fills, as ids, or nil when the
+-- piece's record names none.
+function M.usableJobIds(itemId)
+    return (vf ~= nil) and vf.jobIdsThatWear(recOf(itemId)) or nil;
+end
+
+-- AXI-258: "Scale mail is usable on 10 jobs. I want to add it to all of those
+-- profiles". The all-layouts action, for those jobs only. A job's level is not
+-- asked: it grows into the piece. A piece whose jobs are unknown is refused,
+-- never sent to every layout.
+function M.addToUsableLayouts(e)
+    local ids = M.usableJobIds(e.itemId);
+    if ids == nil then
+        return noteResult(nameOf(e.itemId) .. ': dlac does not know which jobs can use it, so nothing was added', true);
+    end
+    local usable = {};
+    for _, id in ipairs(ids) do usable[id] = true; end
+    local row, n = addToLayouts(e, function(job) return usable[job] == true; end,
+        'the layouts of the jobs that can use it', 'manual-usable-layouts');
+    if row == nil then return; end
+    noteResult(string.format('%s requested and pinned for %d MW layout%s (every job that can use it). Full layouts wait for room',
+        nameOf(row.itemId), n, (n == 1) and '' or 's'));
 end
 
 -- ---------------------------------------------------------------------------
@@ -2463,6 +2510,23 @@ function M.render(job, level)
         if imgui.Selectable('Add to Mog Wardrobe on all MW Layouts') and _vaultMenu then
             M.addToAllLayouts(_vaultMenu);
             imgui.CloseCurrentPopup();
+        end
+        if imgui.Selectable('Add to Mog Wardrobe on MW Layouts of jobs that can use it') and _vaultMenu then
+            M.addToUsableLayouts(_vaultMenu);
+            imgui.CloseCurrentPopup();
+        end
+        if imgui.IsItemHovered() and _vaultMenu then
+            local ids = M.usableJobIds(_vaultMenu.itemId);
+            if ids == nil then
+                imgui.SetTooltip('dlac does not know which jobs can use this piece, so this adds it nowhere.');
+            elseif #ids == 22 then
+                imgui.SetTooltip('Every job can use this piece, so this is the same as all MW Layouts.');
+            else
+                local names = {};
+                for i, id in ipairs(ids) do names[i] = jobAbbr(id) or tostring(id); end
+                imgui.SetTooltip(esc('Pin this copy in the layout of each job that can use it:\n'
+                    .. table.concat(names, ', ') .. '.'));
+            end
         end
         -- Group Ironman: this one piece to the group's Shared Vault (a stack
         -- never goes: materials belong in the group pool)
