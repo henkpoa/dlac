@@ -15,6 +15,13 @@ claim that every family choice is balanced. The server's equal-charge research
 and remaining coverage limits are in
 `documentation/custom/axi-256-bst-ability-review/charge-value-comparison.md`.
 
+The next physical batch sets Sprout Spin and Wild Rage to fTP 4.375 at all
+three TP values. Cross Attack keeps two hits and uses fTP 2.5/2.75/3 on the
+first hit at 1,000/2,000/3,000 TP, with fTP 1 on the second hit. Its Attack
+multiplier is 1.65 for both hits. These three moves also retain two-charge
+costs. Cross Attack's measured surplus over two Tentacles varies from about
+4% to 24% across the tested conditions. It is not a fixed damage bonus.
+
 Source: AscensionXI PR #1618, branch `codex/axi-256-bst-ability-review`, canonical
 checkout `C:\Projects\AscensionXI`. Authored descriptions are in
 `client/sources/beastmaster/ready-scaling.json`. Generated Stable metadata comes
@@ -25,9 +32,14 @@ are identical. The later tooltip change is ordinary authored Lua text.
 Validated with AscensionXI's actual Stable protocol/render harness:
 `python tools/bst_playtest/check_protocol.py --dlac C:\Projects\DLAC`.
 All 152 scaling detail views, literal text, charge presentation and protocol
-checks pass. The physical refresh changed only the three approved moves'
+checks pass. The first physical refresh changed only the three approved moves'
 scaling records across four catalog varieties. All costs, other metadata and
-134 portrait SHA-256 hashes match the prior catalog. Generation and checks ran
+134 portrait SHA-256 hashes match the prior catalog. The next batch passed the
+same protocol/render harness, with only Sprout Spin, Wild Rage and Cross Attack
+scaling changed across five varieties. Its costs, other metadata and all 134
+portrait hashes also match the preceding revision. Cross Attack's details
+distinguish the first and second hits, and its STR summary assumes both land.
+Generation and checks ran
 on two CPU cores at BelowNormal priority. No client was launched, controlled or
 patched. Delivery requires
 the updated addon package and reload; coordinate with the server buff release.
