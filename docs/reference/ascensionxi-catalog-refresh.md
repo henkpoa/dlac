@@ -4,6 +4,43 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI catalog refresh, December 11, 2026
+
+DLAC `2026.12.11a` regenerates the complete pack from AscensionXI main
+`2b97fa7424` (after #1608 and #1609), for the December 11 release. The
+generator needed no change. This branch is stacked on the Red Mage blade
+gauge (#283), so the two merge in either order.
+
+- **The Onslaught weapon ladder (AXI #1593, #1607):** 58 Rekindled and
+  Awakened weapons take the owner's December numbers: damage, stats, and the
+  new stats Mantra duration, Exploit damage, Recure charge-up, Counter,
+  Zanshin and the Iridal and Chatoyant Staff bonuses. The Beastmaster Axes
+  give Pet: Attack where CHR was and the Awakened ones Pet: "Store TP". The
+  Awakened Staves give Avatar: "Store TP" where Avatar: "Magic Atk. Bonus"
+  was. The Awakened Jambiyas add 3 and 4 seconds to Unbroken Rhythm.
+- **Stance stats:** the rapiers' and clubs' latent rows follow the ladder,
+  and the two-hand rows (latent 30003) come in. `stances.lua`, which is
+  hand-kept, has the five rapiers' new rows, as `tests/stance_sets.lua`
+  requires.
+- **Elemental staves:** the sixteen staves, the Iridal Staff and the
+  Chatoyant Staff now show their element's staff bonus and perpetuation cut,
+  which the generator names since AXI #1593.
+- **Amemet Mantle and +1 (AXI-272):** worn from level 60.
+- **Icons:** 42 Onslaught weapon icons carry the tier frame (AXI #1601).
+- **Spells:** Curaga II and III at White Mage 30 and 50, Recuraga I to IV for
+  Red Mage (AXI #1592).
+- **Abilities:** Skyward Edge, Chain Blade and Spellblade at Red Mage 20,
+  main job only (AXI #1597).
+
+78 records change, none is added or removed: 15,546 records, 151 icons, 547
+spells, 568 abilities, 900 latent-stat items, 513 pet-stat items and 1,627 HQ
+pairs. Fishing, digging, zones, gear sets, level scaling and item scripts come
+back identical apart from line endings. The Masterwork Tool (AXI-64) is not
+gear and reaches no table here.
+
+The `tools/dlac-pack` tests pass on the server side. Every CI command passes
+on Lua 5.4. Not checked in game.
+
 # AscensionXI catalog refresh, December 7, 2026
 
 DLAC `2026.12.07a` regenerates the complete pack from AscensionXI main

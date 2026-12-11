@@ -12764,3 +12764,19 @@ shows them.
   the bit, so no size or protocol number moved. 326 checks.
 - 2026-12-10, later: the blade's states last 3 minutes on the server (one
   before), so the blade bar's tuned full length is 180 s (`gauge.FULL`).
+
+## 2026-12-11: the AscensionXI pack follows the December weapon ladder (`2026.12.11a`)
+
+A catalog refresh from AscensionXI main `2b97fa7424`: 78 item records, 42
+icons, the stance and pet stat tables, four spells and three abilities. The
+list is in [ascensionxi-catalog-refresh.md](reference/ascensionxi-catalog-refresh.md).
+
+- `servers/ascensionxi/stances.lua` (hand-kept) takes the five rapiers' new
+  Duelist Stance and Composure rows, so Set Type planning counts what the
+  weapons give now: the Awakened Rapiers' Attack and Elemental Magic Skill in
+  the Duelist stances, their Enfeebling Magic Skill and Recure charge-up in
+  Composure.
+- `tests/stance_sets.lua`: the hover card cases for the Rekindled and
+  Awakened Rapier follow. The parity check against the generated latent rows
+  failed until the table was updated.
+- No code change. Not checked in game.

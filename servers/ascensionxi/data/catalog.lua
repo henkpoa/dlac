@@ -228,11 +228,13 @@ return {
                 OneHanded = false,
                 Type = "HandToHand",
                 Stats = {
-                    DMG = 19,
+                    DMG = 17,
                     Delay = 570,
                     STR = 5,
-                    Haste = 5,
+                    DEX = 5,
+                    VIT = 5,
                     StoreTP = 5,
+                    MantraDuration = 5,
                 }
             },
             AwkKnuckles_1 = {
@@ -244,11 +246,13 @@ return {
                 OneHanded = false,
                 Type = "HandToHand",
                 Stats = {
-                    DMG = 20,
+                    DMG = 19,
                     Delay = 570,
                     STR = 6,
-                    Haste = 6,
+                    DEX = 5,
+                    VIT = 5,
                     StoreTP = 6,
+                    MantraDuration = 10,
                 }
             },
             Baghnakhs = {
@@ -3722,10 +3726,11 @@ return {
                 OneHanded = false,
                 Type = "HandToHand",
                 Stats = {
-                    DMG = 8,
+                    DMG = 9,
                     Delay = 570,
-                    STR = 2,
-                    Haste = 2,
+                    STR = 3,
+                    DEX = 3,
+                    VIT = 3,
                     StoreTP = 2,
                 }
             },
@@ -3854,8 +3859,9 @@ return {
                 Stats = {
                     DMG = 12,
                     Delay = 570,
-                    STR = 3,
-                    Haste = 3,
+                    STR = 4,
+                    DEX = 4,
+                    VIT = 4,
                     StoreTP = 3,
                 }
             },
@@ -3870,8 +3876,9 @@ return {
                 Stats = {
                     DMG = 14,
                     Delay = 570,
-                    STR = 4,
-                    Haste = 4,
+                    STR = 5,
+                    DEX = 5,
+                    VIT = 5,
                     StoreTP = 4,
                 }
             },
@@ -5951,12 +5958,13 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 19,
+                    DMG = 22,
                     Delay = 190,
                     STR = 4,
                     DEX = 4,
                     AGI = 4,
                     CriticalHitRate = 4,
+                    ExploitDamage = 5,
                 }
             },
             AwakenedJambiya = {
@@ -5968,11 +5976,13 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 18,
+                    DMG = 21,
                     Delay = 190,
                     DEX = 5,
                     CHR = 5,
-                    StepAccuracy = 10,
+                    Accuracy = 10,
+                    UnbrokenRhythmDuration = 3,
+                    WaltzPotency = 7,
                 }
             },
             AwkDagger_1 = {
@@ -5984,12 +5994,13 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 23,
+                    DMG = 27,
                     Delay = 190,
                     STR = 5,
                     DEX = 5,
                     AGI = 5,
                     CriticalHitRate = 5,
+                    ExploitDamage = 6,
                 }
             },
             AwkJambiya_1 = {
@@ -6001,11 +6012,13 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 23,
+                    DMG = 26,
                     Delay = 190,
                     DEX = 6,
                     CHR = 6,
-                    StepAccuracy = 13,
+                    Accuracy = 10,
+                    UnbrokenRhythmDuration = 4,
+                    WaltzPotency = 8,
                 }
             },
             Azoth = {
@@ -10371,7 +10384,7 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 12,
+                    DMG = 14,
                     Delay = 190,
                     STR = 1,
                     DEX = 1,
@@ -10388,11 +10401,12 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 11,
+                    DMG = 13,
                     Delay = 190,
                     DEX = 2,
                     CHR = 2,
-                    StepAccuracy = 3,
+                    Accuracy = 5,
+                    WaltzPotency = 4,
                 }
             },
             RelicDagger = {
@@ -10464,7 +10478,7 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 14,
+                    DMG = 16,
                     Delay = 190,
                     STR = 2,
                     DEX = 2,
@@ -10481,7 +10495,7 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 16,
+                    DMG = 18,
                     Delay = 190,
                     STR = 3,
                     DEX = 3,
@@ -10498,11 +10512,12 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 13,
+                    DMG = 15,
                     Delay = 190,
                     DEX = 3,
                     CHR = 3,
-                    StepAccuracy = 5,
+                    Accuracy = 7,
+                    WaltzPotency = 5,
                 }
             },
             RkndlJambiya_2 = {
@@ -10514,11 +10529,12 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 15,
+                    DMG = 17,
                     Delay = 190,
                     DEX = 4,
                     CHR = 4,
-                    StepAccuracy = 7,
+                    Accuracy = 10,
+                    WaltzPotency = 6,
                 }
             },
             Rostam = {
@@ -12804,8 +12820,27 @@ return {
                 OneHanded = true,
                 Type = "Sword",
                 Stats = {
-                    DMG = 30,
+                    DMG = 32,
                     Delay = 215,
+                    CurePotency = 10,
+                    HMP = 5,
+                    DarkAffinityPerp = 2,
+                    DarkStaffBonus = 2,
+                    EarthAffinityPerp = 2,
+                    EarthStaffBonus = 2,
+                    FireAffinityPerp = 2,
+                    FireStaffBonus = 2,
+                    IceAffinityPerp = 2,
+                    IceStaffBonus = 2,
+                    Iridescence = 1,
+                    LightAffinityPerp = 2,
+                    LightStaffBonus = 2,
+                    ThunderAffinityPerp = 2,
+                    ThunderStaffBonus = 2,
+                    WaterAffinityPerp = 2,
+                    WaterStaffBonus = 2,
+                    WindAffinityPerp = 2,
+                    WindStaffBonus = 2,
                 }
             },
             AwakenedSword = {
@@ -12817,10 +12852,11 @@ return {
                 OneHanded = true,
                 Type = "Sword",
                 Stats = {
-                    DMG = 35,
+                    DMG = 39,
                     Delay = 240,
                     VIT = 5,
                     Enmity = 5,
+                    CurePotencyReceived = 5,
                     ShieldSkill = 5,
                 }
             },
@@ -12833,8 +12869,27 @@ return {
                 OneHanded = true,
                 Type = "Sword",
                 Stats = {
-                    DMG = 34,
+                    DMG = 36,
                     Delay = 215,
+                    CurePotency = 10,
+                    HMP = 10,
+                    DarkAffinityPerp = 3,
+                    DarkStaffBonus = 3,
+                    EarthAffinityPerp = 3,
+                    EarthStaffBonus = 3,
+                    FireAffinityPerp = 3,
+                    FireStaffBonus = 3,
+                    IceAffinityPerp = 3,
+                    IceStaffBonus = 3,
+                    Iridescence = 2,
+                    LightAffinityPerp = 3,
+                    LightStaffBonus = 3,
+                    ThunderAffinityPerp = 3,
+                    ThunderStaffBonus = 3,
+                    WaterAffinityPerp = 3,
+                    WaterStaffBonus = 3,
+                    WindAffinityPerp = 3,
+                    WindStaffBonus = 3,
                 }
             },
             AwkSword_1 = {
@@ -12846,10 +12901,11 @@ return {
                 OneHanded = true,
                 Type = "Sword",
                 Stats = {
-                    DMG = 41,
+                    DMG = 44,
                     Delay = 240,
                     VIT = 6,
                     Enmity = 6,
+                    CurePotencyReceived = 7,
                     ShieldSkill = 6,
                 }
             },
@@ -17895,10 +17951,10 @@ return {
                 OneHanded = true,
                 Type = "Sword",
                 Stats = {
-                    DMG = 18,
+                    DMG = 20,
                     Delay = 240,
                     VIT = 2,
-                    Enmity = 2,
+                    Enmity = 3,
                     ShieldSkill = 2,
                 }
             },
@@ -17978,10 +18034,10 @@ return {
                 OneHanded = true,
                 Type = "Sword",
                 Stats = {
-                    DMG = 21,
+                    DMG = 23,
                     Delay = 240,
                     VIT = 3,
-                    Enmity = 3,
+                    Enmity = 4,
                     ShieldSkill = 3,
                 }
             },
@@ -17994,10 +18050,10 @@ return {
                 OneHanded = true,
                 Type = "Sword",
                 Stats = {
-                    DMG = 26,
+                    DMG = 30,
                     Delay = 240,
                     VIT = 4,
-                    Enmity = 4,
+                    Enmity = 5,
                     ShieldSkill = 4,
                 }
             },
@@ -20066,7 +20122,8 @@ return {
                     Delay = 444,
                     STR = 5,
                     Accuracy = 5,
-                    Attack = 5,
+                    StoreTP = 5,
+                    PaladinLightDuration = 5,
                 }
             },
             AwkGreatSword_1 = {
@@ -20082,7 +20139,8 @@ return {
                     Delay = 444,
                     STR = 6,
                     Accuracy = 6,
-                    Attack = 6,
+                    StoreTP = 6,
+                    PaladinLightDuration = 10,
                 }
             },
             Bahadur = {
@@ -22974,11 +23032,11 @@ return {
                 OneHanded = false,
                 Type = "GreatSword",
                 Stats = {
-                    DMG = 36,
+                    DMG = 38,
                     Delay = 444,
                     STR = 2,
                     Accuracy = 2,
-                    Attack = 2,
+                    StoreTP = 2,
                 }
             },
             RkndlGtSword_1 = {
@@ -22994,7 +23052,7 @@ return {
                     Delay = 444,
                     STR = 3,
                     Accuracy = 3,
-                    Attack = 3,
+                    StoreTP = 3,
                 }
             },
             RkndlGtSword_2 = {
@@ -23006,11 +23064,11 @@ return {
                 OneHanded = false,
                 Type = "GreatSword",
                 Stats = {
-                    DMG = 56,
+                    DMG = 58,
                     Delay = 444,
                     STR = 4,
                     Accuracy = 4,
-                    Attack = 4,
+                    StoreTP = 4,
                 }
             },
             RsvCptGrtSword = {
@@ -24031,7 +24089,6 @@ return {
                     DMG = 37,
                     Delay = 276,
                     STR = 5,
-                    CHR = 5,
                     Accuracy = 5,
                 }
             },
@@ -24044,10 +24101,9 @@ return {
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
-                    DMG = 42,
+                    DMG = 43,
                     Delay = 276,
                     STR = 6,
-                    CHR = 6,
                     Accuracy = 6,
                 }
             },
@@ -26653,10 +26709,9 @@ return {
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
-                    DMG = 20,
+                    DMG = 22,
                     Delay = 276,
                     STR = 2,
-                    CHR = 2,
                     Accuracy = 2,
                 }
             },
@@ -26817,7 +26872,6 @@ return {
                     DMG = 26,
                     Delay = 276,
                     STR = 3,
-                    CHR = 3,
                     Accuracy = 3,
                 }
             },
@@ -26830,10 +26884,9 @@ return {
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
-                    DMG = 32,
+                    DMG = 33,
                     Delay = 276,
                     STR = 4,
-                    CHR = 4,
                     Accuracy = 4,
                 }
             },
@@ -27726,6 +27779,7 @@ return {
                     Delay = 490,
                     STR = 5,
                     Accuracy = 5,
+                    Counter = 3,
                     Retaliation = 5,
                 }
             },
@@ -27738,11 +27792,12 @@ return {
                 OneHanded = false,
                 Type = "GreatAxe",
                 Stats = {
-                    DMG = 82,
+                    DMG = 86,
                     Delay = 490,
                     STR = 6,
                     Accuracy = 6,
-                    Retaliation = 6,
+                    Counter = 4,
+                    Retaliation = 5,
                 }
             },
             AxeOfTrials = {
@@ -30360,7 +30415,7 @@ return {
                     Delay = 490,
                     STR = 2,
                     Accuracy = 2,
-                    Retaliation = 2,
+                    Retaliation = 3,
                 }
             },
             RkndlGtAxe_1 = {
@@ -30376,7 +30431,7 @@ return {
                     Delay = 490,
                     STR = 3,
                     Accuracy = 3,
-                    Retaliation = 3,
+                    Retaliation = 4,
                 }
             },
             RkndlGtAxe_2 = {
@@ -30392,7 +30447,7 @@ return {
                     Delay = 490,
                     STR = 4,
                     Accuracy = 4,
-                    Retaliation = 4,
+                    Retaliation = 5,
                 }
             },
             Router = {
@@ -31595,7 +31650,26 @@ return {
                     DMG = 68,
                     Delay = 470,
                     INT = 7,
-                    ElementalMagicSkill = 5,
+                    CurePotency = 10,
+                    HMP = 5,
+                    DarkAffinityPerp = 2,
+                    DarkStaffBonus = 2,
+                    EarthAffinityPerp = 2,
+                    EarthStaffBonus = 2,
+                    ElementalMagicSkill = 10,
+                    FireAffinityPerp = 2,
+                    FireStaffBonus = 2,
+                    IceAffinityPerp = 2,
+                    IceStaffBonus = 2,
+                    Iridescence = 1,
+                    LightAffinityPerp = 2,
+                    LightStaffBonus = 2,
+                    ThunderAffinityPerp = 2,
+                    ThunderStaffBonus = 2,
+                    WaterAffinityPerp = 2,
+                    WaterStaffBonus = 2,
+                    WindAffinityPerp = 2,
+                    WindStaffBonus = 2,
                 }
             },
             AwkSickle_1 = {
@@ -31610,7 +31684,26 @@ return {
                     DMG = 78,
                     Delay = 470,
                     INT = 8,
-                    ElementalMagicSkill = 6,
+                    CurePotency = 10,
+                    HMP = 10,
+                    DarkAffinityPerp = 3,
+                    DarkStaffBonus = 3,
+                    EarthAffinityPerp = 3,
+                    EarthStaffBonus = 3,
+                    ElementalMagicSkill = 12,
+                    FireAffinityPerp = 3,
+                    FireStaffBonus = 3,
+                    IceAffinityPerp = 3,
+                    IceStaffBonus = 3,
+                    Iridescence = 2,
+                    LightAffinityPerp = 3,
+                    LightStaffBonus = 3,
+                    ThunderAffinityPerp = 3,
+                    ThunderStaffBonus = 3,
+                    WaterAffinityPerp = 3,
+                    WaterStaffBonus = 3,
+                    WindAffinityPerp = 3,
+                    WindStaffBonus = 3,
                 }
             },
             BahamutZaghnal = {
@@ -33974,7 +34067,7 @@ return {
                     DMG = 36,
                     Delay = 470,
                     INT = 4,
-                    ElementalMagicSkill = 2,
+                    ElementalMagicSkill = 4,
                 }
             },
             RelicScythe = {
@@ -34018,7 +34111,7 @@ return {
                     DMG = 45,
                     Delay = 470,
                     INT = 5,
-                    ElementalMagicSkill = 3,
+                    ElementalMagicSkill = 6,
                 }
             },
             RkndlSickle_2 = {
@@ -34033,7 +34126,7 @@ return {
                     DMG = 60,
                     Delay = 470,
                     INT = 6,
-                    ElementalMagicSkill = 4,
+                    ElementalMagicSkill = 8,
                 }
             },
             RuneScythe = {
@@ -34912,6 +35005,7 @@ return {
                     Delay = 492,
                     STR = 5,
                     Accuracy = 5,
+                    WyvernBreath = 13,
                 }
             },
             AwkLance_1 = {
@@ -34927,6 +35021,7 @@ return {
                     Delay = 492,
                     STR = 6,
                     Accuracy = 6,
+                    WyvernBreath = 26,
                 }
             },
             Barchha = {
@@ -43140,6 +43235,7 @@ return {
                     STR = 5,
                     Accuracy = 5,
                     StoreTP = 5,
+                    Zanshin = 3,
                 }
             },
             AwkGrKatana_1 = {
@@ -43156,6 +43252,7 @@ return {
                     STR = 6,
                     Accuracy = 6,
                     StoreTP = 6,
+                    Zanshin = 4,
                 }
             },
             Azukinagamitsu = {
@@ -45368,7 +45465,7 @@ return {
                 OneHanded = false,
                 Type = "GreatKatana",
                 Stats = {
-                    DMG = 33,
+                    DMG = 35,
                     Delay = 450,
                     STR = 2,
                     Accuracy = 2,
@@ -45384,7 +45481,7 @@ return {
                 OneHanded = false,
                 Type = "GreatKatana",
                 Stats = {
-                    DMG = 40,
+                    DMG = 44,
                     Delay = 450,
                     STR = 3,
                     Accuracy = 3,
@@ -46522,10 +46619,29 @@ return {
                 OneHanded = true,
                 Type = "Club",
                 Stats = {
-                    DMG = 30,
+                    DMG = 35,
                     Delay = 310,
                     MND = 7,
+                    CurePotency = 10,
+                    HMP = 5,
+                    DarkAffinityPerp = 2,
+                    DarkStaffBonus = 2,
+                    EarthAffinityPerp = 2,
+                    EarthStaffBonus = 2,
+                    FireAffinityPerp = 2,
+                    FireStaffBonus = 2,
                     HealingMagicSkill = 5,
+                    IceAffinityPerp = 2,
+                    IceStaffBonus = 2,
+                    Iridescence = 1,
+                    LightAffinityPerp = 2,
+                    LightStaffBonus = 2,
+                    ThunderAffinityPerp = 2,
+                    ThunderStaffBonus = 2,
+                    WaterAffinityPerp = 2,
+                    WaterStaffBonus = 2,
+                    WindAffinityPerp = 2,
+                    WindStaffBonus = 2,
                 }
             },
             AwkClub_1 = {
@@ -46537,10 +46653,29 @@ return {
                 OneHanded = true,
                 Type = "Club",
                 Stats = {
-                    DMG = 33,
+                    DMG = 40,
                     Delay = 310,
                     MND = 8,
+                    CurePotency = 10,
+                    HMP = 10,
+                    DarkAffinityPerp = 3,
+                    DarkStaffBonus = 3,
+                    EarthAffinityPerp = 3,
+                    EarthStaffBonus = 3,
+                    FireAffinityPerp = 3,
+                    FireStaffBonus = 3,
                     HealingMagicSkill = 6,
+                    IceAffinityPerp = 3,
+                    IceStaffBonus = 3,
+                    Iridescence = 2,
+                    LightAffinityPerp = 3,
+                    LightStaffBonus = 3,
+                    ThunderAffinityPerp = 3,
+                    ThunderStaffBonus = 3,
+                    WaterAffinityPerp = 3,
+                    WaterStaffBonus = 3,
+                    WindAffinityPerp = 3,
+                    WindStaffBonus = 3,
                 }
             },
             BaguaWand = {
@@ -50611,7 +50746,7 @@ return {
                 OneHanded = true,
                 Type = "Club",
                 Stats = {
-                    DMG = 29,
+                    DMG = 30,
                     Delay = 310,
                     MND = 6,
                     HealingMagicSkill = 4,
@@ -52398,7 +52533,7 @@ return {
             },
             ApollosStaff = {
                 Name = "Apollo's Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17558,
                 Model = 330,
                 Jobs = {"All"},
@@ -52425,7 +52560,7 @@ return {
             },
             AquilosStaff = {
                 Name = "Aquilo's Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17548,
                 Model = 327,
                 Jobs = {"All"},
@@ -52801,7 +52936,7 @@ return {
             },
             AustersStaff = {
                 Name = "Auster's Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17550,
                 Model = 326,
                 Jobs = {"All"},
@@ -52841,9 +52976,28 @@ return {
                 OneHanded = false,
                 Type = "Staff",
                 Stats = {
-                    DMG = 42,
+                    DMG = 47,
                     Delay = 366,
+                    CurePotency = 10,
+                    HMP = 5,
+                    DarkAffinityPerp = 2,
+                    DarkStaffBonus = 2,
+                    EarthAffinityPerp = 2,
+                    EarthStaffBonus = 2,
+                    FireAffinityPerp = 2,
+                    FireStaffBonus = 2,
+                    IceAffinityPerp = 2,
+                    IceStaffBonus = 2,
+                    Iridescence = 1,
+                    LightAffinityPerp = 2,
+                    LightStaffBonus = 2,
                     SummoningMagicSkill = 5,
+                    ThunderAffinityPerp = 2,
+                    ThunderStaffBonus = 2,
+                    WaterAffinityPerp = 2,
+                    WaterStaffBonus = 2,
+                    WindAffinityPerp = 2,
+                    WindStaffBonus = 2,
                 }
             },
             AwkStaff_1 = {
@@ -52855,9 +53009,28 @@ return {
                 OneHanded = false,
                 Type = "Staff",
                 Stats = {
-                    DMG = 49,
+                    DMG = 54,
                     Delay = 366,
+                    CurePotency = 10,
+                    HMP = 10,
+                    DarkAffinityPerp = 3,
+                    DarkStaffBonus = 3,
+                    EarthAffinityPerp = 3,
+                    EarthStaffBonus = 3,
+                    FireAffinityPerp = 3,
+                    FireStaffBonus = 3,
+                    IceAffinityPerp = 3,
+                    IceStaffBonus = 3,
+                    Iridescence = 2,
+                    LightAffinityPerp = 3,
+                    LightStaffBonus = 3,
                     SummoningMagicSkill = 6,
+                    ThunderAffinityPerp = 3,
+                    ThunderStaffBonus = 3,
+                    WaterAffinityPerp = 3,
+                    WaterStaffBonus = 3,
+                    WindAffinityPerp = 3,
+                    WindStaffBonus = 3,
                 }
             },
             BahamutsStaff = {
@@ -53140,7 +53313,7 @@ return {
             },
             ChatoyantStaff = {
                 Name = "Chatoyant Staff",
-                Level = 51,
+                Level = 50,
                 Id = 18633,
                 Model = 601,
                 Jobs = {"All"},
@@ -53550,7 +53723,7 @@ return {
             },
             DarkStaff = {
                 Name = "Dark Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17559,
                 Model = 324,
                 Jobs = {"All"},
@@ -53714,7 +53887,7 @@ return {
             },
             EarthStaff = {
                 Name = "Earth Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17551,
                 Model = 331,
                 Jobs = {"All"},
@@ -54082,7 +54255,7 @@ return {
             },
             FireStaff = {
                 Name = "Fire Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17545,
                 Model = 329,
                 Jobs = {"All"},
@@ -54769,7 +54942,7 @@ return {
             },
             IceStaff = {
                 Name = "Ice Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17547,
                 Model = 327,
                 Jobs = {"All"},
@@ -54854,7 +55027,7 @@ return {
             },
             IridalStaff = {
                 Name = "Iridal Staff",
-                Level = 51,
+                Level = 50,
                 Id = 18632,
                 Model = 601,
                 Jobs = {"All"},
@@ -54932,7 +55105,7 @@ return {
             },
             JupitersStaff = {
                 Name = "Jupiter's Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17554,
                 Model = 328,
                 Jobs = {"All"},
@@ -55510,7 +55683,7 @@ return {
             },
             LightStaff = {
                 Name = "Light Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17557,
                 Model = 330,
                 Jobs = {"All"},
@@ -56093,7 +56266,7 @@ return {
             },
             NeptunesStaff = {
                 Name = "Neptune's Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17556,
                 Model = 325,
                 Jobs = {"All"},
@@ -56690,7 +56863,7 @@ return {
             },
             PlutosStaff = {
                 Name = "Pluto's Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17560,
                 Model = 324,
                 Jobs = {"All"},
@@ -57039,7 +57212,7 @@ return {
                 OneHanded = false,
                 Type = "Staff",
                 Stats = {
-                    DMG = 20,
+                    DMG = 22,
                     Delay = 366,
                     SummoningMagicSkill = 2,
                 }
@@ -57110,7 +57283,7 @@ return {
                 OneHanded = false,
                 Type = "Staff",
                 Stats = {
-                    DMG = 28,
+                    DMG = 30,
                     Delay = 366,
                     SummoningMagicSkill = 3,
                 }
@@ -57124,7 +57297,7 @@ return {
                 OneHanded = false,
                 Type = "Staff",
                 Stats = {
-                    DMG = 36,
+                    DMG = 40,
                     Delay = 366,
                     SummoningMagicSkill = 4,
                 }
@@ -57763,7 +57936,7 @@ return {
             },
             TerrasStaff = {
                 Name = "Terra's Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17552,
                 Model = 331,
                 Jobs = {"All"},
@@ -57784,7 +57957,7 @@ return {
             },
             ThunderStaff = {
                 Name = "Thunder Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17553,
                 Model = 328,
                 Jobs = {"All"},
@@ -58535,7 +58708,7 @@ return {
             },
             VulcansStaff = {
                 Name = "Vulcan's Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17546,
                 Model = 329,
                 Jobs = {"All"},
@@ -58634,7 +58807,7 @@ return {
             },
             WaterStaff = {
                 Name = "Water Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17555,
                 Model = 325,
                 Jobs = {"All"},
@@ -58696,7 +58869,7 @@ return {
             },
             WindStaff = {
                 Name = "Wind Staff",
-                Level = 51,
+                Level = 50,
                 Id = 17549,
                 Model = 326,
                 Jobs = {"All"},
@@ -64958,11 +65131,12 @@ return {
                 Type = "Archery",
                 Pair = "25:0",
                 Stats = {
-                    DMG = 68,
+                    DMG = 66,
                     Delay = 540,
+                    STR = 5,
                     AGI = 5,
                     RangedAccuracy = 5,
-                    RangedAttack = 19,
+                    RangedAttack = 22,
                 }
             },
             AwkBow_1 = {
@@ -64974,11 +65148,12 @@ return {
                 Type = "Archery",
                 Pair = "25:0",
                 Stats = {
-                    DMG = 78,
+                    DMG = 70,
                     Delay = 540,
+                    STR = 6,
                     AGI = 6,
                     RangedAccuracy = 6,
-                    RangedAttack = 20,
+                    RangedAttack = 26,
                 }
             },
             Bateleur = {
@@ -175104,7 +175279,7 @@ return {
         },
         AmemetMantle = {
             Name = "Amemet Mantle",
-            Level = 61,
+            Level = 60,
             Id = 13645,
             Jobs = {"WAR", "MNK", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "RNG", "SAM", "NIN", "DRG", "BLU", "COR", "DNC", "RUN"},
             Type = "Back",
@@ -175117,7 +175292,7 @@ return {
         },
         AmemetMantle_1 = {
             Name = "Amemet Mantle +1",
-            Level = 61,
+            Level = 60,
             Id = 13646,
             Jobs = {"WAR", "MNK", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "RNG", "SAM", "NIN", "DRG", "BLU", "COR", "DNC", "RUN"},
             Type = "Back",

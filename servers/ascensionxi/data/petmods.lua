@@ -468,6 +468,15 @@ return {
     [20009] = {
         Avatar = { Accuracy = 4, Attack = 4 },
     },
+    [20016] = {
+        All = { Attack = 2 },
+    },
+    [20017] = {
+        All = { Attack = 3 },
+    },
+    [20018] = {
+        All = { Attack = 4 },
+    },
     [20020] = {
         Wyvern = { StoreTP = 2 },
     },
@@ -478,13 +487,19 @@ return {
         Wyvern = { StoreTP = 4 },
     },
     [20032] = {
-        Avatar = { Accuracy = 5, Attack = 5 },
+        Avatar = { Accuracy = 5, Attack = 5, StoreTP = 5 },
+    },
+    [20034] = {
+        All = { Attack = 5, StoreTP = 3 },
     },
     [20035] = {
         Wyvern = { StoreTP = 5 },
     },
     [20075] = {
-        Avatar = { Accuracy = 6, Attack = 6 },
+        Avatar = { Accuracy = 6, Attack = 6, StoreTP = 7 },
+    },
+    [20077] = {
+        All = { Attack = 6, StoreTP = 4 },
     },
     [20078] = {
         Wyvern = { StoreTP = 6 },
