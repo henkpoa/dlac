@@ -609,7 +609,10 @@ addon.version = '2026.12.10a';  -- date of the last shipped change (Ashita print
                                 --  AXI-218;
                                 --  12.07b = a pack's teleports.lua changes a
                                 --  teleport row: AscensionXI's Return Ring
-                                --  reads Home nation, AXI-91)
+                                --  reads Home nation, AXI-91;
+                                --  12.08a = the Gear Vault's right-click adds
+                                --  a piece to the MW layouts of every job that
+                                --  can use it, AXI-258)
 addon.desc    ='Gear sets, triggers and live stats with level scaling -- dlac equips your gear itself.';
 
 -- Load BEACON ('/dl check' field round, 2026-07-23): written by PLAIN io at
