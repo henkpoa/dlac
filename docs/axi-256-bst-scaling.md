@@ -22,6 +22,20 @@ multiplier is 1.65 for both hits. These three moves also retain two-charge
 costs. Cross Attack's measured surplus over two Tentacles varies from about
 4% to 24% across the tested conditions. It is not a fixed damage bonus.
 
+The Funguar/Opo-opo batch adds first-hit fTP 2.375 for Spinning Claw, 2.625 for
+Claw Storm and Queasyshroom, 1.75 for Numbshroom and 3.375 for Shakeshroom.
+Opo-opo's second and third hits stay at 1. Queasy poison becomes
+`max(1, floor(level / 6))` every three seconds for up to 60 seconds. Numbshroom
+uses paralysis power 18 for up to 75 seconds. All five still cost two charges.
+Three brief descriptions clarify Queasy's level scaling, Numb's duration and
+Spinning Claw's area. Disease and Claw Storm poison remain unchanged.
+
+Useful poison damage depends on actual ticks, resistance, target survival and
+an available status slot. The paralysis experiment does not establish a
+positive standalone control advantage at 95% confidence. Full measurements,
+implementation verification and local installation status are in AscensionXI's
+`documentation/custom/axi-256-bst-ability-review/funguar-opo-implementation.md`.
+
 Source: AscensionXI PR #1618, branch `codex/axi-256-bst-ability-review`, canonical
 checkout `C:\Projects\AscensionXI`. Authored descriptions are in
 `client/sources/beastmaster/ready-scaling.json`. Generated Stable metadata comes
@@ -39,6 +53,10 @@ same protocol/render harness, with only Sprout Spin, Wild Rage and Cross Attack
 scaling changed across five varieties. Its costs, other metadata and all 134
 portrait hashes also match the preceding revision. Cross Attack's details
 distinguish the first and second hits, and its STR summary assumes both land.
+The Funguar/Opo-opo refresh also passes that harness. Its five moves produce
+eight changed records across three varieties, including the three intentional
+brief-description changes. All other metadata, two-charge costs and all 134
+portrait hashes match the preceding revision.
 Generation and checks ran
 on two CPU cores at BelowNormal priority. No client was launched, controlled or
 patched. Delivery requires
