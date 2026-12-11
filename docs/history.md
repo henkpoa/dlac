@@ -12730,3 +12730,37 @@ manually removing them."
   § "Add to Mog Wardrobe from the Vault tab". Tests: GVA1-GVA10 in
   smoke_ui, the job-id rules and the real Scale Mail in gearvault_filters.
   Every new line was broken once and a test went red. Not checked in game.
+
+## 2026-12-09: the Red Mage blade gauge (`2026.12.09a`)
+
+AscensionXI gives the Red Mage a loop in the Duelist stances (Skyward Edge,
+Spellblade, Enspell III, AscensionXI PR #1597). The client only gets buff
+icons, so it cannot tell which skillchain the sword holds, which element it
+is charged with, whether the enspell up is an Enspell III, or which
+skillchain is in the air to gather. The owner asked for a job gauge that
+shows them.
+
+- New pack module `rdmgauge`, slot 5 of the job gauge partition (0xD5,
+  0xDD), in the Paladin gauge's shape: `wire.lua`, `gauge.lua`, `draw.lua`,
+  `demo.lua`, `init.lua`.
+- Two boxes. The blade: the held skillchain or the charged element with its
+  seconds, and Enspell III with a bar for its time. In the air: the
+  skillchain Skyward Edge would gather now.
+- It shows only on a main Red Mage in Duelist's Focus or Trance, after the
+  server's first STATE. Timers count down on the client. One subscribe per
+  zone.
+- `/dl gauge` belongs to this module on a Red Mage. The White Mage gauge
+  yields it, as it does for the Paladin's.
+- Design: [rdm-blade-gauge.md](design/rdm-blade-gauge.md). Tests:
+  `tests/ascensionxi_rdmgauge.lua`, 321 checks.
+- 2026-12-10, from the owner's first look in game: labels ran into their
+  times in the game's font. The panel is now as wide as its longest label
+  and time, measured in the font in use (`draw.width`), the labels are
+  shorter, and an empty row shows its greyed title with no "No".
+- 2026-12-10, Chain Blade (the owner's new third ability, which readies the
+  gathered skillchain for a weapon skill): flag 0x02 of the STATE's flags
+  byte. The held chain's row turns gold (name, sword and an outer ring) and
+  the tooltip says what Chain Blade does. A pack without this change ignores
+  the bit, so no size or protocol number moved. 326 checks.
+- 2026-12-10, later: the blade's states last 3 minutes on the server (one
+  before), so the blade bar's tuned full length is 180 s (`gauge.FULL`).
