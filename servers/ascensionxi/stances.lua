@@ -4,7 +4,8 @@
 -- rekindled_rapier_stances.sql (AXI #1058) and Paladin's pieces from
 -- pld_gear.sql (AXI #1061, main 5add37d501), the Awakened Rapier from
 -- gear_awakened.sql (AXI #1324) and Samurai's pieces from sam_af_relic.sql
--- (AXI #1374, #1380, main 73f4aa1b14). Add new jobs' stance gear here.
+-- (AXI #1374, #1380, main 73f4aa1b14). The five rapiers follow the December
+-- 2026 weapon ladder (AXI #1593, main 2b97fa7424). Add new jobs' stance gear here.
 -- These are conditional DELTAS, never replacements for the catalog stats.
 -- Each job's tables are keyed by the Set Type id that plans with them:
 -- 'stance' (the job's main stance), 'composure' (Red Mage's support stance),
@@ -31,11 +32,11 @@ return {
         stance = { -- Duelist's Focus / Duelist's Trance (latent 30000, power >= 2)
             label = 'Duelist Stance',
             [16829] = { Accuracy = 5, Attack = 5 }, -- Fencing Degen
-            [19978] = { EnhancingMagicSkill = 4, EnspellDamage = 2 }, -- Rekindled Rapier
-            [19987] = { EnhancingMagicSkill = 4, EnspellDamage = 3 }, -- Rkndl. Rapier +1
-            [19994] = { EnhancingMagicSkill = 5, EnspellDamage = 4 }, -- Rkndl. Rapier +2
-            [20027] = { EnhancingMagicSkill = 6, EnspellDamage = 5 }, -- Awakened Rapier
-            [20070] = { EnhancingMagicSkill = 7, EnspellDamage = 6 }, -- Awakened Rapier +1
+            [19978] = { EnhancingMagicSkill = 3, EnspellDamage = 3 }, -- Rekindled Rapier
+            [19987] = { EnhancingMagicSkill = 4, EnspellDamage = 4 }, -- Rkndl. Rapier +1
+            [19994] = { EnhancingMagicSkill = 5, EnspellDamage = 5 }, -- Rkndl. Rapier +2
+            [20027] = { Attack = 5, ElementalMagicSkill = 5, EnhancingMagicSkill = 5, EnspellDamage = 5 }, -- Awakened Rapier
+            [20070] = { Attack = 10, ElementalMagicSkill = 7, EnhancingMagicSkill = 5, EnspellDamage = 5 }, -- Awakened Rapier +1
             [12513] = { Accuracy = 6, Attack = 6 }, -- Warlock's Chapeau
             [12642] = { Accuracy = 5, Attack = 5 }, -- Warlock's Tabard
             [13965] = { Accuracy = 5, EnspellDamage = 2 }, -- Warlock's Gloves
@@ -51,8 +52,8 @@ return {
             [19978] = { INT = 4, MND = 4 }, -- Rekindled Rapier
             [19987] = { INT = 5, MND = 5 }, -- Rkndl. Rapier +1
             [19994] = { INT = 6, MND = 6 }, -- Rkndl. Rapier +2
-            [20027] = { INT = 7, MND = 7 }, -- Awakened Rapier
-            [20070] = { INT = 8, MND = 8 }, -- Awakened Rapier +1
+            [20027] = { EnfeeblingMagicSkill = 7, INT = 7, MND = 7, RecureWindup = 1 }, -- Awakened Rapier
+            [20070] = { EnfeeblingMagicSkill = 8, INT = 8, MND = 8, RecureWindup = 2 }, -- Awakened Rapier +1
             [12642] = { EnfeeblingMagicSkill = 15 }, -- Warlock's Tabard
             [14218] = { HealingMagicSkill = 10 }, -- Warlock's Tights
             [14093] = { ConserveMP = 3 }, -- Warlock's Boots

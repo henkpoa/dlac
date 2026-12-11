@@ -231,10 +231,21 @@ local function lines(id) return table.concat(fmt.stanceLines({Id=id}), ' | ') en
 assert(lines(12642) == 'Composure: Enfeebling Magic Skill+15 | Duelist Stance: Accuracy+5 Attack+5', lines(12642))
 assert(lines(12644) == 'Divine Guard: VIT+4 Enmity+2 Shield Skill+5 | Divine Fury: Accuracy+6 STR+5', lines(12644))
 assert(lines(16678) == 'Berserk: Attack+10', lines(16678))
-assert(lines(19978) == 'Composure: INT+4 MND+4 | Duelist Stance: Enhancing Magic Skill+4 EnspellDamage+2'
-    or lines(19978) == 'Composure: INT+4 MND+4 | Duelist Stance: EnspellDamage+2 Enhancing Magic Skill+4', lines(19978))
-assert(lines(20027) == 'Composure: INT+7 MND+7 | Duelist Stance: Enhancing Magic Skill+6 EnspellDamage+5'
-    or lines(20027) == 'Composure: INT+7 MND+7 | Duelist Stance: EnspellDamage+5 Enhancing Magic Skill+6', lines(20027))
+-- The rapiers' rows are the December 2026 weapon ladder's (AXI #1593). The
+-- stats of one stance come in no fixed order, so each is looked for.
+local function hasAll(id, parts)
+    local text = lines(id)
+    for _, part in ipairs(parts) do
+        assert(text:find(part, 1, true), ('item %d: %q is not in %q'):format(id, part, text))
+    end
+    return text
+end
+assert(lines(19978) == 'Composure: INT+4 MND+4 | Duelist Stance: Enhancing Magic Skill+3 EnspellDamage+3'
+    or lines(19978) == 'Composure: INT+4 MND+4 | Duelist Stance: EnspellDamage+3 Enhancing Magic Skill+3', lines(19978))
+local awakened = hasAll(20027, { 'Composure: ', 'INT+7', 'MND+7', 'Enfeebling Magic Skill+7', ' | Duelist Stance: ',
+    'Attack+5', 'Elemental Magic Skill+5', 'Enhancing Magic Skill+5', 'EnspellDamage+5' })
+assert(awakened:find('Composure: .*Enfeebling Magic Skill%+7.* | Duelist Stance: .*Attack%+5'), awakened)
+assert(not awakened:find('Enhancing Magic Skill+6', 1, true), awakened)
 assert(lines(15098):find('^Hasso: ') and lines(15098):find('SAMChainTPBonus+50', 1, true)
     and lines(15098):find(' | Seigan: ', 1, true) and lines(15098):find('SAMSeiganCounterTP+50', 1, true), lines(15098))
 -- The Stats view and the weights editor name Samurai's three server stats as
