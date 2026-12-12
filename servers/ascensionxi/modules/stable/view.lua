@@ -573,6 +573,41 @@ local function readyMoves(entry, gauge, readStats)
     end
 end
 
+local function growthTables(guide)
+    local function cell(color, text)
+        plain(color, tostring(text));
+        imgui.NextColumn();
+    end
+    plain(gold, 'Base HP (' .. guide.hpPercent .. '% of standard HP)');
+    imgui.Columns(4, 'bst-family-hp', false);
+    cell(blue, 'Form');
+    for _, row in ipairs(guide.baseHp) do cell(blue, 'Lv. ' .. row.level); end
+    imgui.Separator();
+    cell(white, 'Normal');
+    for _, row in ipairs(guide.baseHp) do cell(white, row.normal); end
+    cell(gold, 'Shiny');
+    for _, row in ipairs(guide.baseHp) do cell(gold, row.shiny); end
+    imgui.Columns(1);
+    local function ratings(title, rows)
+        imgui.Spacing();
+        plain(gold, title .. ' at level 75');
+        imgui.Columns(4, 'bst-family-' .. title, false);
+        for _, name in ipairs({ 'Stat', 'Rank', 'Normal', 'Shiny' }) do cell(blue, name); end
+        imgui.Separator();
+        for _, row in ipairs(rows) do
+            cell(white, row.stat);
+            cell(white, row.rank);
+            cell(white, row.normal);
+            cell(gold, row.shiny);
+        end
+        imgui.Columns(1);
+    end
+    ratings('Attributes', guide.attributes);
+    ratings('Combat ratings', guide.combat);
+    plain(dim, 'Base values exclude gear, traits and Beast Affinity. Growth ranks run from A (highest) to G.');
+    plain(dim, 'Shiny values include the 10% bonus. Beast Affinity adds 2% base HP per rank.');
+end
+
 local function familyGuide(guide)
     imgui.Spacing();
     imgui.PushTextWrapPos(0);
@@ -586,16 +621,10 @@ local function familyGuide(guide)
     plain(blue, guide.swings .. (guide.swings == 1 and ' swing' or ' swings') .. ' per round');
     plain(dim, 'Called companions share one base delay. Wild charms keep field stats and delay, including shiny bonuses, and use the family swing count.');
     plain(dim, 'Each swing can miss or crit. Normal damage, TP gained and enemy TP are split across swings.');
-    plain(blue, 'Base HP at levels 25 / 50 / 75');
-    plain(green, guide.baseHp .. ' (' .. guide.hpPercent .. '% of standard HP)');
-    plain(dim, 'Beast Affinity adds 2% base HP per rank.');
-    plain(blue, 'Growth by level, A highest');
-    plain(white, guide.attributes);
-    plain(white, guide.combat);
-    plain(dim, 'Shinies gain 10% base HP, attributes and combat stats. Companions inherit 50% of ordinary gear bonuses and all explicit Pet bonuses.');
+    growthTables(guide);
+    plain(dim, 'Companions inherit 50% of ordinary gear bonuses and all explicit Pet bonuses.');
     plain(blue, 'Skillchains');
     plain(dim, 'Alternate your weapon skill with Ready for one charge per successful step. Level 3 is the solo limit. Level 4 requires another player in the chain, even with Trusts.');
-    plain(blue, 'Debuffs');
     imgui.PopTextWrapPos();
 end
 

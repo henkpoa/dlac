@@ -17,8 +17,17 @@ for _, entry in ipairs(catalog) do
     assert(entry.name and #entry.moves > 0 and entry.catchMinLevel <= entry.catchMaxLevel);
     local guide = entry.guide;
     assert(guide.trait ~= '' and guide.role ~= '' and guide.effect ~= '' and guide.tip ~= '');
-    assert(guide.swings >= 1 and guide.swings <= 3 and guide.baseHp:match('^%d+ / %d+ / %d+$'));
-    assert(guide.attributes:match('STR [A-G]') and guide.combat:match('ATT [A-G]'));
+    assert(guide.swings >= 1 and guide.swings <= 3 and #guide.baseHp == 3);
+    assert(#guide.attributes == 7 and #guide.combat == 6);
+    for i, hp in ipairs(guide.baseHp) do
+        assert(hp.level == 25 * i and hp.shiny == hp.normal + math.floor(hp.normal / 10));
+    end
+    for _, rows in ipairs({ guide.attributes, guide.combat }) do
+        for _, row in ipairs(rows) do
+            assert(row.stat ~= '' and row.rank:match('^[A-G]$'));
+            assert(row.shiny == row.normal + math.floor(row.normal / 10));
+        end
+    end
     if not traits[guide.trait] then
         traits[guide.trait] = entry.family;
         traitCount = traitCount + 1;
