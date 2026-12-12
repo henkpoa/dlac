@@ -297,7 +297,7 @@ local function damageStats(kind)
     elseif kind == 'magical' or kind == 'breath' or kind == 'hp' then
         local factor = kind == 'hp' and 0.875 or 1;
         stats[#stats + 1] = { 'INT', 'INT', 4 * factor };
-        stats[#stats + 1] = { 'MATT', 'Magic Attack', 10 * factor };
+        stats[#stats + 1] = { 'MATT', 'Magic Attack', 2 * factor };
         stats[#stats + 1] = { 'MAGIC_DAMAGE', 'Magic Damage', 0.5 * factor };
     end
     return stats;
