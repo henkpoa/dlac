@@ -40,10 +40,10 @@ return {
     counts = {
         catalog      = 15546,
         spells       = 547,
-        abilities    = 568,
+        abilities    = 569,
         zones        = 300,
         gearsets     = 126,
-        latentstats  = 900,
+        latentstats  = 904,
         levelscaling = 8,
         digdata      = 27,
         itemscripts  = 62,

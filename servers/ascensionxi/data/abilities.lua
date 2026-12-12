@@ -490,6 +490,7 @@ return {
     { Name = "Stone II", Jobs = { SMN = 10 } },
     { Name = "Stone IV", Jobs = { SMN = 60 } },
     { Name = "Stratagems", Jobs = { SCH = 10 } },
+    { Name = "Stringcutter Decoy Shot", Jobs = { RNG = 30 }, MainOnly = true },
     { Name = "Stutter Step", Jobs = { DNC = 40 } },
     { Name = "Subjugate", Jobs = { BLM = 1 }, MainOnly = true },
     { Name = "Sublimation", Jobs = { SCH = 35 } },
