@@ -38,12 +38,22 @@ end;
 
 -- A status timer's seconds left: foodwatch owns THE decode of the client's
 -- raw timer values (sixtieths since the Vana'diel epoch, wrapping), so this
--- module asks it rather than carrying a second copy.
-local function secondsLeft(raw)
+-- module asks it rather than carrying a second copy. The raw value is an end
+-- on the SERVER's clock, so it is read against the client's copy of that clock
+-- (gameclock), never the PC's: a PC 42 s behind showed 1:12 on a 30 s stack
+-- (AXI-307). No game clock, no countdown.
+local function gameUtc()
+    local utc = nil;
+    pcall(function() utc = require('dlac\\feature\\gameclock').utc(); end);
+    return utc;
+end
+
+local function secondsLeft(raw, utc)
+    if utc == nil then return nil; end
     local out = nil;
     pcall(function()
         local fw = require('dlac\\feature\\foodwatch');
-        out = fw._remaining(raw, os.time());
+        out = fw._remaining(raw, utc);
     end);
     return out;
 end
@@ -62,13 +72,14 @@ status._player = function()
         local ts = nil;
         pcall(function() ts = p:GetStatusTimers(); end);
         local buffs, timers = {}, {};
+        local utc = gameUtc();
         if ids ~= nil then
             for i = 0, 32 do
                 local id = ids[i];
                 if type(id) == 'number' and id > 0 and id < 1024 then
                     buffs[id] = true;
                     if ts ~= nil and ts[i] ~= nil and timers[id] == nil then
-                        timers[id] = secondsLeft(ts[i]);
+                        timers[id] = secondsLeft(ts[i], utc);
                     end
                 end
             end
