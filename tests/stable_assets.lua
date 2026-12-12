@@ -8,6 +8,11 @@ for id = 2, 135 do state.owned[id] = { name = id == 2 and 'Flopsy' or '' }; end
 local grid = require('dlac\\servers\\ascensionxi\\modules\\stable\\grid');
 local cards = grid.cards(catalog, state, '', 'all', 'all'); assert(#cards == 134);
 for _ = 1, 1000 do assert(grid.cards(catalog, state, '', 'all', 'all') == cards); end
+for _, text in ipairs({ "Rabbit's Foot", 'Wild Carrot', 'All-round accuracy' }) do
+    assert(#grid.cards(catalog, state, text, 'regular', 'owned') == 3, text);
+end
+local chains = grid.cards(catalog, state, 'Fragmentation', 'regular', 'owned');
+assert(#chains > 0 and #chains < #catalog);
 local matched = grid.cards(catalog, state, 'flopSY', 'regular', 'owned'); assert(#matched == 1 and matched[1] == 2);
 assert(#grid.cards(catalog, state, '', 'shiny', 'owned') == 67);
 assert(#grid.cards(catalog, { owned = {} }, '', 'all', 'missing') == 134);

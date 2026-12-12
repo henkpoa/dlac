@@ -21,6 +21,7 @@ local gold, dim, green = { 0.86, 0.73, 0.43, 1 }, { 0.58, 0.61, 0.66, 1 }, { 0.4
 local slots = { 'I', 'II', 'III' };
 local blue, white, red = { 0.55, 0.76, 0.96, 1 }, { 0.9, 0.91, 0.94, 1 }, { 0.94, 0.5, 0.47, 1 };
 local detailMove, detailsOpen, abilityInfo;
+local growthOpen = false;
 
 -- Reuse DLAC HELM's literal-text path. Percentages are not printf formats.
 local function plain(color, text)
@@ -61,7 +62,7 @@ local function portrait(c, id, size, locked)
 end
 
 local function select(id)
-    if selected ~= id then habitatOpen = false; end
+    if selected ~= id then habitatOpen, growthOpen = false, false; end
     selected = id;
 end
 
@@ -416,13 +417,42 @@ local function numberRange(low, high, decimals)
     return a == b and a or a .. '-' .. b;
 end
 
-local function damageHover(scaling, readStats)
-    local snapshot, err;
-    if readStats then snapshot, err = readStats(); end
+local function damageTables(scaling)
+    local function cell(color, text)
+        plain(color, text);
+        imgui.NextColumn();
+    end
+    plain(gold, 'Gear at level 75');
+    imgui.Columns(4, 'bst-ready-gear', false);
+    for _, label in ipairs({ 'Stat', 'Your gear', 'Pet gains', 'Damage' }) do cell(blue, label); end
+    imgui.Separator();
+    for _, row in ipairs(scaling.gearGains) do
+        cell(white, row.stat);
+        cell(white, '+' .. row.owner);
+        cell(white, '+' .. row.pet);
+        cell(green, row.bonus);
+    end
+    imgui.Columns(1);
+    plain(dim, 'Compared with no gear. Pet bonuses apply in full.');
+    imgui.Spacing();
+    plain(gold, 'TP scaling');
+    imgui.Columns(3, 'bst-ready-tp', false);
+    for _, label in ipairs({ 'Pet TP', 'Bonus', 'Damage' }) do cell(blue, label); end
+    imgui.Separator();
+    for _, row in ipairs(scaling.tpGains) do
+        cell(white, row.tp);
+        cell(green, row.bonus);
+        cell(white, row.damage);
+    end
+    imgui.Columns(1);
+    plain(dim, 'Example for a 1,000 damage hit. Includes TP Bonus.');
+end
+
+local function damageHover(scaling, snapshot)
     local raw, rawRows = rawGains(scaling, snapshot);
     if raw then
         plain(blue, 'Raw damage: ' .. numberRange(raw.low, raw.high));
-        plain(dim, 'Active pet, current gear and TP. Before enemy stats and defenses.');
+        plain(dim, 'Active pet, gear and TP. Before trait bonuses, area penalties and enemy defenses.');
         if scaling.preview.kind == 'random' then plain(dim, 'Before splitting damage between enemies.'); end
     end
     plain(blue, 'Extra stats from equipment');
@@ -431,10 +461,12 @@ local function damageHover(scaling, readStats)
             plain(green, '+1 pet ' .. row.label .. ': +' .. numberRange(row.lowDelta, row.highDelta) .. ' damage');
         end
         plain(dim, 'Your gear shares half its stats. Pet bonuses apply in full.');
-    elseif snapshot and snapshot.petId ~= 0 and not snapshot.raw then
-        plain(dim, 'Damage gains require updated server data.');
     else
-        plain(dim, err or (snapshot and 'Call a companion to see stat gains.' or 'Loading current pet stats...'));
+        -- The catalog is always available, even without a pet or a live estimate.
+        for _, row in ipairs(scaling.gearGains) do
+            plain(green, '+' .. row.owner .. ' ' .. row.stat .. ' on you = +' .. row.pet .. ' pet ' .. row.stat);
+        end
+        plain(dim, 'Pet bonuses apply in full.');
     end
     if not raw and (scaling.kind == 'hp' or scaling.kind == 'breath') then
         plain(green, 'More remaining HP increases damage.');
@@ -442,10 +474,14 @@ local function damageHover(scaling, readStats)
     for _, row in ipairs(scaling.summary) do
         if row.penalty or row.label == 'Cost' then plain(red, row.value); end
     end
-    plain(dim, 'TP bonus: 1,000 +5% / 2,000 +10% / 3,000 +20%.');
+    local gains = {};
+    for _, row in ipairs(scaling.tpGains) do
+        if row.tp ~= '0' then gains[#gains + 1] = row.tp .. ' TP ' .. row.bonus; end
+    end
+    plain(dim, table.concat(gains, ' / '));
 end
 
-abilityInfo = function(move, gauge, expanded, readStats)
+abilityInfo = function(move, gauge, expanded, snapshot)
     imgui.PushTextWrapPos(px(expanded and 460 or 380));
     plain(gold, move.name);
     imgui.SameLine();
@@ -455,14 +491,15 @@ abilityInfo = function(move, gauge, expanded, readStats)
     local cell = math.max(px(18), fontHeight or 16);
     for cost = 1, move.charges do paw(dl, x + cell / 2 + (cost - 1) * cell, y + cell / 2, 0.72 * cell / 18, rgba(208, 177, 110)); end
     imgui.Dummy({ move.charges * cell, cell });
-    plain(dim, (move.target or 'Companion') .. ' | Lv. ' .. move.level);
+    local properties = move.chain ~= '' and (' | ' .. move.chain) or '';
+    plain(dim, (move.target or 'Companion') .. ' | Lv. ' .. move.level .. properties);
     local scaling = move.scaling;
     if not scaling or scaling.kind ~= 'heal' or expanded then plain(white, move.description or ''); end
     if gauge and gauge.charges < move.charges then plain(red, 'Not enough charges'); end
     if scaling then
         imgui.Spacing();
         if not expanded and scaling.preview then
-            damageHover(scaling, readStats);
+            damageHover(scaling, snapshot);
         else
             for _, row in ipairs(scaling.summary) do
                 plain(blue, row.label);
@@ -470,8 +507,10 @@ abilityInfo = function(move, gauge, expanded, readStats)
             end
         end
         if expanded then
+            if move.area ~= '' then plain(blue, move.area); end
             if scaling.preview then
-                plain(dim, 'Raw damage uses your active pet, current gear and TP. All hits land without critical hits. Enemy stat differences, Attack/Defense, resistances, weather, skillchains and other target effects are excluded. Stat gains include damage rounding and direct STR/INT/magic-stat contributions.');
+                damageTables(scaling);
+                plain(dim, 'Hover the move for raw damage with current gear and TP. Assumes all hits land without critical hits, before trait bonuses, area penalties and enemy defenses.');
             end
             if scaling.summaryNote ~= '' then imgui.Spacing(); plain(dim, scaling.summaryNote); end
             imgui.Spacing();
@@ -488,7 +527,7 @@ abilityInfo = function(move, gauge, expanded, readStats)
     imgui.PopTextWrapPos();
 end;
 
-local function readyMoves(entry, gauge, readStats)
+local function readyMoves(entry, gauge, snapshot)
     imgui.TextColored(dim, 'READY MOVES');
     local width = imgui.GetContentRegionAvail();
     local _, fontHeight = measure('READY');
@@ -514,7 +553,7 @@ local function readyMoves(entry, gauge, readStats)
         if hovered then
             imgui.SetMouseCursor(ImGuiMouseCursor_Hand or 7);
             imgui.BeginTooltip();
-            abilityInfo(move, gauge, false, readStats);
+            abilityInfo(move, gauge, false, snapshot);
             imgui.EndTooltip();
             if gauge then
                 for index = 1, 3 do
@@ -534,8 +573,63 @@ local function readyMoves(entry, gauge, readStats)
     end
 end
 
+local function growthTables(guide)
+    local function cell(color, text)
+        plain(color, tostring(text));
+        imgui.NextColumn();
+    end
+    plain(gold, 'Base HP (' .. guide.hpPercent .. '% of standard HP)');
+    imgui.Columns(4, 'bst-family-hp', false);
+    cell(blue, 'Form');
+    for _, row in ipairs(guide.baseHp) do cell(blue, 'Lv. ' .. row.level); end
+    imgui.Separator();
+    cell(white, 'Normal');
+    for _, row in ipairs(guide.baseHp) do cell(white, row.normal); end
+    cell(gold, 'Shiny');
+    for _, row in ipairs(guide.baseHp) do cell(gold, row.shiny); end
+    imgui.Columns(1);
+    local function ratings(title, rows)
+        imgui.Spacing();
+        plain(gold, title .. ' at level 75');
+        imgui.Columns(4, 'bst-family-' .. title, false);
+        for _, name in ipairs({ 'Stat', 'Rank', 'Normal', 'Shiny' }) do cell(blue, name); end
+        imgui.Separator();
+        for _, row in ipairs(rows) do
+            cell(white, row.stat);
+            cell(white, row.rank);
+            cell(white, row.normal);
+            cell(gold, row.shiny);
+        end
+        imgui.Columns(1);
+    end
+    ratings('Attributes', guide.attributes);
+    ratings('Combat ratings', guide.combat);
+    plain(dim, 'Base values exclude gear, traits and Beast Affinity. Growth ranks run from A (highest) to G.');
+    plain(dim, 'Shiny values include the 10% bonus. Beast Affinity adds 2% base HP per rank.');
+end
+
+local function familyGuide(guide)
+    imgui.Spacing();
+    imgui.PushTextWrapPos(0);
+    plain(gold, guide.trait .. ' | ' .. guide.role);
+    plain(white, guide.effect);
+    plain(dim, guide.tip);
+    imgui.PopTextWrapPos();
+    if button(growthOpen and 'Hide family scaling' or 'Family scaling', true) then growthOpen = not growthOpen; end
+    if not growthOpen then return; end
+    imgui.PushTextWrapPos(0);
+    plain(blue, guide.swings .. (guide.swings == 1 and ' swing' or ' swings') .. ' per round');
+    plain(dim, 'Called companions share one base delay. Wild charms keep field stats and delay, including shiny bonuses, and use the family swing count.');
+    plain(dim, 'Each swing can miss or crit. Normal damage, TP gained and enemy TP are split across swings.');
+    growthTables(guide);
+    plain(dim, 'Companions inherit 50% of ordinary gear bonuses and all explicit Pet bonuses.');
+    plain(blue, 'Skillchains');
+    plain(dim, 'Alternate your weapon skill with Ready for one charge per successful step. Level 3 is the solo limit. Level 4 requires another player in the chain, even with Trusts.');
+    imgui.PopTextWrapPos();
+end
+
 function M.reset(keepChoices)
-    detailMove, detailsOpen = nil, false;
+    detailMove, detailsOpen, growthOpen = nil, false, false;
     previousCharges, gainedFrom, gainedAt = nil, nil, nil;
     renameOpen, habitatOpen = false, false;
     if not keepChoices then selected, search[1], formFilter, ownershipFilter = 2, '', 'all', 'all'; end
@@ -636,6 +730,7 @@ function M.render(c)
     imgui.Spacing();
     imgui.SetNextItemWidth(math.max(px(120), math.min(px(240), width - px(210))));
     imgui.InputText('Search##bst', search, 64);
+    tip('Search by name, family, trait, role, move or skillchain property.');
     if width >= px(900) then imgui.SameLine(); end
     for index, filter in ipairs({ { 'all', 'All companions' }, { 'regular', 'Regular' }, { 'shiny', 'Shinies (' .. shiny .. ')' } }) do
         if index > 1 then imgui.SameLine(); end
@@ -693,7 +788,8 @@ function M.render(c)
                 selected == id and 'Selected' or slot and 'Slot ' .. slots[slot] or pet and 'Registered' or '?');
             if hovered then
                 imgui.SetMouseCursor(ImGuiMouseCursor_Hand or 7);
-                literalTooltip(c.label(id) .. ' | ' .. entry.family .. (pet and '' or '\nUndiscovered'));
+                literalTooltip(c.label(id) .. ' | ' .. entry.family .. (pet and '' or '\nUndiscovered') ..
+                    '\n' .. entry.guide.trait .. ' | ' .. entry.guide.role .. '\n' .. entry.guide.effect);
             end
             imgui.EndChild();
             if highlighted then imgui.PopStyleColor(2); end
@@ -747,6 +843,7 @@ function M.render(c)
     local gauge;
     if c.combatEnabled then gauge = M.charges(c.cooldowns, uiScale()); end
     readyMoves(entry, gauge, c.readyStats);
+    familyGuide(entry.guide);
     if #state.captures > 0 then
         imgui.Spacing(); imgui.TextColored(gold, 'CAPTURED JUGS');
         for _, capture in ipairs(state.captures) do
