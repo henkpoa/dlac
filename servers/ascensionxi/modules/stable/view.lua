@@ -548,7 +548,8 @@ local function familyGuide(guide)
     if not growthOpen then return; end
     imgui.PushTextWrapPos(0);
     plain(blue, guide.swings .. (guide.swings == 1 and ' swing' or ' swings') .. ' per round');
-    plain(dim, 'Same attack delay for all families. Each swing can miss or crit. Normal damage, TP gained and enemy TP are split across swings.');
+    plain(dim, 'Called companions share one base delay. Wild charms keep field stats and delay, including shiny bonuses, and use the family swing count.');
+    plain(dim, 'Each swing can miss or crit. Normal damage, TP gained and enemy TP are split across swings.');
     plain(blue, 'Base HP at levels 25 / 50 / 75');
     plain(green, guide.baseHp .. ' (' .. guide.hpPercent .. '% of standard HP)');
     plain(dim, 'Beast Affinity adds 2% base HP per rank.');
