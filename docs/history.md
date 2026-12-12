@@ -12780,3 +12780,21 @@ list is in [ascensionxi-catalog-refresh.md](reference/ascensionxi-catalog-refres
   Awakened Rapier follow. The parity check against the generated latent rows
   failed until the table was updated.
 - No code change. Not checked in game.
+
+## 2026-12-12: the AscensionXI pack follows Reese Torr's staves (`2026.12.12a`)
+
+A catalog refresh from AscensionXI main `663427910c`: 10 item records, 4 more
+latent-stat items and one ability. The list is in
+[ascensionxi-catalog-refresh.md](reference/ascensionxi-catalog-refresh.md).
+
+- The Awakened Club, Sickle, Rapier and Staff and their +1s no longer show
+  their staff bonuses, perpetuation cut, Cure Potency and Iridescence as
+  plain stats. On the server they are now latent 30004
+  (`REESE_STAFF_BONUS_AT_LEAST`, AXI-316). DLAC evaluates only
+  `EQUIPPED_IN_SLOT` latents, so the hover card and gear scoring count
+  none of them. Henrik's call (2026-12-12): ship the generator's output, the
+  server's default. Reading a character's Reese progress would be a separate
+  feature.
+- No hand-kept table changes: `stances.lua` already matches the new stance
+  rows, which only swap the negative outranked rows for one marker each.
+- No code change. Not checked in game.

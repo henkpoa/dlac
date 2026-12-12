@@ -4,6 +4,40 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI catalog refresh, December 12, 2026
+
+DLAC `2026.12.12a` regenerates the complete pack from AscensionXI main
+`663427910c` (after #1645), for the delayed December release. The generator
+needed no change, and its `tools/dlac-pack` tests pass (95).
+
+- **Reese Torr's staves (AXI #1626, AXI-316):** the Awakened Club, Sickle,
+  Rapier and Staff (20025, 20026, 20027, 20032) and their +1s (20068, 20069,
+  20070, 20075) lose their staff bonuses, perpetuation cut, Cure Potency and
+  Iridescence from their plain stats. The server now grants them as latent
+  30004 (`REESE_STAFF_BONUS_AT_LEAST`, param 1 Iridal Staff, 2 Chatoyant
+  Staff), turned on by trading the staves to Reese Torr. DLAC does not
+  evaluate this latent, so these stats no longer appear on the hover card or
+  in gear scoring. The club and rapier stance rows keep one outranked marker
+  (`stat = "NONE"`) each instead of the negative rows. `stances.lua` needed
+  no change.
+- **Awakened Knuckles and +1 (AXI #1641):** model 901 becomes 473, the paired
+  hand-to-hand model.
+- **Abilities:** Stringcutter Decoy Shot at Ranger 30, main job only
+  (AXI #1636).
+
+10 records change, none is added or removed: 15,546 records, 151 icons, 547
+spells, 569 abilities, 904 latent-stat items, 513 pet-stat items and 1,627 HQ
+pairs. Fishing, digging, zones, gear sets, level scaling, item scripts and the
+Stable catalog come back identical apart from line endings. The Stable already
+had the Beastmaster rework through #286 and #287.
+
+The release's other server changes reach no table DLAC keeps by hand: the
+Chocobo Jig timer (AXI-317), Void Storage sigils (AXI-313), Trusts in the
+party status packet, gutting (AXI-311), Find (AXI-319) and the NM claim draws.
+
+Every CI command passes on Lua 5.4, plus `tests/ascensionxi_rdmgauge.lua` and
+`tests/pack_lint.lua ascensionxi`. Not checked in game.
+
 # AscensionXI catalog refresh, December 11, 2026
 
 DLAC `2026.12.11a` regenerates the complete pack from AscensionXI main
