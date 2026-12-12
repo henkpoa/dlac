@@ -6,7 +6,15 @@ function M.cards(catalog, state, search, form, ownership)
         last.form == form and last.ownership == ownership then return visible; end
     if last.catalog ~= catalog then
         names = {};
-        for id, entry in ipairs(catalog) do names[id] = (entry.name .. ' ' .. entry.family):lower(); end
+        for id, entry in ipairs(catalog) do
+            local guide = entry.guide;
+            local terms = { entry.name, entry.family, guide.trait, guide.role, guide.effect, guide.tip };
+            for _, move in ipairs(entry.moves) do
+                terms[#terms + 1] = move.name;
+                terms[#terms + 1] = move.chain;
+            end
+            names[id] = table.concat(terms, ' '):lower();
+        end
     end
     last = { catalog = catalog, state = state, search = search, form = form, ownership = ownership };
     visible = {};

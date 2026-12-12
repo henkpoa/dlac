@@ -12,13 +12,32 @@ for _, name in ipairs(sp.modules()) do mounted[name] = true; end
 assert(mounted.stable and mounted.gearvault and mounted.pldgauge and mounted.telemetry);
 local catalog = require('dlac\\servers\\ascensionxi\\modules\\stable\\catalog');
 assert(#catalog == 67);
+local traits, moves, traitCount, moveCount = {}, {}, 0, 0;
 for _, entry in ipairs(catalog) do
     assert(entry.name and #entry.moves > 0 and entry.catchMinLevel <= entry.catchMaxLevel);
+    local guide = entry.guide;
+    assert(guide.trait ~= '' and guide.role ~= '' and guide.effect ~= '' and guide.tip ~= '');
+    assert(guide.swings >= 1 and guide.swings <= 3 and guide.baseHp:match('^%d+ / %d+ / %d+$'));
+    assert(guide.attributes:match('STR [A-G]') and guide.combat:match('ATT [A-G]'));
+    if not traits[guide.trait] then
+        traits[guide.trait] = entry.family;
+        traitCount = traitCount + 1;
+    end
+    assert(traits[guide.trait] == entry.family);
+    for _, move in ipairs(entry.moves) do
+        assert(move.chain and move.area and move.description ~= '');
+        if not moves[move.name] then moves[move.name], moveCount = move, moveCount + 1; end
+    end
     for _, suffix in ipairs({ '', '-shiny' }) do
         local f = assert(io.open('servers/ascensionxi/assets/stable/' .. entry.key .. suffix .. '.png', 'rb'));
         assert(f:read(8) == '\137PNG\13\10\26\10'); f:close();
     end
 end
+assert(traitCount == 37 and moveCount == 120);
+assert(not moves.Spoil and not moves.Obfuscate);
+assert(moves.Roar.charges == 1 and moves['Palsy Pollen'].charges == 1 and moves['Fuscous Ooze'].charges == 1);
+assert(moves['Chomp Rush'].chain == 'Darkness / Gravitation / Fusion');
+assert(moves['Wing Cutter'].area:find('80% to two', 1, true));
 local handlers, tab = {}, nil;
 ashita = { events = { register = function(_, name, fn) handlers[name] = fn; end } };
 package.loaded.imgui = {};

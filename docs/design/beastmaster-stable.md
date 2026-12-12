@@ -7,6 +7,21 @@ and `view.lua` draws the collection and shared paws. It mounts through the exist
 shared AscensionXI transport and UI host. No private installer is needed for
 a release checkout. Non-AscensionXI packs do not mount it.
 
+## Family guides
+
+Each of the 67 varieties inherits one of 37 family guides. Hover a card for
+the trait, then select it to read the effect and use case below Ready moves.
+**Family scaling** shows the ordinary swing count, example base HP at three
+levels, growth ranks and shared rules. Search includes traits, roles, move
+names and skillchain properties. Move details include area scaling. The raw
+damage preview excludes conditional bonuses and area penalties.
+
+The AscensionXI catalog exporter supplies all guides, command costs and
+skillchain properties from the same reference as the website. Updates need
+no extra packets, installed configuration or artwork changes.
+
+## Stable protocol
+
 The server owns gameplay and persistence. Protocol version 4 uses 0x1E0
 operations F0–F6 for collection state, roster edits, names, capture registration,
 habitats, saved roster operations and Ready timing. State refreshes are paged,

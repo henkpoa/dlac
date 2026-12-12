@@ -21,6 +21,7 @@ local gold, dim, green = { 0.86, 0.73, 0.43, 1 }, { 0.58, 0.61, 0.66, 1 }, { 0.4
 local slots = { 'I', 'II', 'III' };
 local blue, white, red = { 0.55, 0.76, 0.96, 1 }, { 0.9, 0.91, 0.94, 1 }, { 0.94, 0.5, 0.47, 1 };
 local detailMove, detailsOpen, abilityInfo;
+local growthOpen = false;
 
 -- Reuse DLAC HELM's literal-text path. Percentages are not printf formats.
 local function plain(color, text)
@@ -61,7 +62,7 @@ local function portrait(c, id, size, locked)
 end
 
 local function select(id)
-    if selected ~= id then habitatOpen = false; end
+    if selected ~= id then habitatOpen, growthOpen = false, false; end
     selected = id;
 end
 
@@ -422,7 +423,7 @@ local function damageHover(scaling, readStats)
     local raw, rawRows = rawGains(scaling, snapshot);
     if raw then
         plain(blue, 'Raw damage: ' .. numberRange(raw.low, raw.high));
-        plain(dim, 'Active pet, current gear and TP. Before enemy stats and defenses.');
+        plain(dim, 'Active pet, gear and TP. Before trait bonuses, area penalties and enemy defenses.');
         if scaling.preview.kind == 'random' then plain(dim, 'Before splitting damage between enemies.'); end
     end
     plain(blue, 'Extra stats from equipment');
@@ -455,7 +456,8 @@ abilityInfo = function(move, gauge, expanded, readStats)
     local cell = math.max(px(18), fontHeight or 16);
     for cost = 1, move.charges do paw(dl, x + cell / 2 + (cost - 1) * cell, y + cell / 2, 0.72 * cell / 18, rgba(208, 177, 110)); end
     imgui.Dummy({ move.charges * cell, cell });
-    plain(dim, (move.target or 'Companion') .. ' | Lv. ' .. move.level);
+    local properties = move.chain ~= '' and (' | ' .. move.chain) or '';
+    plain(dim, (move.target or 'Companion') .. ' | Lv. ' .. move.level .. properties);
     local scaling = move.scaling;
     if not scaling or scaling.kind ~= 'heal' or expanded then plain(white, move.description or ''); end
     if gauge and gauge.charges < move.charges then plain(red, 'Not enough charges'); end
@@ -470,8 +472,9 @@ abilityInfo = function(move, gauge, expanded, readStats)
             end
         end
         if expanded then
+            if move.area ~= '' then plain(blue, move.area); end
             if scaling.preview then
-                plain(dim, 'Raw damage uses your active pet, current gear and TP. All hits land without critical hits. Enemy stat differences, Attack/Defense, resistances, weather, skillchains and other target effects are excluded. Stat gains include damage rounding and direct STR/INT/magic-stat contributions.');
+                plain(dim, 'Raw damage uses your active pet, current gear and TP. All hits land without critical hits. Enemy stat differences, Attack/Defense, resistances, weather, skillchains, conditional traits, area penalties and other target effects are excluded. Stat gains include damage rounding and direct STR/INT/magic-stat contributions.');
             end
             if scaling.summaryNote ~= '' then imgui.Spacing(); plain(dim, scaling.summaryNote); end
             imgui.Spacing();
@@ -534,8 +537,34 @@ local function readyMoves(entry, gauge, readStats)
     end
 end
 
+local function familyGuide(guide)
+    imgui.Spacing();
+    imgui.PushTextWrapPos(0);
+    plain(gold, guide.trait .. ' | ' .. guide.role);
+    plain(white, guide.effect);
+    plain(dim, guide.tip);
+    imgui.PopTextWrapPos();
+    if button(growthOpen and 'Hide family scaling' or 'Family scaling', true) then growthOpen = not growthOpen; end
+    if not growthOpen then return; end
+    imgui.PushTextWrapPos(0);
+    plain(blue, guide.swings .. (guide.swings == 1 and ' swing' or ' swings') .. ' per round');
+    plain(dim, 'Same attack delay for all families. Each swing can miss or crit. Normal damage, TP gained and enemy TP are split across swings.');
+    plain(blue, 'Base HP at levels 25 / 50 / 75');
+    plain(green, guide.baseHp .. ' (' .. guide.hpPercent .. '% of standard HP)');
+    plain(dim, 'Beast Affinity adds 2% base HP per rank.');
+    plain(blue, 'Growth by level, A highest');
+    plain(white, guide.attributes);
+    plain(white, guide.combat);
+    plain(dim, 'Shinies gain 10% base HP, attributes and combat stats. Companions inherit 50% of ordinary gear bonuses and all explicit Pet bonuses.');
+    plain(blue, 'Skillchains');
+    plain(dim, 'Alternate your weapon skill with Ready for one charge per successful step. Level 3 is the solo limit. Level 4 requires another player in the chain, even with Trusts.');
+    plain(blue, 'Debuffs');
+    plain(dim, 'Red Mage spells take priority over companion Slow, Paralysis, Blind, Poison, Bio, Gravity, Bind, Silence and Sleep. Enemies can still resist.');
+    imgui.PopTextWrapPos();
+end
+
 function M.reset(keepChoices)
-    detailMove, detailsOpen = nil, false;
+    detailMove, detailsOpen, growthOpen = nil, false, false;
     previousCharges, gainedFrom, gainedAt = nil, nil, nil;
     renameOpen, habitatOpen = false, false;
     if not keepChoices then selected, search[1], formFilter, ownershipFilter = 2, '', 'all', 'all'; end
@@ -636,6 +665,7 @@ function M.render(c)
     imgui.Spacing();
     imgui.SetNextItemWidth(math.max(px(120), math.min(px(240), width - px(210))));
     imgui.InputText('Search##bst', search, 64);
+    tip('Search by name, family, trait, role, move or skillchain property.');
     if width >= px(900) then imgui.SameLine(); end
     for index, filter in ipairs({ { 'all', 'All companions' }, { 'regular', 'Regular' }, { 'shiny', 'Shinies (' .. shiny .. ')' } }) do
         if index > 1 then imgui.SameLine(); end
@@ -693,7 +723,8 @@ function M.render(c)
                 selected == id and 'Selected' or slot and 'Slot ' .. slots[slot] or pet and 'Registered' or '?');
             if hovered then
                 imgui.SetMouseCursor(ImGuiMouseCursor_Hand or 7);
-                literalTooltip(c.label(id) .. ' | ' .. entry.family .. (pet and '' or '\nUndiscovered'));
+                literalTooltip(c.label(id) .. ' | ' .. entry.family .. (pet and '' or '\nUndiscovered') ..
+                    '\n' .. entry.guide.trait .. ' | ' .. entry.guide.role .. '\n' .. entry.guide.effect);
             end
             imgui.EndChild();
             if highlighted then imgui.PopStyleColor(2); end
@@ -747,6 +778,7 @@ function M.render(c)
     local gauge;
     if c.combatEnabled then gauge = M.charges(c.cooldowns, uiScale()); end
     readyMoves(entry, gauge, c.readyStats);
+    familyGuide(entry.guide);
     if #state.captures > 0 then
         imgui.Spacing(); imgui.TextColored(gold, 'CAPTURED JUGS');
         for _, capture in ipairs(state.captures) do
