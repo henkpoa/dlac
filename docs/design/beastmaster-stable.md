@@ -142,7 +142,9 @@ This is an addon-only update on the existing DLAC #245; reload DLAC after instal
 From a clean DLAC checkout:
 
 ```text
+lua tests/server_pack_isolation.lua
 lua tests/ascensionxi_stable.lua
+lua tests/stable_habitats.lua
 lua tests/stable_protocol.lua
 lua tests/stable_gauge.lua
 lua tests/stable_draw.lua
@@ -154,7 +156,7 @@ lua tests/ascensionxi_whmgauge.lua
 lua tests/ascensionxi_dncstatus.lua
 ```
 
-The five Stable suites run together in one CI step. The mount check validates all 67 catalog
+The six Stable suites run together in one CI step. The mount check validates all 67 catalog
 entries and 134 PNG files, registers the interface and exercises real shared
 transport with controlled clock/send seams, including job changes and zoning.
 `tests/fixtures/stable/server.lua` comes from the production AXI wire handler
@@ -172,8 +174,8 @@ python tools/bst_playtest/check_protocol.py --dlac <DLAC checkout>
 
 That suite exercises the real server wire handler and this repo's UI/decoder:
 paging, malformed and late replies, retry/deduplication, 134 forms, filters,
-rosters, merit timing, animation, charge previews, 152 ability details and
-813 habitats. It does not substitute a server-side copy of the addon.
+rosters, merit timing, animation, charge previews, 120 ability details and
+814 habitats. It does not substitute a server-side copy of the addon.
 
 The release check must repeat from an exported committed checkout, then refresh
 the generated pack and assert that handwritten code and module registration
