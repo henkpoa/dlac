@@ -417,6 +417,37 @@ local function numberRange(low, high, decimals)
     return a == b and a or a .. '-' .. b;
 end
 
+local function damageTables(scaling)
+    local function cell(color, text)
+        plain(color, text);
+        imgui.NextColumn();
+    end
+    plain(gold, 'Gear at level 75');
+    imgui.Columns(4, 'bst-ready-gear', false);
+    for _, label in ipairs({ 'Stat', 'Your gear', 'Pet gains', 'Damage' }) do cell(blue, label); end
+    imgui.Separator();
+    for _, row in ipairs(scaling.gearGains) do
+        cell(white, row.stat);
+        cell(white, '+' .. row.owner);
+        cell(white, '+' .. row.pet);
+        cell(green, row.bonus);
+    end
+    imgui.Columns(1);
+    plain(dim, 'Compared with no gear. Pet bonuses apply in full.');
+    imgui.Spacing();
+    plain(gold, 'TP scaling');
+    imgui.Columns(3, 'bst-ready-tp', false);
+    for _, label in ipairs({ 'Pet TP', 'Bonus', 'Damage' }) do cell(blue, label); end
+    imgui.Separator();
+    for _, row in ipairs(scaling.tpGains) do
+        cell(white, row.tp);
+        cell(green, row.bonus);
+        cell(white, row.damage);
+    end
+    imgui.Columns(1);
+    plain(dim, 'Example for a 1,000 damage hit. Includes TP Bonus.');
+end
+
 local function damageHover(scaling, readStats)
     local snapshot, err;
     if readStats then snapshot, err = readStats(); end
@@ -443,7 +474,11 @@ local function damageHover(scaling, readStats)
     for _, row in ipairs(scaling.summary) do
         if row.penalty or row.label == 'Cost' then plain(red, row.value); end
     end
-    plain(dim, 'TP bonus: 1,000 +5% / 2,000 +10% / 3,000 +20%.');
+    local gains = {};
+    for _, row in ipairs(scaling.tpGains) do
+        if row.tp ~= '0' then gains[#gains + 1] = row.tp .. ' TP ' .. row.bonus; end
+    end
+    plain(dim, table.concat(gains, ' / '));
 end
 
 abilityInfo = function(move, gauge, expanded, readStats)
@@ -474,7 +509,8 @@ abilityInfo = function(move, gauge, expanded, readStats)
         if expanded then
             if move.area ~= '' then plain(blue, move.area); end
             if scaling.preview then
-                plain(dim, 'Raw damage uses your active pet, current gear and TP. All hits land without critical hits. Enemy stat differences, Attack/Defense, resistances, weather, skillchains, conditional traits, area penalties and other target effects are excluded. Stat gains include damage rounding and direct STR/INT/magic-stat contributions.');
+                damageTables(scaling);
+                plain(dim, 'Hover the move for raw damage with current gear and TP. Assumes all hits land without critical hits, before trait bonuses, area penalties and enemy defenses.');
             end
             if scaling.summaryNote ~= '' then imgui.Spacing(); plain(dim, scaling.summaryNote); end
             imgui.Spacing();
@@ -560,7 +596,6 @@ local function familyGuide(guide)
     plain(blue, 'Skillchains');
     plain(dim, 'Alternate your weapon skill with Ready for one charge per successful step. Level 3 is the solo limit. Level 4 requires another player in the chain, even with Trusts.');
     plain(blue, 'Debuffs');
-    plain(dim, 'Red Mage spells take priority over companion Slow, Paralysis, Blind, Poison, Bio, Gravity, Bind, Silence and Sleep. Enemies can still resist.');
     imgui.PopTextWrapPos();
 end
 
