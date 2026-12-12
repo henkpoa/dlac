@@ -448,9 +448,7 @@ local function damageTables(scaling)
     plain(dim, 'Example for a 1,000 damage hit. Includes TP Bonus.');
 end
 
-local function damageHover(scaling, readStats)
-    local snapshot, err;
-    if readStats then snapshot, err = readStats(); end
+local function damageHover(scaling, snapshot)
     local raw, rawRows = rawGains(scaling, snapshot);
     if raw then
         plain(blue, 'Raw damage: ' .. numberRange(raw.low, raw.high));
@@ -463,10 +461,12 @@ local function damageHover(scaling, readStats)
             plain(green, '+1 pet ' .. row.label .. ': +' .. numberRange(row.lowDelta, row.highDelta) .. ' damage');
         end
         plain(dim, 'Your gear shares half its stats. Pet bonuses apply in full.');
-    elseif snapshot and snapshot.petId ~= 0 and not snapshot.raw then
-        plain(dim, 'Damage gains require updated server data.');
     else
-        plain(dim, err or (snapshot and 'Call a companion to see stat gains.' or 'Loading current pet stats...'));
+        -- The catalog is always available, even without a pet or a live estimate.
+        for _, row in ipairs(scaling.gearGains) do
+            plain(green, '+' .. row.owner .. ' ' .. row.stat .. ' on you = +' .. row.pet .. ' pet ' .. row.stat);
+        end
+        plain(dim, 'Pet bonuses apply in full.');
     end
     if not raw and (scaling.kind == 'hp' or scaling.kind == 'breath') then
         plain(green, 'More remaining HP increases damage.');
@@ -481,7 +481,7 @@ local function damageHover(scaling, readStats)
     plain(dim, table.concat(gains, ' / '));
 end
 
-abilityInfo = function(move, gauge, expanded, readStats)
+abilityInfo = function(move, gauge, expanded, snapshot)
     imgui.PushTextWrapPos(px(expanded and 460 or 380));
     plain(gold, move.name);
     imgui.SameLine();
@@ -499,7 +499,7 @@ abilityInfo = function(move, gauge, expanded, readStats)
     if scaling then
         imgui.Spacing();
         if not expanded and scaling.preview then
-            damageHover(scaling, readStats);
+            damageHover(scaling, snapshot);
         else
             for _, row in ipairs(scaling.summary) do
                 plain(blue, row.label);
@@ -527,7 +527,7 @@ abilityInfo = function(move, gauge, expanded, readStats)
     imgui.PopTextWrapPos();
 end;
 
-local function readyMoves(entry, gauge, readStats)
+local function readyMoves(entry, gauge, snapshot)
     imgui.TextColored(dim, 'READY MOVES');
     local width = imgui.GetContentRegionAvail();
     local _, fontHeight = measure('READY');
@@ -553,7 +553,7 @@ local function readyMoves(entry, gauge, readStats)
         if hovered then
             imgui.SetMouseCursor(ImGuiMouseCursor_Hand or 7);
             imgui.BeginTooltip();
-            abilityInfo(move, gauge, false, readStats);
+            abilityInfo(move, gauge, false, snapshot);
             imgui.EndTooltip();
             if gauge then
                 for index = 1, 3 do

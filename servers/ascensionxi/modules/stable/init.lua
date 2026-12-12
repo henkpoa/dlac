@@ -28,10 +28,11 @@ local attempted = false;
 local gaugeDormant = false;
 local zoning = false;
 local frame, renderedFrame, refreshOnOpen = 0, nil, false;
-local readyStats, statsError, statsFrame, statsPetId, statsPetHP, statsPetTP;
+local readyStats, statsUnavailable, statsPetId, statsPetHP, statsPetTP;
+local nextStatsRead = 0;
 local statsGeneration, statsReadyAt = 0, 0;
 local function invalidateStats(delay)
-    readyStats, statsError = nil, nil;
+    readyStats = nil;
     statsGeneration = statsGeneration + 1;
     statsReadyAt = transport._clock() + (delay or 0);
 end
@@ -79,6 +80,10 @@ local function request(op, body, version)
         transport.abandon(pending.op, pending.seq); pending = nil;
     end
     if pending then return false; end
+    if op == 0xF0 then
+        invalidateStats();
+        statsUnavailable = false;
+    end
     nonce = (nonce + 1) % 4294967295;
     version = version or 5;
     local payload = p16(version) .. p16(0) .. p32(nonce) .. (body or '');
@@ -96,22 +101,22 @@ local function request(op, body, version)
     return true;
 end
 
+-- Prepare one snapshot for the whole Stable. Hovering only reads that table.
 local function currentReadyStats()
-    if not isBST() then return nil, 'Switch to BST and call a companion to see stat gains.'; end
-    if statsFrame and frame - statsFrame > 1 then invalidateStats(); end
-    statsFrame = frame;
-    pcall(function()
-        local pet = require('dlac\\feature\\petvitals').get();
-        local id = pet.present and pet.id or 0;
-        if id ~= statsPetId or pet.hpp ~= statsPetHP or pet.tp ~= statsPetTP then
-            statsPetId, statsPetHP, statsPetTP = id, pet.hpp, pet.tp;
-            invalidateStats();
-        end
-    end);
-    if not readyStats and not statsError and not pending and transport._clock() >= statsReadyAt then
-        request(0xF6, nil, 7);
+    if not isBST() then return nil; end
+    local ok, pet = pcall(function() return require('dlac\\feature\\petvitals').get(); end);
+    if not ok or not pet then return nil; end
+    local id = pet.present and pet.id or 0;
+    if id ~= statsPetId or pet.hpp ~= statsPetHP or pet.tp ~= statsPetTP then
+        statsPetId, statsPetHP, statsPetTP = id, pet.hpp, pet.tp;
+        invalidateStats();
     end
-    return readyStats, statsError;
+    if id == 0 then return nil; end
+    local now = transport._clock();
+    if not readyStats and not statsUnavailable and not pending and now >= statsReadyAt and now >= nextStatsRead then
+        if request(0xF6, nil, 7) then nextStatsRead = now + 1; end
+    end
+    return readyStats;
 end
 
 local function decodeState(body)
@@ -195,7 +200,7 @@ local function onPacket(data)
         pending = nil;
         if op == 0xF6 then
             if statsRequest then
-                statsError = 'Live stat gains are unavailable on this server.';
+                statsUnavailable = true;
                 gauge.periodChanged();
                 return true;
             end
@@ -247,9 +252,8 @@ local function onPacket(data)
                     if raw[key] >= 2147483648 then raw[key] = raw[key] - 4294967296; end
                 end
             end
-            if pending.statsGeneration == statsGeneration then
+            if pending.statsGeneration == statsGeneration and (id == 0 or id == statsPetId) then
                 readyStats = { petId = id, level = level, gear = gear, raw = raw };
-                statsError = nil;
             end
         end
         gauge.accept(u32(body, 0), period, pending.generation);
@@ -293,7 +297,7 @@ local function render()
         if request(0xF0) then attempted, refreshOnOpen = true, false; end
     end
     view.render({ state = state, pending = pending and pending.op ~= 0xF6, pendingOp = pending and pending.op, notice = notice, names = names, habitats = habitats, cooldowns = cooldownView(),
-        catalog = catalog, request = request, assign = assign, label = label, readOnly = zoning, combatEnabled = isBST(), readyStats = currentReadyStats,
+        catalog = catalog, request = request, assign = assign, label = label, readOnly = zoning, combatEnabled = isBST(), readyStats = state and currentReadyStats() or nil,
         editRoster = function(index, slot, id) request(0xF1, p32(state.revision) .. string.char(slot, index) .. p16(id)); end,
         preset = function(action, index, name) request(0xF5, p32(state.revision) .. string.char(action, index) .. p16(0) .. fixed(name or '', 16)); end,
         find = function(id) request(0xF4, p16(id) .. p16(0)); end,
@@ -313,7 +317,7 @@ ashita.events.register('packet_in', 'dlac_bst_stable', function(e)
     if e.id == 0x00A or e.id == 0x00B then
         if pending then transport.abandon(pending.op, pending.seq); end
         state, pending, habitats, attempted = nil, nil, nil, false;
-        invalidateStats(); statsFrame, statsPetId, statsPetHP, statsPetTP = nil, nil, nil, nil;
+        invalidateStats(); statsPetId, statsPetHP, statsPetTP = nil, nil, nil;
         view.reset(true);
         gaugeDormant, zoning, renderedFrame = false, e.id == 0x00B, nil;
         gauge.zone(zoning);
@@ -323,7 +327,10 @@ ashita.events.register('packet_in', 'dlac_bst_stable', function(e)
         gauge.recastChanged(); -- Read memory in the next frame, after the client applies it.
     elseif e.id == 0x08C then
         gauge.periodChanged();
-    elseif e.id == 0x037 or e.id == 0x050 or e.id == 0x061 or e.id == 0x063 or e.id == 0x068 then
+    elseif e.id == 0x050 then
+        -- Equipment changes affect inherited stats. Routine owner status and
+        -- PetSync packets can repeat unchanged even while F6 is in flight.
+        -- Compare the actual pet identity, HP and TP above after client updates.
         invalidateStats(0.2);
     elseif e.id == 0x1E0 then
         -- Ashita's strings can hold the whole 512-byte backing buffer.
@@ -362,7 +369,7 @@ function M.pump()
         local timing = pending.op == 0xF6;
         local habitatId, op = pending.habitatId, pending.op;
         if pending.version >= 6 then
-            statsError = 'Stat gains could not be loaded. Hover again to retry.';
+            statsUnavailable = true;
             gauge.periodChanged();
         end
         transport.abandon(pending.op, pending.seq);
