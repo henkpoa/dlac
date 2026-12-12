@@ -17,7 +17,7 @@ ordinary STR contributions to magic, INT growth, TP effects and the distinction
 between a multi-hit move's first hit and later hits. These are formula
 references, not guaranteed final damage. Enemy defenses and resistance apply.
 
-Healing shows 25% maximum HP for the four self-heals, snapshotted percentage
+Healing shows 35% maximum HP for the four self-heals, snapshotted percentage
 Regen, and Healing Breeze's per-recipient 8% / 10% / 12% recovery. Breeze targets
 the companion and nearby party members. Rage and Dhalmel Berserk identify the
 companion and Beastmaster as recipients. Their details show separate Attack
@@ -27,6 +27,11 @@ ceilings and remove retired effects such as Shakeshroom's Disease.
 Crab Provoke, Uragnite magic return and Beetle owner protection remain described.
 The shiny tooltip includes ranged attack and ranged accuracy. All portrait
 pixels are unchanged.
+
+Equipment tooltips label additive amounts as damage multipliers, such as
+`+0.03x per inherited STR`. The example `2.00x -> 2.03x` explains that this is
+1.5% more damage at that starting multiplier, not a fixed 3% final-damage gain.
+Only summary wording changed. Formula details and gameplay are unchanged.
 
 ## Source and regeneration
 
