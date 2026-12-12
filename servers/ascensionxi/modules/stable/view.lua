@@ -420,7 +420,6 @@ local function damageHover(scaling, readStats)
     local snapshot, err;
     if readStats then snapshot, err = readStats(); end
     local raw, rawRows = rawGains(scaling, snapshot);
-    local gains = damageGains(scaling.kind, snapshot);
     if raw then
         plain(blue, 'Raw damage: ' .. numberRange(raw.low, raw.high));
         plain(dim, 'Active pet, current gear and TP. Before enemy stats and defenses.');
@@ -429,15 +428,11 @@ local function damageHover(scaling, readStats)
     plain(blue, 'Extra stats from equipment');
     if rawRows then
         for _, row in ipairs(rawRows) do
-            local percent = row.percentLow and ' (+' .. numberRange(row.percentLow, row.percentHigh, 2) .. '%)' or '';
-            plain(green, '+1 pet ' .. row.label .. ': +' .. numberRange(row.lowDelta, row.highDelta) .. ' damage' .. percent);
+            plain(green, '+1 pet ' .. row.label .. ': +' .. numberRange(row.lowDelta, row.highDelta) .. ' damage');
         end
         plain(dim, 'Your gear shares half its stats. Pet bonuses apply in full.');
-    elseif gains then
-        for _, row in ipairs(gains) do
-            plain(green, string.format('+1 pet %s: +%.2f%% damage', row.label, row.percent));
-        end
-        plain(dim, 'Your gear shares half its stats. Pet bonuses apply in full.');
+    elseif snapshot and snapshot.petId ~= 0 and not snapshot.raw then
+        plain(dim, 'Damage gains require updated server data.');
     else
         plain(dim, err or (snapshot and 'Call a companion to see stat gains.' or 'Loading current pet stats...'));
     end

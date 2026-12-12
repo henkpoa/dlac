@@ -28,7 +28,7 @@ Crab Provoke, Uragnite magic return and Beetle owner protection remain described
 The shiny tooltip includes ranged attack and ranged accuracy. All portrait
 pixels are unchanged.
 
-Damage hovers show raw damage plus added damage and percentage per +1 pet stat
+Damage hovers show raw damage plus added damage per +1 pet stat
 received from equipment. They use the active pet's actual stats and TP from an
 on-demand F6 version-7 read. Raw damage assumes all hits land without criticals,
 neutral physical ratio and no target-stat differences. Enemy defenses, resistance,
@@ -37,7 +37,7 @@ All 75 damage moves have audited numeric preview metadata. TP-removal utility
 moves keep their effect summaries. Random Needles shows a range before splitting
 damage among targets. The full-stat increments and per-hit rounding are included.
 Multiplier coefficients and full formulas appear after clicking for details.
-No pet or an older server produces an explanation, never a guessed percentage.
+No pet or an older server produces an explanation, never a guessed damage gain.
 Normal version-5 Stable operations and version-4/5/6 reads remain compatible.
 Equipment changes invalidate the snapshot, including replies already in flight.
 Gameplay formulas are unchanged.
@@ -69,7 +69,7 @@ Passed the actual server/Stable protocol and rendering harness:
 It checks all 122 active detail views and rejects retired entries, plus charge
 presentation, literal percentages, paging, rename handling and habitat data.
 The five DLAC `tests/stable_*.lua` suites pass under the canonical server's
-LuaJIT runtime. Portrait assets are unchanged. The live percentage hover also
+LuaJIT runtime. Portrait assets are unchanged. The live damage hover also
 updates Stable's `init.lua` and `view.lua` alongside the server's Lua wire handler.
 
 Coordinate delivery with server PR #1621 and its native client DATs. The
