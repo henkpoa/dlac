@@ -28,10 +28,15 @@ Crab Provoke, Uragnite magic return and Beetle owner protection remain described
 The shiny tooltip includes ranged attack and ranged accuracy. All portrait
 pixels are unchanged.
 
-Equipment tooltips label additive amounts as damage multipliers, such as
-`+0.03x per inherited STR`. The example `2.00x -> 2.03x` explains that this is
-1.5% more damage at that starting multiplier, not a fixed 3% final-damage gain.
-Only summary wording changed. Formula details and gameplay are unchanged.
+Damage hovers show the current percentage gained per +1 inherited pet stat
+from gear. They use the active pet's actual level and inherited equipment
+values from an on-demand F6 version-6 read. These percentages describe the
+equipment bonus only. Other damage effects depend on the move and enemy.
+Multiplier coefficients and full formulas appear after clicking for details.
+No pet or an older server produces an explanation, never a guessed percentage.
+Normal version-5 Stable operations and existing clock reads remain compatible.
+Equipment changes invalidate the snapshot, including replies already in flight.
+Gameplay formulas are unchanged.
 
 ## Source and regeneration
 
@@ -60,8 +65,8 @@ Passed the actual server/Stable protocol and rendering harness:
 It checks all 122 active detail views and rejects retired entries, plus charge
 presentation, literal percentages, paging, rename handling and habitat data.
 The five DLAC `tests/stable_*.lua` suites pass under the canonical server's
-LuaJIT runtime. Export changes only `modules/stable/catalog.lua`, leaving all
-portrait assets unchanged.
+LuaJIT runtime. Portrait assets are unchanged. The live percentage hover also
+updates Stable's `init.lua` and `view.lua` alongside the server's Lua wire handler.
 
 Coordinate delivery with server PR #1621 and its native client DATs. The
 separate written wiki update remains an unpublished draft in AscensionXI.

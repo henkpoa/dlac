@@ -288,7 +288,55 @@ function M.charges(clocks, scale)
     return { draw = dl, x = x + pad, y = cellY, width = cellWidth, height = cellHeight, gap = gap, charges = clocks.charges, scale = scale };
 end
 
-abilityInfo = function(move, gauge, expanded)
+local damageKinds = { physical = true, ranged = true, magical = true, breath = true, fixed = true, hp = true };
+local function damageGains(kind, snapshot)
+    if not damageKinds[kind] or not snapshot or snapshot.petId == 0 or snapshot.level <= 0 then return nil; end
+    local stats = { { 'STR', 'STR', 2 }, { 'ATT', 'Attack', 1 } };
+    if kind == 'ranged' or kind == 'fixed' then
+        stats[#stats + 1] = { 'RATT', 'Ranged Attack', 1 };
+        stats[#stats + 1] = { 'AGI', 'AGI', 2 };
+    elseif kind == 'magical' or kind == 'breath' or kind == 'hp' then
+        local factor = kind == 'hp' and 0.875 or 1;
+        stats[#stats + 1] = { 'INT', 'INT', 4 * factor };
+        stats[#stats + 1] = { 'MATT', 'Magic Attack', 10 * factor };
+        stats[#stats + 1] = { 'MAGIC_DAMAGE', 'Magic Damage', 0.5 * factor };
+    end
+    local power = 0;
+    for _, stat in ipairs(stats) do power = power + (snapshot.gear[stat[1]] or 0) * stat[3]; end
+    local starting = math.max(0.4, 2 - snapshot.level / 45);
+    local current = starting + 0.015 * math.max(0, power);
+    local rows = {};
+    for _, stat in ipairs(stats) do
+        local raised = starting + 0.015 * math.max(0, power + stat[3]);
+        rows[#rows + 1] = { stat = stat[1], label = stat[2], percent = 100 * (raised / current - 1) };
+    end
+    return rows;
+end
+M._damageGains = damageGains;
+
+local function damageHover(scaling, readStats)
+    local snapshot, err;
+    if readStats then snapshot, err = readStats(); end
+    local gains = damageGains(scaling.kind, snapshot);
+    plain(blue, '+1 pet stat from gear');
+    if gains then
+        for _, row in ipairs(gains) do
+            plain(green, string.format('+1 %s: +%.2f%% damage', row.label, row.percent));
+        end
+        plain(dim, 'Equipment bonus only. Other damage gains vary by move and enemy.');
+    else
+        plain(dim, err or (snapshot and 'Call a companion to see stat gains.' or 'Loading current pet stats...'));
+    end
+    if scaling.kind == 'hp' or scaling.kind == 'breath' then
+        plain(green, 'More remaining HP increases damage.');
+    end
+    for _, row in ipairs(scaling.summary) do
+        if row.penalty or row.label == 'Cost' then plain(red, row.value); end
+    end
+    plain(dim, 'TP bonus: 1,000 +5% / 2,000 +10% / 3,000 +20%.');
+end
+
+abilityInfo = function(move, gauge, expanded, readStats)
     imgui.PushTextWrapPos(px(expanded and 460 or 380));
     plain(gold, move.name);
     imgui.SameLine();
@@ -304,12 +352,16 @@ abilityInfo = function(move, gauge, expanded)
     if gauge and gauge.charges < move.charges then plain(red, 'Not enough charges'); end
     if scaling then
         imgui.Spacing();
-        for _, row in ipairs(scaling.summary) do
-            plain(blue, row.label);
-            plain(row.penalty and red or green, row.value);
+        if not expanded and damageKinds[scaling.kind] then
+            damageHover(scaling, readStats);
+        else
+            for _, row in ipairs(scaling.summary) do
+                plain(blue, row.label);
+                plain(row.penalty and red or green, row.value);
+            end
         end
-        if scaling.summaryNote ~= '' then imgui.Spacing(); plain(dim, scaling.summaryNote); end
         if expanded then
+            if scaling.summaryNote ~= '' then imgui.Spacing(); plain(dim, scaling.summaryNote); end
             imgui.Spacing();
             plain(gold, 'Calculation details');
             for _, row in ipairs(scaling.rows) do
@@ -324,7 +376,7 @@ abilityInfo = function(move, gauge, expanded)
     imgui.PopTextWrapPos();
 end;
 
-local function readyMoves(entry, gauge)
+local function readyMoves(entry, gauge, readStats)
     imgui.TextColored(dim, 'READY MOVES');
     local width = imgui.GetContentRegionAvail();
     local _, fontHeight = measure('READY');
@@ -350,7 +402,7 @@ local function readyMoves(entry, gauge)
         if hovered then
             imgui.SetMouseCursor(ImGuiMouseCursor_Hand or 7);
             imgui.BeginTooltip();
-            abilityInfo(move, gauge, false);
+            abilityInfo(move, gauge, false, readStats);
             imgui.EndTooltip();
             if gauge then
                 for index = 1, 3 do
@@ -582,7 +634,7 @@ function M.render(c)
     imgui.Spacing();
     local gauge;
     if c.combatEnabled then gauge = M.charges(c.cooldowns, uiScale()); end
-    readyMoves(entry, gauge);
+    readyMoves(entry, gauge, c.readyStats);
     if #state.captures > 0 then
         imgui.Spacing(); imgui.TextColored(gold, 'CAPTURED JUGS');
         for _, capture in ipairs(state.captures) do
