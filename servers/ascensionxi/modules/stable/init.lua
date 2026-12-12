@@ -28,7 +28,7 @@ local attempted = false;
 local gaugeDormant = false;
 local zoning = false;
 local frame, renderedFrame, refreshOnOpen = 0, nil, false;
-local readyStats, statsError, statsFrame, statsPetId;
+local readyStats, statsError, statsFrame, statsPetId, statsPetHP, statsPetTP;
 local statsGeneration, statsReadyAt = 0, 0;
 local function invalidateStats(delay)
     readyStats, statsError = nil, nil;
@@ -103,10 +103,13 @@ local function currentReadyStats()
     pcall(function()
         local pet = require('dlac\\feature\\petvitals').get();
         local id = pet.present and pet.id or 0;
-        if id ~= statsPetId then statsPetId = id; invalidateStats(); end
+        if id ~= statsPetId or pet.hpp ~= statsPetHP or pet.tp ~= statsPetTP then
+            statsPetId, statsPetHP, statsPetTP = id, pet.hpp, pet.tp;
+            invalidateStats();
+        end
     end);
     if not readyStats and not statsError and not pending and transport._clock() >= statsReadyAt then
-        request(0xF6, nil, 6);
+        request(0xF6, nil, 7);
     end
     return readyStats, statsError;
 end
@@ -188,7 +191,7 @@ local function onPacket(data)
     if status ~= 0 then
         transport.received(op, seq);
         local habitatId = pending.habitatId;
-        local statsRequest = pending.version == 6;
+        local statsRequest = pending.version >= 6;
         pending = nil;
         if op == 0xF6 then
             if statsRequest then
@@ -222,10 +225,10 @@ local function onPacket(data)
         return true;
     end
     if op == 0xF6 then
-        if #body ~= (pending.version == 6 and 48 or 12) then return true; end
+        if #body ~= (pending.version == 7 and 88 or pending.version == 6 and 48 or 12) then return true; end
         local period = u32(body, 4);
         if period < 25000 or period > 30000 then return true; end
-        if pending.version == 6 then
+        if pending.version >= 6 then
             local id, level = u32(body, 12), u16(body, 16);
             if u16(body, 18) ~= 0 or level > 255 or (id == 0) ~= (level == 0) then return true; end
             local gear = {};
@@ -233,8 +236,19 @@ local function onPacket(data)
                 local value = u32(body, 16 + index * 4);
                 gear[key] = value >= 2147483648 and value - 4294967296 or value;
             end
+            local raw;
+            if pending.version == 7 then
+                raw = { weaponDamage = u32(body, 48), rangedDamage = u32(body, 52),
+                    str = u32(body, 56), int = u32(body, 60), hp = u32(body, 64),
+                    magicDamage = u32(body, 68), magicAttack = u32(body, 72),
+                    effectiveTP = u32(body, 76), defensiveShell = u32(body, 80), autoMagicAttack = u32(body, 84) };
+                if raw.effectiveTP > 3000 or raw.defensiveShell > 1 then return true; end
+                for _, key in ipairs({ 'str', 'int', 'magicDamage', 'magicAttack', 'autoMagicAttack' }) do
+                    if raw[key] >= 2147483648 then raw[key] = raw[key] - 4294967296; end
+                end
+            end
             if pending.statsGeneration == statsGeneration then
-                readyStats = { petId = id, level = level, gear = gear };
+                readyStats = { petId = id, level = level, gear = gear, raw = raw };
                 statsError = nil;
             end
         end
@@ -299,7 +313,7 @@ ashita.events.register('packet_in', 'dlac_bst_stable', function(e)
     if e.id == 0x00A or e.id == 0x00B then
         if pending then transport.abandon(pending.op, pending.seq); end
         state, pending, habitats, attempted = nil, nil, nil, false;
-        invalidateStats(); statsFrame, statsPetId = nil, nil;
+        invalidateStats(); statsFrame, statsPetId, statsPetHP, statsPetTP = nil, nil, nil, nil;
         view.reset(true);
         gaugeDormant, zoning, renderedFrame = false, e.id == 0x00B, nil;
         gauge.zone(zoning);
@@ -309,7 +323,7 @@ ashita.events.register('packet_in', 'dlac_bst_stable', function(e)
         gauge.recastChanged(); -- Read memory in the next frame, after the client applies it.
     elseif e.id == 0x08C then
         gauge.periodChanged();
-    elseif e.id == 0x037 or e.id == 0x050 or e.id == 0x061 or e.id == 0x063 then
+    elseif e.id == 0x037 or e.id == 0x050 or e.id == 0x061 or e.id == 0x063 or e.id == 0x068 then
         invalidateStats(0.2);
     elseif e.id == 0x1E0 then
         -- Ashita's strings can hold the whole 512-byte backing buffer.
@@ -347,7 +361,7 @@ function M.pump()
     if pending.started and now - pending.started >= 9 then
         local timing = pending.op == 0xF6;
         local habitatId, op = pending.habitatId, pending.op;
-        if pending.version == 6 then
+        if pending.version >= 6 then
             statsError = 'Stat gains could not be loaded. Hover again to retry.';
             gauge.periodChanged();
         end

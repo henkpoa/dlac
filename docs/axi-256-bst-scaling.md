@@ -28,13 +28,17 @@ Crab Provoke, Uragnite magic return and Beetle owner protection remain described
 The shiny tooltip includes ranged attack and ranged accuracy. All portrait
 pixels are unchanged.
 
-Damage hovers show the current percentage gained per +1 inherited pet stat
-from gear. They use the active pet's actual level and inherited equipment
-values from an on-demand F6 version-6 read. These percentages describe the
-equipment bonus only. Other damage effects depend on the move and enemy.
+Damage hovers show raw damage plus added damage and percentage per +1 pet stat
+received from equipment. They use the active pet's actual stats and TP from an
+on-demand F6 version-7 read. Raw damage assumes all hits land without criticals,
+neutral physical ratio and no target-stat differences. Enemy defenses, resistance,
+weather and other target effects are excluded. It is not expected combat damage.
+All 75 damage moves have audited numeric preview metadata. TP-removal utility
+moves keep their effect summaries. Random Needles shows a range before splitting
+damage among targets. The full-stat increments and per-hit rounding are included.
 Multiplier coefficients and full formulas appear after clicking for details.
 No pet or an older server produces an explanation, never a guessed percentage.
-Normal version-5 Stable operations and existing clock reads remain compatible.
+Normal version-5 Stable operations and version-4/5/6 reads remain compatible.
 Equipment changes invalidate the snapshot, including replies already in flight.
 Gameplay formulas are unchanged.
 

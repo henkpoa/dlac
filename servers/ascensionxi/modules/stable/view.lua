@@ -289,8 +289,7 @@ function M.charges(clocks, scale)
 end
 
 local damageKinds = { physical = true, ranged = true, magical = true, breath = true, fixed = true, hp = true };
-local function damageGains(kind, snapshot)
-    if not damageKinds[kind] or not snapshot or snapshot.petId == 0 or snapshot.level <= 0 then return nil; end
+local function damageStats(kind)
     local stats = { { 'STR', 'STR', 2 }, { 'ATT', 'Attack', 1 } };
     if kind == 'ranged' or kind == 'fixed' then
         stats[#stats + 1] = { 'RATT', 'Ranged Attack', 1 };
@@ -301,6 +300,20 @@ local function damageGains(kind, snapshot)
         stats[#stats + 1] = { 'MATT', 'Magic Attack', 10 * factor };
         stats[#stats + 1] = { 'MAGIC_DAMAGE', 'Magic Damage', 0.5 * factor };
     end
+    return stats;
+end
+
+local function equipmentMultiplier(kind, snapshot, addedStat)
+    local power = 0;
+    for _, stat in ipairs(damageStats(kind)) do
+        power = power + ((snapshot.gear[stat[1]] or 0) + (stat[1] == addedStat and 1 or 0)) * stat[3];
+    end
+    return math.max(0.4, 2 - snapshot.level / 45) + 0.015 * math.max(0, power);
+end
+
+local function damageGains(kind, snapshot)
+    if not damageKinds[kind] or not snapshot or snapshot.petId == 0 or snapshot.level <= 0 then return nil; end
+    local stats = damageStats(kind);
     local power = 0;
     for _, stat in ipairs(stats) do power = power + (snapshot.gear[stat[1]] or 0) * stat[3]; end
     local starting = math.max(0.4, 2 - snapshot.level / 45);
@@ -314,20 +327,121 @@ local function damageGains(kind, snapshot)
 end
 M._damageGains = damageGains;
 
+local function rawDamage(preview, snapshot, addedStat, roll)
+    if not preview or not snapshot or not snapshot.raw or snapshot.petId == 0 or snapshot.level <= 0 then return nil; end
+    local raw, kind, level = snapshot.raw, preview.kind, snapshot.level;
+    local scalingKind = kind == 'sacrifice' and 'hp' or kind == 'random' and 'fixed' or kind;
+    local tp = math.min(3000, math.max(0, raw.effectiveTP));
+    local tpBonus = tp <= 2000 and 1 + tp / 20000 or 1.1 + (tp - 2000) / 10000;
+    local multiplier = equipmentMultiplier(scalingKind, snapshot, addedStat) * tpBonus;
+    if raw.defensiveShell == 1 then multiplier = multiplier / 2; end
+    local hp = raw.hp + (addedStat == 'HP' and 1 or 0);
+    local result;
+    if kind == 'physical' or kind == 'ranged' then
+        local weapon = kind == 'ranged' and raw.rangedDamage or raw.weaponDamage;
+        local ftp = level >= 50 and preview.level50Ftp or preview.ftp;
+        result = math.floor(math.max(1, math.floor(weapon * ftp)) * multiplier);
+        for _ = 2, preview.hits do
+            result = result + math.floor(math.floor(weapon * preview.subsequentFtp) * multiplier);
+        end
+    elseif kind == 'magical' then
+        local str = math.min(999, raw.str + (addedStat == 'STR' and 1 or 0));
+        local int = math.min(999, raw.int + (addedStat == 'INT' and 1 or 0));
+        local magicDamage = raw.magicDamage + (addedStat == 'MAGIC_DAMAGE' and 1 or 0);
+        local base = level + preview.levelOffset + math.floor(str * preview.strRatio) + math.floor(int * preview.intRatio) + magicDamage;
+        result = math.floor(math.max(0, math.floor(base * preview.ftp)) * multiplier);
+        if preview.nativeMab then
+            local matt = raw.magicAttack + (addedStat == 'MATT' and 1 or 0);
+            local ratio = math.max(0, math.min(10, (1 + matt / 100) * (1 + (raw.autoMagicAttack or 0) / 100)));
+            result = math.floor(result * ratio);
+        end
+    elseif kind == 'breath' then
+        result = math.floor(math.min(preview.cap, math.floor(hp * preview.hpFraction)) * multiplier);
+    elseif kind == 'sacrifice' then
+        local clamped = math.max(50, math.min(75, level));
+        local ratio;
+        if clamped <= 60 then ratio = 0.79 + (clamped - 50) * (0.665 - 0.79) / 10;
+        elseif clamped <= 70 then ratio = 0.665 + (clamped - 60) * (0.605 - 0.665) / 10;
+        else ratio = 0.605 + (clamped - 70) * (0.5625 - 0.605) / 5; end
+        result = math.floor(math.floor(hp * ratio) * multiplier);
+    elseif kind == 'random' then
+        local function scaled(value) return math.floor(math.max(1, math.floor(value * preview.ftp)) * multiplier); end
+        return { low = scaled(roll or level * preview.levelMin), high = scaled(roll or level * preview.levelMax) };
+    else return nil; end
+    return { low = result, high = result };
+end
+M._rawDamage = rawDamage;
+
+local previewCache;
+local function rawGains(scaling, snapshot)
+    if previewCache and previewCache.scaling == scaling and previewCache.snapshot == snapshot then
+        return previewCache.raw, previewCache.rows;
+    end
+    local raw = rawDamage(scaling.preview, snapshot);
+    if not raw then return nil; end
+    local stats = damageStats(scaling.kind);
+    if scaling.preview.kind == 'breath' or scaling.preview.kind == 'sacrifice' then
+        stats[#stats + 1] = { 'HP', 'current HP', 0 };
+    end
+    local rows = {};
+    for _, stat in ipairs(stats) do
+        local row = { stat = stat[1], label = stat[2] };
+        local function record(base, raised)
+            local delta = raised - base;
+            row.lowDelta = math.min(row.lowDelta or delta, delta);
+            row.highDelta = math.max(row.highDelta or delta, delta);
+            if base > 0 then
+                local percent = delta / base * 100;
+                row.percentLow = math.min(row.percentLow or percent, percent);
+                row.percentHigh = math.max(row.percentHigh or percent, percent);
+            end
+        end
+        if scaling.preview.kind == 'random' then
+            for roll = snapshot.level * scaling.preview.levelMin, snapshot.level * scaling.preview.levelMax do
+                record(rawDamage(scaling.preview, snapshot, nil, roll).low, rawDamage(scaling.preview, snapshot, stat[1], roll).low);
+            end
+        else
+            record(raw.low, rawDamage(scaling.preview, snapshot, stat[1]).low);
+        end
+        rows[#rows + 1] = row;
+    end
+    previewCache = { scaling = scaling, snapshot = snapshot, raw = raw, rows = rows };
+    return raw, rows;
+end
+M._rawGains = rawGains;
+
+local function numberRange(low, high, decimals)
+    local format = decimals and '%.' .. decimals .. 'f' or '%d';
+    local a, b = string.format(format, low), string.format(format, high);
+    return a == b and a or a .. '-' .. b;
+end
+
 local function damageHover(scaling, readStats)
     local snapshot, err;
     if readStats then snapshot, err = readStats(); end
+    local raw, rawRows = rawGains(scaling, snapshot);
     local gains = damageGains(scaling.kind, snapshot);
-    plain(blue, '+1 pet stat from gear');
-    if gains then
-        for _, row in ipairs(gains) do
-            plain(green, string.format('+1 %s: +%.2f%% damage', row.label, row.percent));
+    if raw then
+        plain(blue, 'Raw damage: ' .. numberRange(raw.low, raw.high));
+        plain(dim, 'Active pet, current gear and TP. Before enemy stats and defenses.');
+        if scaling.preview.kind == 'random' then plain(dim, 'Before splitting damage between enemies.'); end
+    end
+    plain(blue, 'Extra stats from equipment');
+    if rawRows then
+        for _, row in ipairs(rawRows) do
+            local percent = row.percentLow and ' (+' .. numberRange(row.percentLow, row.percentHigh, 2) .. '%)' or '';
+            plain(green, '+1 pet ' .. row.label .. ': +' .. numberRange(row.lowDelta, row.highDelta) .. ' damage' .. percent);
         end
-        plain(dim, 'Equipment bonus only. Other damage gains vary by move and enemy.');
+        plain(dim, 'Your gear shares half its stats. Pet bonuses apply in full.');
+    elseif gains then
+        for _, row in ipairs(gains) do
+            plain(green, string.format('+1 pet %s: +%.2f%% damage', row.label, row.percent));
+        end
+        plain(dim, 'Your gear shares half its stats. Pet bonuses apply in full.');
     else
         plain(dim, err or (snapshot and 'Call a companion to see stat gains.' or 'Loading current pet stats...'));
     end
-    if scaling.kind == 'hp' or scaling.kind == 'breath' then
+    if not raw and (scaling.kind == 'hp' or scaling.kind == 'breath') then
         plain(green, 'More remaining HP increases damage.');
     end
     for _, row in ipairs(scaling.summary) do
@@ -352,7 +466,7 @@ abilityInfo = function(move, gauge, expanded, readStats)
     if gauge and gauge.charges < move.charges then plain(red, 'Not enough charges'); end
     if scaling then
         imgui.Spacing();
-        if not expanded and damageKinds[scaling.kind] then
+        if not expanded and scaling.preview then
             damageHover(scaling, readStats);
         else
             for _, row in ipairs(scaling.summary) do
@@ -361,6 +475,9 @@ abilityInfo = function(move, gauge, expanded, readStats)
             end
         end
         if expanded then
+            if scaling.preview then
+                plain(dim, 'Raw damage uses your active pet, current gear and TP. All hits land without critical hits. Enemy stat differences, Attack/Defense, resistances, weather, skillchains and other target effects are excluded. Stat gains include damage rounding and direct STR/INT/magic-stat contributions.');
+            end
             if scaling.summaryNote ~= '' then imgui.Spacing(); plain(dim, scaling.summaryNote); end
             imgui.Spacing();
             plain(gold, 'Calculation details');
