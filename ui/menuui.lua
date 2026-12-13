@@ -844,6 +844,15 @@ local function renderSettingsBody()
     -- change width with every tab, and the tab strip would move under the mouse.
     imgui.Dummy({ px(M._SETTINGS_W), 0 });
 
+    -- Only packs that provide floating job gauges add a settings page.
+    local tabs = SETTINGS_TABS;
+    local ok, sp = pcall(require, 'dlac\\gear\\serverpack');
+    local gauges = ok and sp.service and sp.service('jobGauges');
+    if gauges then
+        tabs = { (table.unpack or unpack)(SETTINGS_TABS) };
+        tabs[#tabs + 1] = { key = 'gauges', label = 'Gauges', draw = function() gauges(imgui, px, COL); end };
+    end
+
     -- A stripped binding without tabs gets the same four pages, one under the
     -- other (the weightsui guard).
     local hasTabs = type(imgui.BeginTabBar) == 'function'
@@ -851,7 +860,7 @@ local function renderSettingsBody()
         and type(imgui.EndTabItem) == 'function'
         and type(imgui.EndTabBar) == 'function';
     if not hasTabs then
-        for _, t in ipairs(SETTINGS_TABS) do
+        for _, t in ipairs(tabs) do
             imgui.Separator();
             imgui.TextColored(COL.HEADER, t.label);
             t.draw();
@@ -859,7 +868,7 @@ local function renderSettingsBody()
         return;
     end
     if imgui.BeginTabBar('##dlac_settabs', ImGuiTabBarFlags_None) then
-        for _, t in ipairs(SETTINGS_TABS) do
+        for _, t in ipairs(tabs) do
             if imgui.BeginTabItem(t.label .. '###dlacsettab_' .. t.key) then
                 -- Guarded per page: a page that throws must still reach its
                 -- EndTabItem, or the tab stack tears (native UB, no pcall above

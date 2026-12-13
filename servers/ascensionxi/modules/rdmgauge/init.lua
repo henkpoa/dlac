@@ -88,39 +88,10 @@ end;
 -- ---------------------------------------------------------------------------
 -- Settings: <char>\dlac\rdmgauge.lua -- shown, locked, scale, position.
 -- ---------------------------------------------------------------------------
-local cfg = { shown = true, locked = false, scale = 1.0, x = nil, y = nil };
-local cfgPath, cfgLoaded, movedAt = nil, false, nil;
-
-local function settingsPath()
-    local ok, sf = pcall(require, 'dlac\\lib\\statefile');
-    local dir = ok and type(sf) == 'table' and sf.charDir() or nil;
-    return dir and (dir .. 'rdmgauge.lua') or nil;
-end
-
-local function loadSettings()
-    if cfgLoaded then return; end
-    local path = settingsPath();
-    if path == nil then return; end   -- before login: try again next frame
-    cfgPath, cfgLoaded = path, true;
-    local chunk = loadfile(path);
-    if chunk == nil then return; end
-    local ok, t = pcall(chunk);
-    if not ok or type(t) ~= 'table' then return; end
-    if type(t.shown) == 'boolean' then cfg.shown = t.shown; end
-    if type(t.locked) == 'boolean' then cfg.locked = t.locked; end
-    if type(t.scale) == 'number' then cfg.scale = math.max(0.6, math.min(3, t.scale)); end
-    if type(t.x) == 'number' and type(t.y) == 'number' then cfg.x, cfg.y = t.x, t.y; end
-end
-
-local function saveSettings()
-    if cfgPath == nil then return; end
-    local f = io.open(cfgPath, 'w');
-    if f == nil then return; end
-    f:write(string.format('return { shown = %s, locked = %s, scale = %.2f, x = %s, y = %s };\n',
-        tostring(cfg.shown), tostring(cfg.locked), cfg.scale,
-        cfg.x and tostring(math.floor(cfg.x)) or 'nil', cfg.y and tostring(math.floor(cfg.y)) or 'nil'));
-    f:close();
-end
+local settings = require('dlac\\servers\\ascensionxi\\gauges');
+local compact = require('dlac\\servers\\ascensionxi\\compact').forJob('RDM', draw);
+local cfg, loadSettings, saveSettings = settings.bind('RDM');
+local movedAt;
 
 gauge._shown = function() return cfg.shown; end;
 
@@ -154,7 +125,8 @@ local function render()
     if v == nil then return; end
 
     local s = cfg.scale;
-    local w, h = draw.size(s, measure);
+    local layout = cfg.compact and compact or draw;
+    local w, h = layout.size(s, measure);
     if cfg.x ~= nil then
         imgui.SetNextWindowPos({ cfg.x, cfg.y }, flag('ImGuiCond_Once'));
     else
@@ -174,7 +146,7 @@ local function render()
         imgui.Dummy({ w, h });
         local hovered = imgui.IsItemHovered();
         local ok, err = pcall(function()
-            draw.panel(imgui.GetWindowDrawList(), imgui.GetColorU32, x, y, s, v, measure);
+            layout.panel(imgui.GetWindowDrawList(), imgui.GetColorU32, x, y, s, v, measure);
         end);
         if not ok then pcall(imgui.TextColored, { 1, 0.4, 0.4, 1 }, esc('gauge: ' .. tostring(err))); end
         if hovered then pcall(imgui.SetTooltip, esc(draw.tooltip(v))); end
@@ -218,10 +190,14 @@ local function command(args)
         cfg.locked = word == 'lock';
         saveSettings();
         say(cfg.locked and 'RDM gauge: locked in place.' or 'RDM gauge: drag it to move it.');
+    elseif word == 'compact' or word == 'standard' then
+        cfg.compact = word == 'compact';
+        saveSettings();
+        say('RDM gauge: ' .. word .. ' layout.');
     elseif word == 'scale' then
         local n = tonumber(rest);
         if n == nil then say(string.format('RDM gauge scale: %.2f', cfg.scale)); return; end
-        cfg.scale = math.max(0.6, math.min(3, n));
+        cfg.scale = settings.scale(n);
         saveSettings();
         say(string.format('RDM gauge scale: %.2f', cfg.scale));
     elseif word == 'demo' then
@@ -243,7 +219,7 @@ local function command(args)
                 st.gatherChain, st.gatherLevel, st.gatherSeconds, st.rev)
             or 'no state yet'));
     else
-        say('RDM gauge: /dl gauge [show|hide|lock|unlock|scale N|demo|status]');
+        say('RDM gauge: /dl gauge [show|hide|lock|unlock|compact|standard|scale N|demo|status]');
     end
 end
 

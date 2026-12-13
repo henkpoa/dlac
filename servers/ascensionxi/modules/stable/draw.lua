@@ -2,11 +2,9 @@
 local imgui = require('imgui');
 local view = require('dlac\\servers\\ascensionxi\\modules\\stable\\view');
 local M = {};
-local cfg, path, movedAt, demoAt;
+local movedAt, demoAt;
 local gauge, current, isBST;
 local open = { true };
-local function defaults() return { shown = true, locked = false, scale = 1 }; end
-cfg = defaults();
 local function flag(name) return rawget(_G, name) or 0; end
 M._path = function()
     local dir = require('dlac\\lib\\statefile').charDir();
@@ -14,29 +12,13 @@ M._path = function()
 end;
 M._say = function(text) require('dlac\\chatfmt').msg(text); end;
 
+local settings = require('dlac\\servers\\ascensionxi\\gauges');
+local compact = require('dlac\\servers\\ascensionxi\\compact').forJob('BST');
+local cfg, read, saveSettings = settings.bind('BST', function() return M._path(); end);
 local function loadSettings()
-    local nextPath = M._path();
-    if not nextPath or nextPath == path then return; end
-    path, cfg, movedAt, demoAt = nextPath, defaults(), nil, nil;
-    local chunk = loadfile(path);
-    local ok, saved = pcall(chunk or function() end);
-    if not ok or type(saved) ~= 'table' then return; end
-    for _, key in ipairs({ 'shown', 'locked' }) do
-        if type(saved[key]) == 'boolean' then cfg[key] = saved[key]; end
-    end
-    if type(saved.scale) == 'number' then cfg.scale = math.max(0.6, math.min(3, saved.scale)); end
-    if type(saved.x) == 'number' and type(saved.y) == 'number' then cfg.x, cfg.y = saved.x, saved.y; end
-end
-
-local function saveSettings()
-    if not path then return; end
-    local original;
-    local f = io.open(path, 'r');
-    if f then original = f:read('*a'); f:close(); end
-    local text = string.format('return { shown=%s, locked=%s, scale=%.2f, x=%s, y=%s };\n',
-        tostring(cfg.shown), tostring(cfg.locked), cfg.scale, tostring(cfg.x), tostring(cfg.y));
-    local ok, err = require('dlac\\lib\\safewrite').replaceLua(path, text, { origText = original });
-    if not ok then M._say('BST gauge settings could not be saved: ' .. tostring(err)); end
+    local old = cfg.path;
+    read();
+    if old ~= cfg.path then movedAt, demoAt = nil, nil; end
 end
 
 function M.command(args)
@@ -46,9 +28,10 @@ function M.command(args)
     if word == '' or word == 'toggle' then cfg.shown = not cfg.shown;
     elseif word == 'show' or word == 'hide' then cfg.shown = word == 'show';
     elseif word == 'lock' or word == 'unlock' then cfg.locked = word == 'lock';
+    elseif word == 'compact' or word == 'standard' then cfg.compact = word == 'compact';
     elseif word == 'scale' then
         local value = tonumber(rest);
-        if value and value == value then cfg.scale = math.max(0.6, math.min(3, value)); end
+        if value and value == value then cfg.scale = settings.scale(value); end
     elseif word == 'demo' then
         if demoAt then demoAt = nil; else demoAt = gauge._clock(); end
     elseif word == 'status' then
@@ -58,10 +41,10 @@ function M.command(args)
         M._say('BST Ready: slot 102 ' .. seconds(status.native) .. ', last F6 (elapsed) ' .. seconds(status.wire)
             .. ', period ' .. seconds(status.period) .. '. Native packets round up to whole seconds.');
         return;
-    else M._say('BST gauge: /dl gauge [show|hide|lock|unlock|scale N|demo|status]'); return; end
+    else M._say('BST gauge: /dl gauge [show|hide|lock|unlock|compact|standard|scale N|demo|status]'); return; end
     saveSettings();
-    M._say(string.format('BST gauge: %s, %s, scale %.2f%s.', cfg.shown and 'shown' or 'hidden',
-        cfg.locked and 'locked' or 'unlocked', cfg.scale, demoAt and ', demo' or ''));
+    M._say(string.format('BST gauge: %s, %s, %s, scale %.2f%s.', cfg.shown and 'shown' or 'hidden',
+        cfg.locked and 'locked' or 'unlocked', cfg.compact and 'compact' or 'standard', cfg.scale, demoAt and ', demo' or ''));
 end
 
 function M.render()
@@ -85,7 +68,7 @@ function M.render()
         local visible = imgui.Begin('BST Ready##charges', open, flags);
         began = true;
         if visible then
-            view.charges(clocks, cfg.scale);
+            view.charges(clocks, cfg.scale, cfg.compact and compact or nil);
             local x, y = imgui.GetWindowPos();
             if type(x) == 'table' then y = x[2] or x.y; x = x[1] or x.x; end
             if type(x) == 'number' and type(y) == 'number' then
