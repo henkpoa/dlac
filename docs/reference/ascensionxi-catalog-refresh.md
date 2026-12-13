@@ -4,6 +4,37 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI Fishing Log, December 13, 2026
+
+Version 2026.12.13b adds the Ebisu +1 inventory icon from AXI-293.
+The AscensionXI pack now has 153 icon overrides. Compare item 19321 with
+the blue Onslaught +1 frame in the Local client.
+
+Version 2026.12.13a. Regenerated the AscensionXI pack from AXI-293 at
+7aec174e27. Keep the Stable adjustment in DLAC #290, the launcher baseline.
+
+- Fishing Gear shows Fennella's two books with prices, ranks and ownership.
+  Search for Quicksilver Blade and Dragon's Tabernacle by their full names.
+  The fishing database lists 142 catches including items and quest entries.
+  Only 119 species count for the personal Fishing Log.
+- Effective Fishing includes +20 with Lu Shang's and +30 with either Ebisu.
+  The target helper compares each rod with its own bonus. The skill cap
+  remains 110 at Expert. Ebisu +1 guarantees an eligible bite on ordinary casts.
+- The Catalog has 15,547 records and a new icon for Apprentice's Cape.
+  Plumb Boots are level 75. Craftmaster's Ring grants five percentage
+  points on the initial HQ roll. Orvail Ring's existing raw modifier now
+  displays in percentage points as well.
+- The generated data, manifest and icon belong to servers/ascensionxi.
+  Shared UI code uses the pack's shop and progression data. The CatsEye
+  fishing calculations still match their golden output.
+
+Verified with Lua 5.4 headless CI commands, pack lint, the Fishing UI suite
+and the status test against the AXI checkout. The live client still needs a
+visual check. Release the matching server and catalog together. To roll back,
+restore the AXI launcher pin to b06a781 and resolve the catalog again.
+
+---
+
 # AscensionXI catalog refresh, December 12, 2026
 
 DLAC `2026.12.12a` regenerates the complete pack from AscensionXI main

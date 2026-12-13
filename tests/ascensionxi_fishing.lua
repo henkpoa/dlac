@@ -136,6 +136,20 @@ assert(db.points.bands[1].points == 40 and db.points.bands[#db.points.bands].poi
 local fcalc = dofile('feature/fishcalc.lua');
 package.loaded['dlac\\feature\\fishcalc'] = fcalc;
 fcalc._setDb(db);
+-- AXI-293. The level requirement is checked with one rod at a time.
+assert(db.guild.rankFish[10] == 5817 and db.fish[5817].ki == 1979);
+assert(db.fish[5127].ki == 1977 and db.fish[5129].ki == 1977);
+assert(db.shop.books[1].ki == 1977 and db.shop.books[2].ki == 1979);
+assert(fcalc.rodSkill(17011) == 30 and fcalc.rodSkill(19321) == 30 and fcalc.rodSkill(17386) == 20);
+local kit = { [26558] = 1, [13809] = 1, [14071] = 1, [14293] = 1, [14172] = 1,
+    [17386] = 1, [17011] = 1, [19321] = 1 };
+assert(fcalc.wornFishTotal(kit) == 40 and fcalc.wornFishTotal(kit, nil, false) == 10);
+assert(fcalc.wornFishTotal(kit, nil, 17386) == 30);
+local best = fcalc.bestOwnedRod(db.fish[6371], 100, { [17386] = true, [17011] = true, [19321] = true });
+assert(best.id == 19321 and not best.v.needs and best.v.brk == 0, 'eligible Ebisu +1 first');
+local lu = fcalc.bestOwnedRod(db.fish[6371], 100, { [17386] = true });
+assert(lu.v.needs == 10 and not lu.v.ok, 'Lu Shang needs ten more skill');
+assert(not fcalc.skillupFor(db.fish[6371], 110, 10).gains, 'Expert is capped at 110');
 local carp = db.fish[4401];
 assert(carp ~= nil and carp.sk == 11, 'Moat Carp');
 assert(fcalc.canHook(carp, 1) and not fcalc.canHook(carp, 0), 'bites only up to effective + 10');

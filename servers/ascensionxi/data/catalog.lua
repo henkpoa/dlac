@@ -73797,6 +73797,7 @@ return {
                 Pair = "48:0",
                 Stats = {
                     Delay = 240,
+                    FishingSkill = 30,
                 }
             },
             EbisuFishingRod = {
@@ -73809,6 +73810,7 @@ return {
                 Pair = "48:0",
                 Stats = {
                     Delay = 240,
+                    FishingSkill = 30,
                 }
             },
             FastwaterFRod = {
@@ -169063,7 +169065,7 @@ return {
             Jobs = {"All"},
             Type = "Ring",
             Stats = {
-                SynthHQRate = 1,
+                SynthHQRate = 5,
             }
         },
         CraftsmansRestraint = {
@@ -172255,7 +172257,7 @@ return {
             Jobs = {"All"},
             Type = "Ring",
             Stats = {
-                SynthHQRate = 1,
+                SynthHQRate = 0.195312,
                 SynthMaterialLoss = 1,
                 SynthSkillGain = 5,
                 SynthSuccessRate = 1,
@@ -175223,6 +175225,16 @@ return {
             Jobs = {"All"},
             Type = "Back",
             Stats = {
+            }
+        },
+        ApprenticesCape = {
+            Name = "Apprentice's Cape",
+            Level = 1,
+            Id = 26590,
+            Jobs = {"All"},
+            Type = "Back",
+            Stats = {
+                SynthSkillGain = 15,
             }
         },
         AptitudeMantle = {
@@ -223701,16 +223713,16 @@ return {
         },
         PlumbBoots = {
             Name = "Plumb Boots",
-            Level = 99,
+            Level = 75,
             Id = 10372,
             Model = 110,
             Jobs = {"All"},
             Type = "Feet",
             Stats = {
-                DEF = 49,
+                DEF = 18,
                 MovementSpeed = -20,
-                PDT = -5,
-                RDT = -5,
+                PDT = -2,
+                RDT = -2,
                 KnockbackReduction = 2,
             }
         },

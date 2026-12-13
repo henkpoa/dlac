@@ -38,7 +38,7 @@ return {
     },
 
     counts = {
-        catalog      = 15546,
+        catalog      = 15547,
         spells       = 547,
         abilities    = 569,
         zones        = 300,
@@ -47,7 +47,7 @@ return {
         levelscaling = 8,
         digdata      = 27,
         itemscripts  = 62,
-        fishdb       = 126,
+        fishdb       = 142,
         petmods      = 513,
         hqpairs      = 1627,
     },

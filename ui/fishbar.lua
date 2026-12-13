@@ -79,6 +79,7 @@ end
 -- target changes or the item vanishes), AUTO hands the slot back.
 -- ---------------------------------------------------------------------------
 local function riskTag(v)
+    if v.needs then return string.format('need +%d Fishing', v.needs); end
     if v.ok then return 'SAFE'; end
     local parts = {};
     if (v.lose or 0) > 0 then parts[#parts + 1] = string.format('lose %d%%', v.lose); end
@@ -95,7 +96,9 @@ local function rodPopup()
     if not imgui.BeginPopup('##fbrodpop') then return; end
     if imgui.Selectable('AUTO -- best rod for the target##fbrodauto') then fw.setRod(nil); end
     if imgui.IsItemHovered() then
-        imgui.SetTooltip('Back to automatic: the server\'s own fail math picks the\nsafest owned rod (Ebisu > Lu Shang\'s > the field).');
+        imgui.SetTooltip(_fcok and fcalc.db() and fcalc.db().shop
+            and "Picks an owned rod that can hook the target, then minimizes risk.\nAt equal risk, Ebisu +1 comes first, then Ebisu and Lu Shang's."
+            or 'Back to automatic: the server\'s own fail math picks the\nsafest owned rod (Ebisu > Lu Shang\'s > the field).');
     end
     local db = _fcok and fcalc.db() or nil;
     local counts = bagCounts();
@@ -111,7 +114,11 @@ local function rodPopup()
             local tid = fw.getTarget();
             local f = tid ~= nil and db.fish[tid] or nil;
             if f ~= nil then
-                local eff = (fw.playerFishSkill() or 0) + (fcalc.wornFishTotal ~= nil and fcalc.wornFishTotal(counts) or 0);
+                local eff = (fw.playerFishSkill() or 0) + (fcalc.wornFishTotal ~= nil and fcalc.wornFishTotal(counts, nil, false) or 0);
+                if db.shop then
+                    local snap = fw.serverStatus();
+                    if snap then eff = math.floor(snap.skill) + fcalc.wornFishTotal(counts, nil, false); end
+                end
                 for _, r in ipairs(fcalc.rodsFor(f, eff, ownedSet)) do
                     if r.owned then
                         local lbl = string.format('%s  --  %s##fbrod%d',
@@ -269,7 +276,7 @@ function M.renderContent(availW)
     if fu ~= nil and type(fu.packFishing) == 'function' and fu.packFishing() ~= nil then
         imgui.Separator();
         local counts = bagCounts();
-        local lines = fu.serverStatusLines(fw.serverStatus(), _fcok and fcalc.wornFishTotal(counts) or 0,
+        local lines = fu.serverStatusLines(fw.serverStatus(), _fcok and fcalc.wornFishTotal(counts, nil, rodId) or 0,
             fw.playerFishSkill(), fw.playerFishRank());
         for i = 1, math.min(2, #lines) do
             plainLine(i == 1 and COL_GOLD or COL_TEXT, lines[i]);
