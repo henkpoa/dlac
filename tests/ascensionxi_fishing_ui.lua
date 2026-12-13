@@ -210,6 +210,52 @@ texts = {};
 pcall(fb.renderContent, 320);
 check('FU41 no warning for a fish that bites', has('cannot bite yet'), false);
 
+-- AXI-293. Rod skill belongs to the selected rod, not every rod in the bag.
+local oldCore, keys = AshitaCore, { [1977] = true };
+local mockPlayer = { HasKeyItem = function(_, id) return keys[id] == true; end };
+AshitaCore = { GetMemoryManager = function() return { GetPlayer = function() return mockPlayer; end }; end };
+snap = { points = 50000, skill = 100, rank = 9, slots = 2 };
+-- The bar caches the live counts table for one second.
+for id in pairs(owned) do owned[id] = nil; end
+owned[17011], owned[19321], owned[17386] = 1, 1, 1;
+fw.rodId, fw.rod = 19321, 'Ebisu F. Rod +1';
+texts, tips = {}, {};
+fu.render(deps, 800);
+for _, needle in ipairs({ 'Serpent Rumors', 'Adept  |  50,000 points  |  owned',
+        "Angler's Almanac", 'Veteran  |  20,000 points', 'Tiger Shark', 'Ebisu F. Rod +1',
+        'Skill 100.0 (+30 gear = 130)', 'Veteran, cap 100', 'Guild cap reached' }) do
+    check('AXI shelf ' .. needle, has(needle), true);
+end
+check('Almanac not yet owned', has('20,000 points  |  owned'), false);
+check('Tiger Shark catch requirement', has("To catch Tiger Shark, get Angler's Almanac"), true);
+check('Lu Shang skill', tipHas('Fishing skill +20'), true);
+check('Ebisu skill', tipHas('Fishing skill +30'), true);
+check('Ebisu +1 bite', tipHas('Guarantees a bite when eligible fish are present'), true);
+check('Ebisu +1 can still snap', tipHas('snap the line'), true);
+check('no duplicate rods in other gear', has('Other fishing gear you own'), false);
+fw.target, fw.targetName = 5817, 'Tiger Shark';
+check('bar KI warning', fu.targetHookWarning(owned), "Tiger Shark requires Angler's Almanac");
+keys[1979] = true;
+check('owned book lifts warning', fu.targetHookWarning(owned), nil);
+snap.skill, snap.rank = 110, 10;
+texts = {};
+fu.render(deps, 800);
+check('Expert cap', has('Expert, cap 110'), true);
+check('no skill-ups advertised at cap', has('skill-up chance per catch'), false);
+check('Almanac now owned', has('20,000 points  |  owned'), true);
+check('hook ceiling with Ebisu', has('Fish up to skill 150 can bite'), true);
+fw.target, fw.targetName = 4305, 'Ryugu Titan';
+fw.rodId = 17386;
+check('Lu Shang selection loses ten points', fu.targetHookWarning(owned),
+    'Ryugu Titan cannot bite yet: needs skill 140 with gear (you: 130)');
+fw.rodId = 19321;
+check('Ebisu upgrade can bite', fu.targetHookWarning(owned), nil);
+texts = {};
+fb.renderContent(320);
+check('bar uses the selected rod once', has('Skill 110.0 (+30 gear = 140)'), true);
+check('new panel stacks balance', balanced(), true);
+AshitaCore = oldCore;
+
 -- Without the server status (an older server): the shelf stays, the server
 -- lines and the switches go, and nothing reads VP.
 sp.provide('fishing', nil);

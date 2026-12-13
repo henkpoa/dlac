@@ -242,6 +242,9 @@ function M.autoPick(keepBait)
     local rods = (not rodPinned) and ownedRodSet(avail) or nil;
     if rods ~= nil then
         if f ~= nil then
+            if db.shop then
+                skill = math.floor(skill) + fc.wornFishTotal(avail, nil, false);
+            end
             local best = fc.bestOwnedRod(f, skill, rods);
             if best ~= nil then newRodId = best.id; end
         else

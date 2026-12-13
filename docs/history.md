@@ -12798,3 +12798,9 @@ latent-stat items and one ability. The list is in
 - No hand-kept table changes: `stances.lua` already matches the new stance
   rows, which only swap the negative outranked rows for one marker each.
 - No code change. Not checked in game.
+
+## 2026-12-13 · AscensionXI Fishing Log (2026.12.13a)
+
+The AscensionXI Fishing Gear panel now shows both guild books and Ebisu +1.
+Rod suggestions use each rod's own Fishing bonus. Expert ends at 110.
+See [AXI-293](reference/ascensionxi-catalog-refresh.md) for the pack and checks.

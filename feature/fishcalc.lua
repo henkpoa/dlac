@@ -194,13 +194,22 @@ end
 -- Shang's"). The tier sits BELOW the risk sort on purpose: a fish that
 -- would snap Lu Shang's still gets the safe base rod recommended.
 local LEG_RANK = {
-    [19321] = 4,   -- Ebisu Rod +1 (unobtainable here, but if ever owned...)
+    [19321] = 4,   -- Ebisu Rod +1
     [17011] = 3,   -- Ebisu Fishing Rod
     [19320] = 2,   -- Lu Shang's Fishing Rod +1
     [17386] = 1,   -- Lu Shang's Fishing Rod
 };
 function M.legRank(id) return LEG_RANK[id] or 0; end
 
+-- AscensionXI's range slot contributes skill. Compare each rod using its
+-- own bonus, even when the current fishing idle set has a different rod.
+function M.rodSkill(id)
+    local db = M.db();
+    local gear = db and db.shop and db.gearBonus and db.gearBonus[id];
+    return (gear and gear.sl == 'Range' and tonumber(gear.fish)) or 0;
+end
+
+-- Pass whole base skill plus armour, before the rod.
 -- Rank every rod in the db for a target fish. ownedSet is { [rodItemId]=true }
 -- (or nil = rank all). Sort: clean verdicts first, then least total risk, then
 -- the legendary-rod tier (Ebisu > Lu Shang's > the field), then
@@ -211,7 +220,12 @@ function M.rodsFor(fish, skill, ownedSet)
     local db = M.db(); if db == nil then return {}; end
     local out = {};
     for id, rod in pairs(db.rods) do
-        local v = M.verdictFor(fish, rod, skill);
+        local eff = skill + M.rodSkill(id);
+        local v = M.verdictFor(fish, rod, eff);
+        if db.shop and not M.canHook(fish, eff) then
+            v.needs = M.minSkillToHook(fish) - eff;
+            v.ok = false;
+        end
         out[#out + 1] = {
             id = id, rod = rod, v = v,
             owned = (ownedSet ~= nil and ownedSet[id] == true) or false,
@@ -220,6 +234,7 @@ function M.rodsFor(fish, skill, ownedSet)
         };
     end
     table.sort(out, function(a, b)
+        if a.v.needs ~= b.v.needs then return (a.v.needs or 0) < (b.v.needs or 0); end
         if a.v.ok ~= b.v.ok then return a.v.ok; end
         if a.risk ~= b.risk then return a.risk < b.risk; end
         local aRank, bRank = LEG_RANK[a.id] or 0, LEG_RANK[b.id] or 0;
@@ -427,19 +442,22 @@ function M.bonusFor(itemId)
 end
 
 -- Worn-at-once Fish+ total from a bag-counts table: per slot the best owned
--- Mod::FISH piece (rings twice when two are owned -- two fingers). Rod/bait
--- slots excluded -- they're the pick, not the bonus. Shared by fishui's
+-- Mod::FISH piece (rings twice when two are owned -- two fingers). The
+-- AscensionXI rod slot is handled separately below. Shared by fishui's
 -- status label and fishbar's verdict tags (one effective-skill convention).
 -- level (optional): a piece whose gearBonus names a higher level (lv) is
 -- left out -- you could not wear it. CatsEye's table carries no lv.
-function M.wornFishTotal(counts, level)
+-- A specified rod is the active selection, false excludes the rod for
+-- comparisons, and nil uses the strongest owned bonus before selection.
+function M.wornFishTotal(counts, level, rodId)
     local db = M.db();
     if db == nil or type(counts) ~= 'table' then return 0; end
     local bySlot = {};
     for id, g in pairs(db.gearBonus or {}) do
         local f = tonumber(g.fish) or 0;
         local wearable = level == nil or g.lv == nil or g.lv <= level;
-        if f > 0 and wearable and (counts[id] or 0) >= 1 and g.sl ~= 'Range' and g.sl ~= 'Ammo' then
+        local rod = db.shop and g.sl == 'Range' and (rodId == nil or rodId == id);
+        if f > 0 and wearable and (counts[id] or 0) >= 1 and (g.sl ~= 'Range' or rod) and g.sl ~= 'Ammo' then
             local cur = bySlot[g.sl];
             local pair = (g.sl == 'Ring' and (counts[id] or 0) >= 2) and f * 2 or f;
             if cur == nil or pair > cur then bySlot[g.sl] = pair; end

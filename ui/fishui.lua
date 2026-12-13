@@ -53,7 +53,7 @@ local MARINERS  = { { 26535, 26536 }, { 25986, 25987 },    -- Tunica, Gloves (ba
 -- ("I was wrong about the eyepatch") -- a PLAYER has one and sent its card,
 -- so the "nothing in-game mentions them" premise died with it (Henrik does
 -- not own one; the field check goes to that player). Still NOT displayed:
--- Halieutica 20945 and the legendary-rod +1s 19320/19321 (they still look
+-- On CatsEye, Halieutica 20945 and legendary-rod +1s 19320/19321 (they look
 -- unobtainable here). fishdb keeps their data and autoPick still honours one
 -- if it lands in a bag -- they are only invisible here.
 -- The Sinister Stash, in the wiki's own price order. `gear` marks the one row
@@ -89,6 +89,7 @@ for _, row in ipairs(JONES_SHOP) do
     if row.gear and row.id ~= nil then JONES_GEAR[#JONES_GEAR + 1] = row.id; end
 end
 local LEGENDARY_RODS = { 17386, 17011 };                   -- Lu Shang's, Ebisu
+local AXI_RODS = { 17386, 17011, 19321 };
 local LEG_ANY = { [17386] = true, [19320] = true, [17011] = true, [19321] = true };
 local SPECIAL_RODS = { [17012] = true, [17013] = true, [19319] = true };  -- Judge's, Basket, MMM
 local NO_SUGGEST = { [17012] = true, [17013] = true, [19319] = true,      -- specials...
@@ -122,9 +123,11 @@ local function owned(oc, id) return oc ~= nil and (oc[id] or 0) >= 1; end
 -- Worn-at-once Fish+ total: per slot the best owned Mod::FISH piece. The
 -- math lives in fishcalc.wornFishTotal now (the fish bar's rod-dropdown
 -- verdict tags share the same effective-skill convention).
+local _fwok, fw;
 local function fishTotal(oc)
     if not _fcok or type(fcalc.wornFishTotal) ~= 'function' then return 0; end
-    return fcalc.wornFishTotal(oc);
+    local rodId = _fwok and fcalc.db() and fcalc.db().shop and fw.getRod() or nil;
+    return fcalc.wornFishTotal(oc, nil, rodId);
 end
 
 function M.coverage(deps)
@@ -245,8 +248,13 @@ function M.serverStatusLines(snap, ft, clientSkill, clientRank)
         for _, band in ipairs(r.gain or {}) do
             if band.below == nil or skill < band.below then chance = band.chance or 0; break; end
         end
-        lines[3] = string.format('Fish up to skill %d can bite  |  %d%% skill-up chance per catch above your skill',
-            eff + r.hookGate, chance);
+        local advice = string.format('%d%% skill-up chance per catch above your skill', chance);
+        if skill >= (tonumber(r.skillCap) or 110) then
+            advice = 'Fishing skill capped';
+        elseif rank ~= nil and skill >= (rank + 1) * 10 then
+            advice = 'Guild cap reached, take the next rank test';
+        end
+        lines[3] = string.format('Fish up to skill %d can bite  |  %s', eff + r.hookGate, advice);
     end
     return lines;
 end
@@ -284,7 +292,7 @@ end
 -- comma() (above the imgui guard): 12000 -> "12,000". The Stash prices are
 -- five figures and read as noise without it; same grouping the wiki uses.
 
-local _fwok, fw = pcall(require, 'dlac\\feature\\fishwatch');
+_fwok, fw = pcall(require, 'dlac\\feature\\fishwatch');
 _fwok = _fwok and type(fw) == 'table';
 
 -- assets\*.png loader, for the one Stash row that is not an item (restockui's
@@ -307,6 +315,25 @@ local SHOP_NAMES = {
 -- Display name for an id: live API name from fishdb (catalog-identical), else
 -- the client resource name, else the fishdb SQL name, else a shop name, else
 -- the id.
+-- A Voidseal-style key item, read from the client (nil: cannot tell).
+local function hasKeyItem(ki)
+    local v = nil;
+    pcall(function() v = AshitaCore:GetMemoryManager():GetPlayer():HasKeyItem(ki) == true; end);
+    return v;
+end
+
+local function fishingBook(db, fish)
+    if fish.ki == nil or not db.shop then return nil; end
+    for _, book in ipairs(db.shop.books or {}) do
+        if book.ki == fish.ki then return book; end
+    end
+end
+
+local function bookPrice(book)
+    local rank = book.rank:sub(1, 1) .. book.rank:sub(2):lower();
+    return string.format('%s  |  %s points', rank, comma(book.price));
+end
+
 local _names = {};
 local function nameOf(id)
     if _names[id] ~= nil then return _names[id]; end
@@ -561,6 +588,12 @@ function M.renderTargetBody(deps, availW)
             -- fish's skill, your guild cap or the ceiling (each worth 0.1, or
             -- 0.1 to 0.4 from a fish 10+ above your base skill), and a landed
             -- fish pays Fishing points by its skill.
+            local book = fishingBook(db, f);
+            if book then
+                local have = hasKeyItem(book.ki);
+                coloredLine(have and GREEN_OWNED or COL_WARN, have and (book.n .. ' owned')
+                    or string.format('Requires %s  |  %s  |  %s', book.n, db.shop.npc, bookPrice(book)));
+            end
             if not fcalc.canHook(f, eff) then
                 imgui.TextColored(COL_ERR, string.format('cannot bite yet: needs skill %d with gear (you: %d)',
                     fcalc.minSkillToHook(f) or 0, eff));
@@ -607,7 +640,8 @@ function M.renderTargetBody(deps, availW)
         -- rod verdicts (server fail math)
         local ownedRods = {};
         for id in pairs(db.rods) do if owned(oc, id) then ownedRods[id] = true; end end
-        local ranked = fcalc.rodsFor(f, eff, ownedRods);
+        local beforeRod = math.floor(base + 0.0001) + fcalc.wornFishTotal(oc, nil, false);
+        local ranked = fcalc.rodsFor(f, beforeRod, ownedRods);
         local shownOwned, suggest, ownedSafe = 0, nil, false;
         for _, r in ipairs(ranked) do
             if r.owned and r.v.ok then ownedSafe = true; end
@@ -615,14 +649,17 @@ function M.renderTargetBody(deps, availW)
                 shownOwned = shownOwned + 1;
                 local v = r.v;
                 local label, col;
-                if v.ok then label, col = 'SAFE', GREEN_OWNED;
+                if v.needs then label, col = string.format('need +%d Fishing', v.needs), COL_ERR;
+                elseif v.ok then label, col = 'SAFE', GREEN_OWNED;
                 elseif v.loseWhy == 'toobig' then label, col = 'TOO LARGE for it', COL_ERR;
                 elseif v.loseWhy == 'toosmall' then label, col = 'too small for it', COL_WARN;
                 else
                     label = string.format('risk: %d%% lose / %d%% snap / %d%% break', v.lose, v.snap, v.brk);
                     col = (v.brk > 0 or v.snap > 20) and COL_ERR or COL_WARN;
                 end
-                imgui.TextColored(COL_TEXT, esc('rod: ' .. nameOf(r.id)));
+                local bonus = fcalc.rodSkill(r.id);
+                local extra = bonus > 0 and string.format(' (+%d)', bonus) or '';
+                imgui.TextColored(COL_TEXT, esc('rod: ' .. nameOf(r.id) .. extra));
                 imgui.SameLine(0, 8);
                 imgui.TextColored(col, esc(label));
             end
@@ -706,8 +743,9 @@ function M.renderTargetBody(deps, availW)
                     sel.showAllIso = true;
                 end
             end
-            imgui.TextColored(COL_DIM, M.shop() ~= nil
-                and 'Items can always bite; monsters only outside cities.'
+            local plus = M.shop() and fw.getRod() == 19321;
+            imgui.TextColored(COL_DIM, plus and 'Ebisu +1 guarantees a bite with eligible fish. Quest and chart catches still apply.'
+                or M.shop() ~= nil and 'Items can always bite; monsters only outside cities.'
                 or 'Items can always bite (Smock/Apron reduce them); monsters only outside cities.');
         end
     end
@@ -792,12 +830,31 @@ local function renderRods(deps, db, oc, colW)
             local bSt = owned(oc, b.id) and 'owned' or (legOwned and 'better' or 'dim');
             itemLine(deps, b.id, bSt, rodNote(b, bSt == 'better'));
         end
-        local lId = LEGENDARY_RODS[i];
+        local lId = (db.shop and AXI_RODS or LEGENDARY_RODS)[i];
         if lId ~= nil then
             imgui.SameLine(colW * 2);
-            itemLine(deps, lId, owned(oc, lId) and 'glow' or 'dim',
-                (lId == 17011) and (nameOf(lId) .. ' -- NEVER breaks')
-                or (nameOf(lId) .. ' -- breakable (quest-restorable)'));
+            local note;
+            if db.shop then
+                note = string.format('%s\nFishing skill +%d\n', nameOf(lId), fcalc.rodSkill(lId));
+                if lId == 19321 then
+                    note = note .. 'Unbreakable. Guarantees a bite when eligible fish are present.\n'
+                        .. 'The fish can still escape or snap the line.\n'
+                        .. "Complete the Fishing Log and trade Ebisu to Irmilant in Rabao.";
+                elseif lId == 17011 then
+                    note = note .. 'Unbreakable. Trade Opal Silk and Saber Shoot to Irmilant in Rabao.';
+                else
+                    note = note .. 'Breakable. Irmilant in Rabao can repair it.';
+                end
+            else
+                note = (lId == 17011) and (nameOf(lId) .. ' -- NEVER breaks')
+                    or (nameOf(lId) .. ' -- breakable (quest-restorable)');
+            end
+            itemLine(deps, lId, owned(oc, lId) and 'glow' or 'dim', note);
+            local bonus = fcalc.rodSkill(lId);
+            if bonus > 0 then
+                imgui.SameLine(0, 8);
+                coloredLine(owned(oc, lId) and GREEN_OWNED or COL_DIM, string.format('+%d', bonus));
+            end
         end
     end
     for id in pairs(SPECIAL_RODS) do
@@ -880,8 +937,8 @@ function M.renderServerStatus(oc)
     local lines = M.serverStatusLines(snap, fishTotal(oc), fw.playerFishSkill(), fw.playerFishRank());
     local tips = {
         'Fishing points: every fish you land pays 40 to 80 by its skill; Fennella in Port Windurst\nspends them. Asked of the server when you reel in, after an NPC menu, and once a minute\nwhile this shows.',
-        'Your skill without gear (the server keeps tenths), plus the best fishing gear you own --\nwhat the fishing idle set wears. The cap is your guild rank\'s.',
-        'A fish bites only while its skill is at most your skill with gear + 10.\nEvery fish you land that is above your skill rolls this chance for +0.1.',
+        'Base skill plus your selected rod and best owned fishing gear.\nYour guild rank limits base skill.',
+        'Fish up to 10 skill above your geared skill can bite.\nSkill-ups stop at the fish level, guild cap or 110.',
     };
     for i, line in ipairs(lines) do
         coloredLine(i == 1 and (snap ~= nil and COL_GOLD or COL_DIM) or COL_TEXT, line);
@@ -940,16 +997,13 @@ function M.targetHookWarning(oc)
     local base = (snap ~= nil and snap.skill) or fw.playerFishSkill();
     if base == nil then return nil; end
     local eff = math.floor(base + 0.0001) + fishTotal(oc);
-    if fcalc.canHook(f, eff) then return nil; end
+    if fcalc.canHook(f, eff) then
+        local book = fishingBook(db, f);
+        if book and hasKeyItem(book.ki) == false then return f.n .. ' requires ' .. book.n; end
+        return nil;
+    end
     return string.format('%s cannot bite yet: needs skill %d with gear (you: %d)', f.n,
         fcalc.minSkillToHook(f) or 0, eff);
-end
-
--- A Voidseal-style key item, read from the client (nil: cannot tell).
-local function hasKeyItem(ki)
-    local v = nil;
-    pcall(function() v = AshitaCore:GetMemoryManager():GetPlayer():HasKeyItem(ki) == true; end);
-    return v;
 end
 
 -- The shop's ladder (AscensionXI: Fennella's Fisherman's set, every piece
@@ -1011,12 +1065,27 @@ local function renderShop(deps, db, oc, availW, shop, snap)
         coloredLine(have and GREEN_OWNED or COL_TEXT, have and 'owned'
             or string.format('%s points (after The Hollow Room)', comma(shop.voidseal.price or 0)));
     end
+    local current = snap and snap.rank or fw.playerFishRank();
+    for _, book in ipairs(shop.books or {}) do
+        local have = hasKeyItem(book.ki);
+        local ready = false;
+        for i, rank in ipairs((db.guild or {}).ranks or {}) do
+            if rank:upper() == book.rank then
+                ready = current ~= nil and current >= i - 1 and snap ~= nil and snap.points >= book.price;
+                break;
+            end
+        end
+        local color = have and GREEN_OWNED or (ready and COL_TEXT or COL_DIM);
+        coloredLine(color, book.n);
+        imgui.SameLine(colW);
+        coloredLine(color, bookPrice(book) .. (have and '  |  owned' or ''));
+    end
     -- Fishing gear you own that the shelf does not sell (found, crafted).
     local inShop = {};
     for _, row in ipairs(shop.gear) do inShop[row.id] = true; if row.up then inShop[row.up] = true; end end
     local others = {};
     for id, g in pairs(db.gearBonus or {}) do
-        if not inShop[id] and owned(oc, id) and (tonumber(g.fish) or 0) > 0 then others[#others + 1] = id; end
+        if not inShop[id] and not db.rods[id] and owned(oc, id) and (tonumber(g.fish) or 0) > 0 then others[#others + 1] = id; end
     end
     if #others > 0 then
         table.sort(others, function(a, b) return nameOf(a) < nameOf(b); end);
@@ -1060,11 +1129,15 @@ local function renderShopPanel(deps, db, oc, availW, shop)
         if rank ~= nil and g.rankFish ~= nil then
             local nextFish = g.rankFish[rank + 1];
             if nextFish ~= nil then
+                local book = fishingBook(db, db.fish[nextFish] or {});
+                if book and not hasKeyItem(book.ki) then
+                    coloredLine(COL_WARN, string.format('To catch %s, get %s from %s.', nameOf(nextFish), book.n, shop.npc));
+                end
                 imgui.TextColored(COL_GOLD, esc(string.format(
                     'next rank test: trade %s to %s (within 2.0 of your cap %d)', nameOf(nextFish),
                     g.master or 'the guild master', (rank + 1) * 10)));
             else
-                imgui.TextColored(GREEN_OWNED, 'Expert -- the ladder is yours.');
+                imgui.TextColored(GREEN_OWNED, 'Expert  |  Fishing skill cap 110');
             end
         else
             imgui.TextColored(COL_DIM, 'Guild rank: not read yet.');
