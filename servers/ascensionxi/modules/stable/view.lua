@@ -216,7 +216,14 @@ local function clipped(dl, low, high, draw)
     if not ok then error(err); end
 end
 
-function M.charges(clocks, scale)
+local function chargeTooltip(clocks)
+    local tooltip = string.format('Shared by your companions.\nCurrent recharge: %ds', clocks.periodSeconds);
+    local reduction = 30 - clocks.periodSeconds;
+    if reduction > 0 then tooltip = tooltip .. string.format('\nReady Recharge merits: -%ds', reduction); end
+    tip(tooltip);
+end
+
+function M.charges(clocks, scale, compact)
     if not clocks then imgui.TextColored(dim, 'Ready charges: syncing...'); return; end
     scale = scale or 1;
     local now = clocks.time or os.clock();
@@ -228,6 +235,13 @@ function M.charges(clocks, scale)
     previousCharges = clocks.charges;
     local x, y = imgui.GetCursorScreenPos();
     if type(x) == 'table' then y = x[2]; x = x[1]; end
+    if compact then
+        local w, h = compact.size(scale);
+        compact.panel(imgui.GetWindowDrawList(), imgui.GetColorU32, x, y, scale, clocks);
+        imgui.Dummy({ w, h });
+        chargeTooltip(clocks);
+        return;
+    end
     local _, fontHeight = measure('READY');
     fontHeight = fontHeight or 16;
     local count = string.format('%d / 3', clocks.charges);
@@ -282,10 +296,7 @@ function M.charges(clocks, scale)
         end
     end
     imgui.Dummy({ w + 2, h + 3 });
-    local tooltip = string.format('Shared by your companions.\nCurrent recharge: %ds', clocks.periodSeconds);
-    local reduction = 30 - clocks.periodSeconds;
-    if reduction > 0 then tooltip = tooltip .. string.format('\nReady Recharge merits: -%ds', reduction); end
-    tip(tooltip);
+    chargeTooltip(clocks);
     return { draw = dl, x = x + pad, y = cellY, width = cellWidth, height = cellHeight, gap = gap, charges = clocks.charges, scale = scale };
 end
 
