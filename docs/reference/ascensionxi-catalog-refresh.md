@@ -6,6 +6,10 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 # AscensionXI Fishing Log, December 13, 2026
 
+Version 2026.12.13b adds the Ebisu +1 inventory icon from AXI-293.
+The AscensionXI pack now has 153 icon overrides. Compare item 19321 with
+the blue Onslaught +1 frame in the Local client.
+
 Version 2026.12.13a. Regenerated the AscensionXI pack from AXI-293 at
 7aec174e27. Keep the Stable adjustment in DLAC #290, the launcher baseline.
 

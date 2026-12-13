@@ -12804,3 +12804,8 @@ latent-stat items and one ability. The list is in
 The AscensionXI Fishing Gear panel now shows both guild books and Ebisu +1.
 Rod suggestions use each rod's own Fishing bonus. Expert ends at 110.
 See [AXI-293](reference/ascensionxi-catalog-refresh.md) for the pack and checks.
+
+## 2026-12-13 · AscensionXI Ebisu +1 (2026.12.13b)
+
+The Ebisu +1 icon now matches the rod's blue finish, gold wraps and
+turquoise glow. It uses the blue Onslaught +1 border.
