@@ -17,6 +17,7 @@ for _, entry in ipairs(catalog) do
     assert(entry.name and #entry.moves > 0 and entry.catchMinLevel <= entry.catchMaxLevel);
     local guide = entry.guide;
     assert(guide.trait ~= '' and guide.role ~= '' and guide.effect ~= '' and guide.tip ~= '');
+    if guide.trait == 'Opportunist' then assert(guide.effect:find('Double Attack +5%', 1, true)); end
     assert(guide.swings >= 1 and guide.swings <= 3 and #guide.baseHp == 3);
     assert(#guide.attributes == 7 and #guide.combat == 6);
     for i, hp in ipairs(guide.baseHp) do
@@ -45,7 +46,7 @@ end
 assert(traitCount == 37 and moveCount == 120);
 assert(not moves.Spoil and not moves.Obfuscate);
 assert(moves.Roar.charges == 1 and moves['Palsy Pollen'].charges == 1 and moves['Fuscous Ooze'].charges == 1);
-assert(moves['Chomp Rush'].chain == 'Darkness / Gravitation / Fusion');
+assert(moves['Chomp Rush'].chain == 'Fusion');
 assert(moves['Wing Cutter'].area:find('80% to two', 1, true));
 local handlers, tab = {}, nil;
 ashita = { events = { register = function(_, name, fn) handlers[name] = fn; end } };
