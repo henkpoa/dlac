@@ -40,15 +40,15 @@ return {
     counts = {
         catalog      = 15547,
         spells       = 547,
-        abilities    = 569,
+        abilities    = 568,
         zones        = 300,
         gearsets     = 126,
-        latentstats  = 904,
+        latentstats  = 906,
         levelscaling = 8,
         digdata      = 27,
         itemscripts  = 62,
         fishdb       = 142,
-        petmods      = 513,
+        petmods      = 514,
         hqpairs      = 1627,
     },
 };

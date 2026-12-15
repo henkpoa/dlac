@@ -12,6 +12,19 @@ local M = {
 
 require('dlac\\gear\\serverpack').provide('fishing', M);
 
+-- A stored torque cannot increase the chance on a cast. The equip engine
+-- uses one-based slots (10 is Neck) and accounts for pending swaps.
+function M.skillupPoints(db, readSlot)
+    if not readSlot then
+        local ok, engine = pcall(require, 'dlac\\feature\\equipengine');
+        if not ok then return 0; end
+        readSlot = engine.currentEquipView;
+    end
+    local neck = readSlot and readSlot(10);
+    local gear = neck and db and db.gearBonus and db.gearBonus[neck.Id];
+    return gear and gear.skillupPoints or 0;
+end
+
 local transport = require('dlac\\servers\\ascensionxi\\transport');
 status._clock = transport._clock;
 status._send = function(packet) return transport.send(packet, 'fishing status'); end;

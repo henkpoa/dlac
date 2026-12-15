@@ -66,6 +66,9 @@ return {
     [10972] = {
         All = { PDT = -3, RDT = -3 },
     },
+    [11038] = {
+        Wyvern = { PDT = -5, RDT = -5 },
+    },
     [11072] = {
         All = { MonsterCorrelation = 20 },
     },
