@@ -46,7 +46,17 @@ end
 assert(traitCount == 37 and moveCount == 120);
 assert(not moves.Spoil and not moves.Obfuscate);
 assert(moves.Roar.charges == 1 and moves['Palsy Pollen'].charges == 1 and moves['Fuscous Ooze'].charges == 1);
-assert(moves['Chomp Rush'].chain == 'Fusion');
+assert(moves['Dream Flower'].level == 25 and moves['Dream Flower'].charges == 2);
+assert(moves['Leaf Dagger'].level == 55 and moves['Leaf Dagger'].chain == 'Scission');
+assert(moves['Random Needles'].chain == 'Scission');
+assert(moves['Chomp Rush'].chain == 'Impaction');
+local picker = {};
+for _, ability in ipairs(require('dlac\\servers\\ascensionxi\\data\\abilities')) do
+    picker[ability.Name] = ability.Jobs.BST;
+end
+for name, move in pairs(moves) do
+    assert(picker[name] == move.level, 'Ready picker level mismatch for ' .. name);
+end
 assert(moves['Wing Cutter'].area:find('80% to two', 1, true));
 local handlers, tab = {}, nil;
 ashita = { events = { register = function(_, name, fn) handlers[name] = fn; end } };
