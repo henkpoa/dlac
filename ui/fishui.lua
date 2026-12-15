@@ -226,7 +226,7 @@ M.comma = comma;
 -- The status lines a server snapshot ({ points, skill, slots, rank }) makes,
 -- with the worn Fish+ total and the client's own skill/rank as fallbacks.
 -- nil while neither the server nor the client has a skill to show.
-function M.serverStatusLines(snap, ft, clientSkill, clientRank)
+function M.serverStatusLines(snap, ft, clientSkill, clientRank, bonusPoints)
     ft = tonumber(ft) or 0;
     local skill = (type(snap) == 'table' and snap.skill) or clientSkill;
     local rank = (type(snap) == 'table' and snap.rank) or clientRank;
@@ -248,7 +248,7 @@ function M.serverStatusLines(snap, ft, clientSkill, clientRank)
         for _, band in ipairs(r.gain or {}) do
             if band.below == nil or skill < band.below then chance = band.chance or 0; break; end
         end
-        local advice = string.format('%d%% skill-up chance per catch above your skill', chance);
+        local advice = string.format('%d%% skill-up chance per catch above your skill', chance + (bonusPoints or 0));
         if skill >= (tonumber(r.skillCap) or 110) then
             advice = 'Fishing skill capped';
         elseif rank ~= nil and skill >= (rank + 1) * 10 then
@@ -599,7 +599,8 @@ function M.renderTargetBody(deps, availW)
                     fcalc.minSkillToHook(f) or 0, eff));
             end
             local rank = (snap ~= nil and snap.rank) or (_fwok and fw.playerFishRank()) or nil;
-            local up = fcalc.skillupFor(f, base, rank);
+            local svc = M.packFishing();
+            local up = fcalc.skillupFor(f, base, rank, svc and svc.skillupPoints and svc.skillupPoints(db) or 0);
             local pts = fcalc.pointsFor(f);
             local tail = (pts ~= nil and pts > 0) and string.format('  |  pays %d Fishing points', pts) or '';
             if up ~= nil and up.gains then
@@ -932,9 +933,11 @@ M.packFishing = packFishing;
 
 -- Points, skill (tenths), rank and the hook range, as plain lines.
 function M.renderServerStatus(oc)
-    if packFishing() == nil then return; end
+    local svc = packFishing();
+    if svc == nil then return; end
     local snap = fw.serverStatus();
-    local lines = M.serverStatusLines(snap, fishTotal(oc), fw.playerFishSkill(), fw.playerFishRank());
+    local points = svc.skillupPoints and _fcok and svc.skillupPoints(fcalc.db()) or 0;
+    local lines = M.serverStatusLines(snap, fishTotal(oc), fw.playerFishSkill(), fw.playerFishRank(), points);
     local tips = {
         'Fishing points: every fish you land pays 40 to 80 by its skill; Fennella in Port Windurst\nspends them. Asked of the server when you reel in, after an NPC menu, and once a minute\nwhile this shows.',
         'Base skill plus your selected rod and best owned fishing gear.\nYour guild rank limits base skill.',
@@ -1085,7 +1088,10 @@ local function renderShop(deps, db, oc, availW, shop, snap)
     for _, row in ipairs(shop.gear) do inShop[row.id] = true; if row.up then inShop[row.up] = true; end end
     local others = {};
     for id, g in pairs(db.gearBonus or {}) do
-        if not inShop[id] and not db.rods[id] and owned(oc, id) and (tonumber(g.fish) or 0) > 0 then others[#others + 1] = id; end
+        if not inShop[id] and not db.rods[id] and owned(oc, id)
+            and ((tonumber(g.fish) or 0) > 0 or g.skillupPoints or g.biteSeconds) then
+            others[#others + 1] = id;
+        end
     end
     if #others > 0 then
         table.sort(others, function(a, b) return nameOf(a) < nameOf(b); end);
@@ -1093,7 +1099,10 @@ local function renderShop(deps, db, oc, availW, shop, snap)
         imgui.TextColored(COL_HEADER, 'Other fishing gear you own');
         for _, id in ipairs(others) do
             local g = db.gearBonus[id];
-            itemLine(deps, id, 'owned', string.format('%s -- %s, Fishing skill +%d', nameOf(id), g.sl or '?', g.fish or 0));
+            local bonus = g.skillupPoints and string.format('Skill-up chance +%d points', g.skillupPoints)
+                or g.biteSeconds and string.format('Bite time %+ds', g.biteSeconds)
+                or string.format('Fishing skill +%d', g.fish or 0);
+            itemLine(deps, id, 'owned', string.format('%s -- %s, %s', nameOf(id), g.sl or '?', bonus));
         end
     end
     imgui.Spacing();

@@ -8,7 +8,7 @@
 --   rods[id]  = the fishing_rod row (verdict math)
 --   pools[zone][area] = sorted fishid list; zones[zone]={n,dif}; areaNames[zone][area]=name
 --   mobs[zone] = { {n,a,b,ab,nm,lv} } (b=required bait id, 0 = any)
---   gearBonus[itemid] = { n,sl,lv, fish/penguin/albatross/pelican }
+--   gearBonus[itemid] = { n,sl,lv, fish/skillupPoints/biteSeconds/penguin/albatross/pelican }
 --   rules  = the static-progression hook limit and skill-up rules
 --   points = Fishing points a landed fish pays, by its skill level
 --   shop   = Fennella's shelf (Port Windurst), priced in Fishing points
@@ -1213,7 +1213,9 @@ mobs = {
   },
 },
 gearBonus = {
+  [10925] = { n = "Fisher's Torque", sl = "Neck", lv = 1, skillupPoints = 10 },
   [11337] = { n = "Fisherman's Smock", sl = "Body", lv = 1, fish = 1 },
+  [11768] = { n = "Fisher's Rope", sl = "Waist", lv = 1, biteSeconds = -1 },
   [13808] = { n = "Fsh. Tunica", sl = "Body", lv = 1, fish = 1 },
   [13809] = { n = "Angler's Tunica", sl = "Body", lv = 1, fish = 2 },
   [14070] = { n = "Fsh. Gloves", sl = "Hands", lv = 1, fish = 1 },

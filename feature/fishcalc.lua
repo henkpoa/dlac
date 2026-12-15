@@ -138,7 +138,7 @@ end
 -- stepGap above your base skill pays step to stepUpTo instead, even odds,
 -- and every award stops at the ceiling: stepMax is the most one skill-up
 -- can give (nil when the pack has no such rule).
-function M.skillupFor(fish, base, rank)
+function M.skillupFor(fish, base, rank, bonusPoints)
     local r = M.rules();
     if r == nil or type(r.gain) ~= 'table' or fish == nil then return nil; end
     base = tonumber(base) or 0;
@@ -152,7 +152,7 @@ function M.skillupFor(fish, base, rank)
     -- Skills are kept in tenths server-side; compare there so 22.9 < 23.
     local base10 = math.floor(base * 10 + 0.5);
     local gains = base10 < ceiling * 10 and (fish.item or 0) == 0;
-    local out = { gains = gains, ceiling = ceiling, limit = limit, chance = gains and chance or 0,
+    local out = { gains = gains, ceiling = ceiling, limit = limit, chance = gains and (chance + (bonusPoints or 0)) or 0,
                   step = tonumber(r.step) or 0.1 };
     local upTo, gap = tonumber(r.stepUpTo), tonumber(r.stepGap);
     if upTo ~= nil and gap ~= nil then

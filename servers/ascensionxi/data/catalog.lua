@@ -2947,17 +2947,22 @@ return {
             },
             MetasomaKatars = {
                 Name = "Metasoma Katars",
-                Level = 88,
+                Level = 75,
                 Id = 18784,
                 Model = 118,
                 Jobs = {"WAR", "MNK", "RDM", "DRK", "PUP"},
                 OneHanded = false,
                 Type = "HandToHand",
                 Stats = {
-                    DMG = 30,
+                    DMG = 19,
                     Delay = 564,
-                    Attack = 12,
-                    ITEM_ADDEFFECT_TYPE = 1,
+                    Attack = 10,
+                    ITEM_ADDEFFECT_CHANCE = 10,
+                    ITEM_ADDEFFECT_DURATION = 30,
+                    ITEM_ADDEFFECT_POWER = 5,
+                    ITEM_ADDEFFECT_STATUS = 3,
+                    ITEM_ADDEFFECT_TYPE = 2,
+                    ITEM_SUBEFFECT = 10,
                 }
             },
             MeteorCesti = {
@@ -56385,7 +56390,7 @@ return {
             },
             NumenStaff = {
                 Name = "Numen Staff",
-                Level = 79,
+                Level = 75,
                 Id = 18624,
                 Model = 291,
                 Jobs = {"WAR", "MNK", "WHM", "BLM", "RDM", "BST", "BRD", "SMN", "SCH", "GEO"},
@@ -56394,8 +56399,8 @@ return {
                 Stats = {
                     DMG = 51,
                     Delay = 366,
-                    MP = 45,
-                    HMP = 14,
+                    MP = 30,
+                    HMP = 12,
                 }
             },
             OakPole = {
@@ -60370,14 +60375,13 @@ return {
         },
         DagdasShield = {
             Name = "Dagda's Shield",
-            Level = 90,
+            Level = 75,
             Id = 16202,
             Model = 26,
             Jobs = {"WAR", "PLD", "DRK"},
             Type = "Sub",
             Stats = {
-                DEF = 29,
-                Enmity = 6,
+                DEF = 18,
                 CurePotency = 5,
             }
         },
@@ -61047,7 +61051,7 @@ return {
         },
         FurtiveGrip = {
             Name = "Furtive Grip",
-            Level = 93,
+            Level = 75,
             Id = 18817,
             Jobs = {"All"},
             Type = "Sub",
@@ -62650,13 +62654,14 @@ return {
         },
         OssaGrip = {
             Name = "Ossa Grip",
-            Level = 88,
+            Level = 75,
             Id = 18812,
             Jobs = {"All"},
             Type = "Sub",
             Stats = {
                 DMG = 1,
                 Delay = 999,
+                ICE_MAB = 2,
                 IceResistance = 10,
             }
         },
@@ -64646,7 +64651,7 @@ return {
         },
         WizzanGrip = {
             Name = "Wizzan Grip",
-            Level = 94,
+            Level = 75,
             Id = 18816,
             Jobs = {"All"},
             Type = "Sub",
@@ -78265,15 +78270,14 @@ return {
         },
         ManaAmpulla = {
             Name = "Mana Ampulla",
-            Level = 97,
+            Level = 75,
             Id = 19780,
             Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Ammo",
             Pair = "0:0",
             Stats = {
                 Delay = 999,
-                MP = 20,
-                MND = 3,
+                MP = 10,
                 HMP = 2,
             }
         },
@@ -79316,14 +79320,14 @@ return {
         },
         PotestasBomblet = {
             Name = "Potestas Bomblet",
-            Level = 96,
+            Level = 75,
             Id = 19779,
             Jobs = {"MNK", "THF", "SAM", "DRG", "PUP", "DNC", "RUN"},
             Type = "Ammo",
             Pair = "0:0",
             Stats = {
                 Delay = 999,
-                Attack = 15,
+                Attack = 8,
             }
         },
         PristineSap = {
@@ -86928,12 +86932,12 @@ return {
         },
         CocoonBand = {
             Name = "Cocoon Band",
-            Level = 88,
+            Level = 75,
             Id = 11823,
             Jobs = {"All"},
             Type = "Head",
             Stats = {
-                DEF = 40,
+                DEF = 30,
                 WindResistance = -10,
             }
         },
@@ -108525,12 +108529,12 @@ return {
         },
         FishersTorque = {
             Name = "Fisher's Torque",
-            Level = 81,
+            Level = 1,
             Id = 10925,
             Jobs = {"All"},
             Type = "Neck",
             Stats = {
-                FishingSkill = 2,
+                FishingSkillupPoints = 10,
             }
         },
         FlameGorget = {
@@ -113284,7 +113288,7 @@ return {
         },
         BrachyuraEarring = {
             Name = "Brachyura Earring",
-            Level = 91,
+            Level = 75,
             Id = 11039,
             Jobs = {"All"},
             Type = "Ear",
@@ -114141,7 +114145,7 @@ return {
         },
         DragonkinEarring = {
             Name = "Dragonkin Earring",
-            Level = 95,
+            Level = 75,
             Id = 11038,
             Jobs = {"WAR", "PLD", "DRK", "BST", "DRG"},
             Type = "Ear",
@@ -115977,13 +115981,12 @@ return {
         },
         LiminusEarring = {
             Name = "Liminus Earring",
-            Level = 91,
+            Level = 1,
             Id = 11041,
             Jobs = {"All"},
             Type = "Ear",
             Stats = {
-                MP = 10,
-                MagicSkillupRate = 1,
+                MagicSkillupPoints = 5,
             }
         },
         LizardEarring = {
@@ -118402,13 +118405,12 @@ return {
         },
         TerminusEarring = {
             Name = "Terminus Earring",
-            Level = 91,
+            Level = 1,
             Id = 11040,
             Jobs = {"All"},
             Type = "Ear",
             Stats = {
-                HP = 10,
-                CombatSkillupRate = 1,
+                CombatSkillupPoints = 5,
             }
         },
         TerrasEarring = {
@@ -158837,7 +158839,7 @@ return {
         },
         MelacoMittens = {
             Name = "Melaco Mittens",
-            Level = 90,
+            Level = 75,
             Id = 11920,
             Model = 14,
             Jobs = {"WAR", "MNK", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "SAM", "NIN", "DRG", "BLU", "COR", "DNC", "RUN"},
@@ -158845,8 +158847,8 @@ return {
             Stats = {
                 DEF = 19,
                 MND = 3,
-                PDT = -3,
-                RDT = -3,
+                PDT = -2,
+                RDT = -2,
                 BirdKiller = 5,
             }
         },
@@ -172689,14 +172691,12 @@ return {
         },
         ProuesseRing = {
             Name = "Prouesse Ring",
-            Level = 77,
+            Level = 1,
             Id = 11677,
             Jobs = {"All"},
             Type = "Ring",
             Stats = {
-                HP = 10,
-                MP = 10,
-                CombatSkillupRate = 1,
+                CombatSkillupPoints = 5,
             }
         },
         ProvocareRing = {
@@ -175758,7 +175758,7 @@ return {
         },
         BondCape = {
             Name = "Bond Cape",
-            Level = 90,
+            Level = 75,
             Id = 11576,
             Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "BLU", "PUP", "SCH", "GEO"},
             Type = "Back",
@@ -177051,7 +177051,7 @@ return {
         },
         GrapevineCape = {
             Name = "Grapevine Cape",
-            Level = 86,
+            Level = 75,
             Id = 11575,
             Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "BLU", "PUP", "SCH", "GEO"},
             Type = "Back",
@@ -177059,6 +177059,7 @@ return {
                 DEF = 7,
                 INT = 3,
                 MND = 3,
+                RefreshReceivedSeconds = 30,
             }
         },
         GreenCape = {
@@ -178698,7 +178699,7 @@ return {
         },
         RancorousMantle = {
             Name = "Rancorous Mantle",
-            Level = 98,
+            Level = 75,
             Id = 10991,
             Jobs = {"All"},
             Type = "Back",
@@ -181071,11 +181072,12 @@ return {
         },
         ChocoboRope = {
             Name = "Chocobo Rope",
-            Level = 85,
+            Level = 1,
             Id = 11767,
             Jobs = {"All"},
             Type = "Waist",
             Stats = {
+                DiggingSkillupPoints = 10,
             }
         },
         ChrBulPouch = {
@@ -181767,7 +181769,7 @@ return {
         },
         FishersRope = {
             Name = "Fisher's Rope",
-            Level = 85,
+            Level = 1,
             Id = 11768,
             Jobs = {"All"},
             Type = "Waist",

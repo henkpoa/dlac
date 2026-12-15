@@ -131,6 +131,9 @@ assert(db.shop.gear[1].slot == 'Head' and db.shop.gear[1].id == 26557 and db.sho
     "Fennella's first row is the custom Fisherman's Cap, upgraded to the Angler's Cap");
 assert(db.shop.gear[1].price == 5000 and db.shop.upgradeCost == 12000);
 assert(db.gearBonus[26558].fish == 2 and db.gearBonus[26558].sl == 'Head');
+assert(db.gearBonus[10925].fish == nil and db.gearBonus[11768].biteSeconds == -1);
+local torque = service.skillupPoints(db, function(slot) assert(slot == 10); return { Id = 10925 }; end);
+assert(torque == 10 and service.skillupPoints(db, function() return nil; end) == 0);
 assert(db.points.bands[1].points == 40 and db.points.bands[#db.points.bands].points == 80);
 
 local fcalc = dofile('feature/fishcalc.lua');
@@ -163,6 +166,9 @@ up = fcalc.skillupFor(carp, 11, 3);
 assert(not up.gains and up.chance == 0, 'no skill-ups once you reach the fish');
 assert(fcalc.skillupFor(carp, 10.9, 3).gains, 'tenths still learn below the fish');
 assert(fcalc.skillupFor(db.fish[4305], 95, 10).chance == 20, 'the top band');
+assert(fcalc.skillupFor(db.fish[4305], 95, 10, torque).chance == 30);
+assert(fcalc.skillupFor(db.fish[4305], 110, 10, torque).chance == 0);
+assert(fcalc.wornFishTotal({ [10925] = 1, [11768] = 1 }, 75) == 0);
 -- AscensionXI #982: a skill-up is 0.1 to 0.4 from a fish at least 10 above
 -- your base skill, else 0.1, and every award stops at the ceiling.
 assert(db.rules.stepUpTo == 0.4 and db.rules.stepGap == 10, 'the pack carries the amount rule');

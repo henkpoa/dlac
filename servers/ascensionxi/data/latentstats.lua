@@ -118,6 +118,9 @@ return {
     [11547] = {
         { stat = "MDT", add = -3, cond = "LIGHTSDAY", param = 0 },
     },
+    [11576] = {
+        { stat = "MagicAccuracy", add = 3, cond = "PARTY_MEMBERS", param = 3 },
+    },
     [11585] = {
         { stat = "Enmity", add = -3, cond = "HP_UNDER_PERCENT", param = 100 },
     },
@@ -183,6 +186,9 @@ return {
     },
     [11752] = {
         { stat = "PerpetuationCost", add = 1, cond = "PET_ID", param = 16 },
+    },
+    [11823] = {
+        { stat = "DEF", add = 20, cond = "STATUS_EFFECT_ACTIVE", param = 13 },
     },
     [12366] = {
         { stat = "HP", add = 7, cond = "NATION_CONTROL", param = 0 },
