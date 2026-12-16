@@ -4699,6 +4699,30 @@ end)();
             -- The cascades live in one table since engine v175 (Player, Pet,
             -- Avatar-Rage): kind -> { title, params, slot }.
             local CAS, DEFS = PUP.CASCADES, PUP.COND_DEFS;
+            do
+                local sp = require('dlac\\gear\\serverpack');
+                local saved, beginPopup = sp.service('arcaneResonance'), IM.BeginPopup;
+                local index;
+                for i, d in ipairs(DEFS.Default) do
+                    if d.key == 'arcaneResonance' then index = i; end
+                end
+                IM.BeginPopup = function(id)
+                    if id == '##dlac_trigadd' or id == '##trgcondmenu' then depth.popup = depth.popup + 1; return true; end
+                    return false;
+                end;
+                trig.data, trig.addFor, trig.addConds, trig._addDef, trig.addSet = {}, 'Default', {}, 1, 'MaxMP';
+                sp.provide('arcaneResonance', nil);
+                frame('Arcane Resonance##trgct' .. index);
+                check('AR hidden without the service', trig._addDef, 1);
+                sp.provide('arcaneResonance', { active = function() return false; end });
+                frame('Arcane Resonance##trgct' .. index);
+                check('AR appears on AscensionXI', trig._addDef, index);
+                IM.BeginPopup = beginPopup;
+                frame('+ & condition##trgac');
+                frame('Add rule###trgaddgo');
+                check('AR saves a boolean', trig.data.Default[1].when.arcaneresonance, true);
+                sp.provide('arcaneResonance', saved);
+            end
             local PET = (type(CAS) == 'table' and type(CAS.pet) == 'table') and CAS.pet.params or nil;
             check('TB43 the Pet parameters and handler defs are reachable',
                 type(PET) == 'table' and type(DEFS) == 'table', true);
