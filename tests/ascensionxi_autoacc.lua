@@ -927,5 +927,38 @@ aa.noteFrame(mainOnly(frameOf('TV-05')));
 time = time + 0.2;
 check('AA-50 a LIVE frame for another monster still does', aa.report().trigger, 'a new target');
 
+-- AA-51: the same outfit against the same target after DNC VI. A change
+-- to the published cap alone must invalidate the old release decision.
+local function flawless(f)
+    for _, ctx in ipairs(f.contexts) do
+        if ctx.applicability == wire.applicability.APPLICABLE then
+            ctx.capBp = 10000;
+            local _, _, threshold = formula.compose(f, ctx);
+            ctx.thresholdBp = threshold;
+        end
+    end
+    return f;
+end
+
+fresh();
+local standing = { plan = plan(), candidates = { RING }, event = 'Default' };
+aa.noteFrame(mainOnly(frameOf('TV-05')));
+check('AA-51 95% releases the ring', aa.decide(standing).release.Ring1, 'Rajas Ring');
+aa.noteFrame(flawless(mainOnly(frameOf('TV-05'))));
+d = aa.decide(standing);
+check('AA-51 100% needs the ring', d.why.Ring1, 'needed for the cap');
+check('AA-51 1 spare with the ring', d.metrics[1].accToCap, -1);
+check('AA-51 1-Hit WS counts the higher cap', ws({ NECK_WS, RING_WS }).metrics[1].accToCap, -86);
+aa.noteFrame(mainOnly(frameOf('TV-05')));
+check('AA-51 back at 95% releases again', aa.decide(standing).release.Ring1, 'Rajas Ring');
+
+fresh();
+aa.noteFrame(flawless(rangedAgainst(170)));
+check('AA-51 7 spare at 95% is 3 short at 100%', shot({ NECK }).why.Neck, 'needed for the cap');
+aa.noteFrame(flawless(rangedAgainst(167)));
+d = shot({ NECK });
+check('AA-51 exactly 100% releases the neck', d.release.Neck, 'Spike Necklace');
+check('AA-51 no RACC to spare', d.metrics[1].accToCap, 0);
+
 print(('ascensionxi_autoacc: %d passed, %d failed'):format(pass, fail));
 if fail > 0 then os.exit(1); end

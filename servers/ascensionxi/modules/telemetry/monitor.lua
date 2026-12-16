@@ -244,8 +244,11 @@ end
 -- The applicable hands, one row each; the others are named in the Hand hover.
 local function drawTable(col, frame)
     local rows, hidden = {}, {};
+    local fullCap = false;
     for _, ctx in ipairs(frame.contexts or {}) do
-        if ctx.applicability == wire.applicability.APPLICABLE then rows[#rows + 1] = ctx;
+        if ctx.applicability == wire.applicability.APPLICABLE then
+            rows[#rows + 1] = ctx;
+            if ctx.capBp == 10000 then fullCap = true; end
         else
             hidden[#hidden + 1] = ('%s: %s'):format(CONTEXT_NAMES[ctx.kind] or ('context ' .. tostring(ctx.kind)),
                 NOT_APPLICABLE[ctx.applicability] or 'not applicable');
@@ -257,6 +260,10 @@ local function drawTable(col, frame)
         if i == 1 and #hidden > 0 then tip = 'Not shown:\n' .. table.concat(hidden, '\n'); end
         if i == 2 and (frame.foodAccPct or 0) > 0 then
             tip = tip .. ('\nYour food adds %d%% ACC, up to %d, and is counted in.'):format(frame.foodAccPct, frame.foodAccCap or 0);
+        end
+        if c.label == 'Cap' and fullCap then
+            tip = 'Flawless Technique (Dancer Ascension VI) raises your hit rate cap to 100% on every job.\n'
+                .. 'AutoAcc keeps accuracy gear until you can reach that cap without it.';
         end
         label(col.DIM, c.label, tip);
     end

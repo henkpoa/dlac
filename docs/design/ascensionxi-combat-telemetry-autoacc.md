@@ -122,7 +122,8 @@ Owner direction, 2026-09-29: *"DLAC is stat aware for all gear pieces and can do
 
 ### Facts #719 measured on AscensionXI (they differ from CatsEyeXI)
 
-- Every melee hit cap is 95 %, and the floor is 20 %.
+- The melee floor is 20%. Melee and ranged caps start at 95%. Dancer Ascension VI (Flawless Technique) raises the personal cap to 100% on every job. Use each server context's `capBp`, including for 1-Hit WS. The same target now requires 10 more effective ACC or RACC at the cap. A cap change invalidates the outfit comparison through the context key.
+- Run `lua tests/ascensionxi_autoacc.lua` (AA-51) and `lua tests/ascensionxi_autoacc_ui.lua` (UI-02a) from the root. With the updated AXI server, open `/dl acc` and hover Cap. A character with Dancer VI sees 100% and the perk explanation. The old server continues to report 95%. No catalog change or character setting is needed.
 - Level correction is penalty-only: −4 ACC per level with the mob above, nothing when it is below.
 - The threshold is `trunc(rate × 100)` in doubles. At ACC−EVA = −92, −36 and −34 it is one below the naive value.
 - Ranged food gives one more ACC than its percentage.
