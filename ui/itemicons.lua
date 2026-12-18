@@ -44,8 +44,7 @@ if hasD3D then
     end
 end
 
-local texCache   = {};   -- itemId -> texture (or false once we know it has none)
-local texHandles = {};   -- itemId -> uint32 handle for imgui.Image
+local cache = require('dlac\\ui\\iconcache')();
 
 local packIcons, packId;
 local function packHandle(itemId)
@@ -68,17 +67,12 @@ local function packHandle(itemId)
 end
 
 local function loadItemTexture(itemId)
-    if not hasD3D then return false; end
-    if texCache[itemId] ~= nil then return texCache[itemId]; end
-    if itemId == nil or itemId == 0 then texCache[itemId] = false; return false; end
-
     local item = AshitaCore:GetResourceManager():GetItemById(itemId);
     if item == nil or item.ImageSize == nil or item.ImageSize == 0 then
-        texCache[itemId] = false;
-        return false;
+        return nil;
     end
 
-    pcall(function()
+    local ok, texture, handle = pcall(function()
         local ptr = ffi.new('IDirect3DTexture8*[1]');
         if (C.D3DXCreateTextureFromFileInMemoryEx(
                 d3d8dev, item.Bitmap, item.ImageSize,
@@ -87,13 +81,10 @@ local function loadItemTexture(itemId)
                 C.D3DX_DEFAULT, C.D3DX_DEFAULT,
                 0xFF000000, nil, nil, ptr) == C.S_OK) then
             local tex = d3d.gc_safe_release(ffi.cast('IDirect3DTexture8*', ptr[0]));
-            texCache[itemId]   = tex;
-            texHandles[itemId] = tonumber(ffi.cast('uint32_t', tex));
+            return tex, tonumber(ffi.cast('uint32_t', tex));
         end
     end);
-
-    if texCache[itemId] == nil then texCache[itemId] = false; end
-    return texCache[itemId];
+    if ok then return texture, handle; end
 end
 
 -- The imgui.Image handle for an item's icon, loading the texture on first use.
@@ -103,8 +94,10 @@ icons.handleOf = function(itemId)
     if itemId == nil or itemId == 0 then return nil; end
     local override = packHandle(itemId);
     if override ~= nil then return override; end
-    if loadItemTexture(itemId) == false then return nil; end
-    return texHandles[itemId];
+    if not hasD3D then return nil; end
+    local entry = cache.get(itemId);
+    if entry then return entry.handle; end
+    return cache.insert(itemId, loadItemTexture(itemId));
 end
 
 -- The 8-element wheel: the icon for VIRTUAL slot entries (dlac:AutoIridescence /
@@ -157,18 +150,7 @@ icons.renderIcon = function(itemId, size, rec)
     imgui.SameLine(0, 6);
 end
 
--- Release every cached texture (addon unload).
-icons.release = function()
-    for _, tex in pairs(texCache) do
-        if tex and tex ~= false then
-            pcall(function()
-                ffi.gc(tex, nil);
-                tex:Release();
-            end);
-        end
-    end
-    texCache   = {};
-    texHandles = {};
-end
+icons.advance = cache.advance;
+icons.release = cache.release;
 
 return icons;

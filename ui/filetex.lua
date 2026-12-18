@@ -19,27 +19,23 @@ if has then
     end);
 end
 
-local cache, tried, keep = {}, {}, {};
+local cache = require('dlac\\ui\\iconcache')();
 local queue, queued = {}, {};
 
--- name -> assets/<name>.png handle (loaded once). nil on any failure.
--- CRITICAL: retain the texture OBJECT in `keep` -- storing only the numeric
--- handle lets Lua GC the object, D3D frees the texture, and imgui then draws a
--- dangling pointer -> hard crash. (This was the header-icon crash.)
+-- name -> assets/<name>.png handle (cached while resident). nil on any failure.
 local function loadAsset(name)
     if not has or dev == nil then return nil; end
-    if tried[name] then return cache[name]; end
-    tried[name] = true;
-    pcall(function()
+    local entry = cache.get(name);
+    if entry then return entry.handle; end
+    local ok, texture, handle = pcall(function()
         local path = string.format('%saddons\\dlac\\%s.png', AshitaCore:GetInstallPath(), name);
         local ptr = ffi.new('IDirect3DTexture8*[1]');
         if ffi.C.D3DXCreateTextureFromFileA(dev, path, ptr) == 0 then   -- S_OK
             local tex = d3d.gc_safe_release(ffi.cast('IDirect3DTexture8*', ptr[0]));
-            keep[name] = tex;                                   -- prevent GC of the texture
-            cache[name] = tonumber(ffi.cast('uint32_t', tex));
+            return tex, tonumber(ffi.cast('uint32_t', tex));
         end
     end);
-    return cache[name];
+    return cache.insert(name, ok and texture, handle);
 end
 
 function M.handle(name)
@@ -56,11 +52,13 @@ end
 function M.queuedPackHandle(pack, name)
     if not has or dev == nil then return nil; end
     local key = 'servers\\' .. pack .. '\\assets\\' .. name;
-    if not tried[key] and not queued[key] then
+    local entry = cache.get(key);
+    if entry then return entry.handle; end
+    if not queued[key] and #queue < 512 then
         queued[key] = true;
         queue[#queue + 1] = key;
     end
-    return cache[key];
+    return nil;
 end
 
 -- Called once per frame by dlac.lua's 'dlac-seed-watch' beat. This module must
@@ -72,12 +70,18 @@ end
 -- traceback). Removing handlers mid-dispatch, or adding other events, is fine
 -- there; adding to the event being dispatched is not.
 function M.pump()
+    cache.advance();
     for _ = 1, 2 do
         if #queue == 0 then break; end
         local key = table.remove(queue, 1);
         queued[key] = nil;
         loadAsset(key);
     end
+end
+
+function M.release()
+    cache.release();
+    queue, queued = {}, {};
 end
 
 return M;
