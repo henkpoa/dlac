@@ -5009,7 +5009,7 @@ function M.candidatesFor(setName, slotName)
             local player = gData.GetPlayer();
             if player == nil then return; end
             local mjL, sjL = u.determineLevels();
-            cctx = { mjLevel = mjL,
+            cctx = { mjLevel = mjL, mainJob = player.MainJob,
                      isDW = u.isDualWieldAvailable(player.MainJob, mjL, player.SubJob, sjL) };
         end);
     end
@@ -6291,10 +6291,11 @@ local function craftMainGuard(cEquip)
         if type(u) ~= 'table' or u.resolveGearName == nil or u.subSlotAllowed == nil then return; end
         local subRec = u.resolveGearName(cEquip.Sub);
         if type(subRec) ~= 'table' then return; end
+        local player = gData and gData.GetPlayer and gData.GetPlayer();
         g = function(mainName)
             local mrec = u.resolveGearName(mainName);
             if type(mrec) ~= 'table' then return false; end   -- unknown name: leave it alone
-            return u.subSlotAllowed(subRec, mrec, {}) ~= true;
+            return u.subSlotAllowed(subRec, mrec, { mainJob = player and player.MainJob }) ~= true;
         end
     end);
     return g;

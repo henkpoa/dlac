@@ -235,6 +235,7 @@ function M.rebuildSets(sets)
     -- the job change; without this, that rebuild reads the OLD trait list and
     -- the flatten stays wrong until the next unrelated signal).
     local dwNow = M.isDualWieldAvailable(player.MainJob, newLevel, player.SubJob, newSJLevel) == true;
+    if M._lastFlattenCtx and M._lastFlattenCtx.mainJob ~= player.MainJob then shouldRebuild = true; end
     if dwNow ~= _lastDW then
         shouldRebuild = true;
         _lastDW = dwNow;
@@ -328,7 +329,7 @@ end
 -- that's item identity, not game state).
 --
 -- Equip-time (ctx.building falsy) keeps the strict pairing: H2H main -> NOTHING
--- pairs (the server knocks even a grip off, unlike 2H); 2H main -> Grip only;
+-- pairs (the server knocks even a grip off, unlike 2H); 2H main -> Grip or a pack-gated shield;
 -- 1H main -> Shield always, a 1H weapon only while ctx.dw (the engine makes
 -- this call per cast; the list's shield is the fallback).
 
@@ -375,7 +376,17 @@ function M.subSlotAllowed(subRec, mainRec, ctx)
     if type(mainRec) ~= 'table' then return false; end
     if isH2H(mainRec) then return false; end  -- H2H main: NOTHING pairs -- grips too, unlike 2H
     if mainRec.OneHanded == false then
-        return kind == 'Grip';
+        if kind == 'Grip' then return true; end
+        if kind ~= 'Shield' or not ctx.mainJob then return false; end
+        local ok, gate = pcall(function()
+            return require('dlac\\gear\\stancestats').twoHandShieldGate(ctx.mainJob, mainRec.Type, subRec.Id);
+        end);
+        if not ok or type(gate) ~= 'string' then return false; end
+        -- Watch even an ungated candidate while the buff is down, so a
+        -- status change can switch between this shield and a saved grip.
+        if ctx.stanceSeen then ctx.stanceSeen[string.lower(gate)] = true; end
+        if ctx.stanceOk then return ctx.stanceOk(gate) == true; end
+        return M.stanceActive(gate, M.buffNamesNow());
     end
     if mainRec.OneHanded ~= true then return false; end
     if kind == 'Shield' then return true; end
@@ -516,7 +527,6 @@ function M.slotLadder(slotTable, slotName, currentMain, cctx)
     local out = { items = {}, accs = {} };
     if type(slotTable) ~= 'table' or type(cctx) ~= 'table' then return out; end
     local mjLv = tonumber(cctx.mjLevel) or 0;
-    local dwCtx = { dw = (cctx.isDW == true) };
     local function modeOk(mode)
         if type(cctx.modeOk) == 'function' then return cctx.modeOk(mode) == true; end
         local dsp = M.dispatchModule;
@@ -530,6 +540,8 @@ function M.slotLadder(slotTable, slotName, currentMain, cctx)
         end
         return M.stanceActive(stance, cctx.buffs or nil);
     end
+    local dwCtx = { dw = (cctx.isDW == true), mainJob = cctx.mainJob,
+                    stanceSeen = cctx.stanceSeen, stanceOk = stanceOk };
     local lastVirt, lastBareVirt = nil, nil;
     local ord = 0;
     -- pairs(), not ipairs(), on purpose: the old walk iterated pairs() and the
@@ -905,7 +917,7 @@ function M.BuildDynamicSets(sets)
     -- THIS flatten's context, so a ladder and the flatten it accompanies can
     -- never disagree about level or Dual Wield.
     M._laddersRev = (M._laddersRev or 0) + 1;
-    local cctx = { mjLevel = mjLevel, isDW = isDW, stanceSeen = {} };
+    local cctx = { mjLevel = mjLevel, mainJob = mj, isDW = isDW, stanceSeen = {} };
     M._lastFlattenCtx = cctx;
 
     -- Each dynamic set: every slot's pick IS its ladder's head (stage 1 --

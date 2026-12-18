@@ -5,6 +5,11 @@ end)
 local sp = require('dlac\\gear\\serverpack')
 sp._configLoader = function() return {server='ascensionxi'} end
 sp.init()
+-- The pack reads the boot command once when loaded. No network or game needed.
+local cmd = '--server 127.0.0.1 --local'
+AshitaCore = { GetConfigurationManager = function()
+    return { GetString = function() return cmd end }
+end }
 local hat = {Id=12513, Name="Warlock's Chapeau", Level=50, Jobs={'RDM'}, Stats={Accuracy=1}}
 local other = {Id=99999, Name='Ordinary hat', Level=50, Jobs={'RDM'}, Stats={Accuracy=5}}
 package.loaded['dlac\\gear'] = {Head={hat,other}, NameToObject={}}
@@ -263,10 +268,72 @@ assert(table.concat(stance.gates('RDM'), ',') == "Composure,Duelist's Focus,Duel
 assert(table.concat(stance.gates('WHM'), ',') == 'Afflatus Solace,Afflatus Misery', 'WHM stance gates')
 assert(table.concat(stance.gates('PLD'), ',') == 'Divine Guard,Divine Fury', 'PLD stance gates')
 assert(table.concat(stance.gates('SAM'), ',') == 'Hasso,Seigan', 'SAM stance gates')
-assert(stance.gates('WAR') == nil and stance.gates('BLM') == nil, 'no gates where the pack names none')
+assert(table.concat(stance.gates('WAR'), ',') == 'Defender,Berserk', 'WAR stance gates')
+assert(stance.gates('BLM') == nil, 'no gates where the pack names none')
 assert(#optim.setTypeOptions('WHM', 'normal') == 2, 'WHM keeps Normal and 1-Hit WS only')
 assert(stance.label('WHM') == nil, 'a gates-only job has no Set Type stance')
+local player = { MainJob='WAR', SubJob='MNK', MainJobSync=75, SubJobSync=37 }
+gData = { GetPlayer=function() return player end }
+local u = require('dlac\\utils')
+local buffs = {}
+u.activeBuffNames = function() return buffs end
+u.isDualWieldAvailable = function() return false end
+local function buffChange(b)
+    buffs = b
+    u._buffState.pkt = u._buffState.pkt + 1
+    u._buffState.at = -10
+end
+local small = { Id=12301, Type='Sub', Name='Buckler', Level=45 }
+local grip = { Type='Sub', Name='Tenax Strap', Level=60 }
+local main = { Type='GreatAxe', Name='Bravura', Level=75, OneHanded=false }
+local war = { mainJob='WAR' }
+local function allowed() return u.subSlotAllowed(small, main, war) end
+assert(not allowed(), 'Defender required')
+assert(u.subSlotAllowed(small, main, {building=true}), 'builder stays open')
+buffChange({defender=true})
+for _, t in ipairs({'GreatAxe','GreatSword','Polearm','Staff','Scythe','GreatKatana'}) do
+    main.Type=t
+    assert(allowed(), t)
+    assert(u.subSlotAllowed(grip, main, war))
+    assert(not u.subSlotAllowed(small, main, {mainJob='PLD'}))
+    for _,id in ipairs({12289,12306,12324,0}) do
+        assert(not u.subSlotAllowed({Type='Shield', Id=id}, main, war))
+    end
+end
+for _,bad in ipairs({'Hand-to-Hand', 'Unknown', 'Archery'}) do
+    main.Type=bad
+    assert(not allowed())
+end
+main.Type='Great Axe'
+assert(allowed(), 'legacy spelling')
+main.Type='GreatAxe'
+local sets = { Dynamic = { Tank = { Main={main}, Sub={grip,{gear=small,stance='Defender'}} } } }
+local function checkSub(want)
+    sets = u.rebuildSets(sets)
+    assert(sets.Tank.Sub==want, tostring(sets.Tank.Sub)..' expected '..tostring(want))
+end
+checkSub('Buckler')
+buffChange({berserk=true})
+checkSub('Tenax Strap')
+sets.Dynamic.Tank.Sub={small}
+u.BuildDynamicSets(sets)
+assert(u._stanceWatch.defender and not sets.Tank.Sub, 'implicit gate stays watched')
+buffChange({defender=true})
+checkSub('Buckler')
+player.MainJob='SAM'
+checkSub(nil)
+player.MainJob='WAR'
+checkSub('Buckler')
+buffChange(nil)
+checkSub(nil)
+buffChange({defender=true})
+for _,boot in ipairs({'','--server 127.0.0.10','--server other'}) do
+    cmd = boot
+    local pack = dofile('servers/ascensionxi/stances.lua')
+    assert(not pack.WAR.twoHandShield, 'Local only')
+end
 sp.active = function() return 'cexi' end
+assert(not allowed(), 'no paired shields off AXI')
 assert(stance.apply(hat,hat.Stats,ctx)==hat.Stats, 'AXI only')
 assert(stance.label('RDM') == nil and stance.label('RDM','composure') == nil, 'no stance menu row off AXI')
 assert(stance.label('PLD','divineguard') == nil, 'nor a Paladin one')

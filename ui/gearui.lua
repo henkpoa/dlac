@@ -1055,7 +1055,7 @@ local function subCandidateOk(subRec, mainRec, mainJob, mainLevel, subJob, subLe
     local ok, utils = pcall(require, "dlac\\utils");
     if ok and type(utils) == 'table' and type(utils.subSlotAllowed) == 'function' then
         local r; local pok = pcall(function()
-            r = utils.subSlotAllowed(subRec, mainRec, { dw = dw, building = building, copies = copies });
+            r = utils.subSlotAllowed(subRec, mainRec, { dw = dw, building = building, copies = copies, mainJob = mainJob });
         end);
         if pok and type(r) == 'boolean' then return r; end
     end
@@ -2921,14 +2921,15 @@ local function previewCctx(mainLevel)
         return { mjLevel = tonumber(mainLevel) or 0, isDW = true, modeOk = entryModeOk,
                  stanceOk = M._entryStanceOk };
     end
-    local isDW = false;
+    local isDW, job = false, nil;
     pcall(function()
         local utils = require("dlac\\utils");
         local p = (gData.GetPlayerFrame or gData.GetPlayer)();
         local _, sjL = utils.determineLevels();
+        job = p.MainJob;
         isDW = utils.isDualWieldAvailable(p.MainJob, tonumber(mainLevel) or 0, p.SubJob, sjL) == true;
     end);
-    return { mjLevel = tonumber(mainLevel) or 0, isDW = isDW, modeOk = entryModeOk,
+    return { mjLevel = tonumber(mainLevel) or 0, mainJob = job, isDW = isDW, modeOk = entryModeOk,
              stanceOk = M._entryStanceOk };
 end
 
