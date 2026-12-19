@@ -9763,7 +9763,7 @@ end)();
     end };
     check('SG1 the job\'s stances are offered', table.concat(gearui._stanceGateOptions('RDM'), ','),
         "Composure,Duelist's Focus,Duelist's Trance");
-    check('SG2 a job without stances gets none', #gearui._stanceGateOptions('WAR'), 0);
+    check('SG2 a job without stances gets none', #gearui._stanceGateOptions('BLM'), 0);
     package.loaded['dlac\\gear\\stancestats'] = { gates = function() error('pack unreadable'); end };
     check('SG3 a failing pack read offers none', #gearui._stanceGateOptions('RDM'), 0);
     package.loaded['dlac\\gear\\stancestats'] = savedSS;
