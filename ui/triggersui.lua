@@ -167,6 +167,8 @@ local COND_DEFS = {
     Default = {
         { key = 'status', kind = 'list', items = { 'Engaged', 'Resting', 'Idle' } },
         MOB_TAGGED_COND,
+        { key = 'arcaneResonance', label = 'Arcane Resonance', service = 'arcaneResonance', kind = 'fixed', value = true,
+          hint = 'Wear this set just before you recover MP. Adding this condition gives you\n1.2 seconds to swap. Bladeburst keeps its two-second delay.\nDefault waits for action gear. Set up your usual gear for when it ends.' },
         { key = 'moving', kind = 'flag' },
         { key = 'inTown', kind = 'flag',
           hint = 'you are standing in a town -- pair with status = Idle to show off\nyour gear in the cities. The town list is server-derived (data/zones.lua):\nevery city plus Nashmau, Celennia Memorial Library, Mog Garden.' },
@@ -1917,6 +1919,7 @@ local COND_COLORS = {
     intown = { 0.50, 0.82, 0.92, 1.0 },   -- location gate (v84): a teal-blue beside status/moving
     innationcontrol = { 0.50, 0.82, 0.92, 1.0 },   -- the other location gate (v177): inTown's colour
     mobtagged = { 0.95, 0.78, 0.35, 1.0 },
+    arcaneresonance = { 0.50, 0.82, 0.92, 1.0 },
     mode = { 0.80, 0.60, 1.00, 1.0 },
     skill = { 0.55, 0.85, 0.55, 1.0 },
     magictype = { 0.45, 0.80, 0.75, 1.0 }, abilitytype = { 0.45, 0.80, 0.75, 1.0 },
@@ -2006,6 +2009,7 @@ local PSTATE_KEYS = {
     -- your nation and feature\conquest's region owners on this side too.
     innationcontrol = true,
     mobtagged = true,
+    arcaneresonance = true,
 };
 -- LAC's EntityStatus resolution (constants.lua:236 via ResolveString's +1):
 -- raw entity status 0 Idle / 1 Engaged / 2-3 Dead / 4 Zoning / 33 Resting.
@@ -3077,8 +3081,8 @@ local function renderTrigAddPopup()
         else
             for di, d in ipairs(defs) do
                 local cs = CASCADES[d.kind];
-                if cs ~= nil and not cascadeListed(cs) then
-                    -- no server pack answers this cascade here: leave it out
+                if not cascadeListed(cs or d) then
+                    -- The active pack does not provide this condition.
                 elseif cs ~= nil then
                     -- Every cascade shares one shape; only the parameter list
                     -- and the picked-index slot differ (v63, v175).
