@@ -44,6 +44,18 @@ function M.gates(job)
     return (type(g) == 'table' and #g > 0) and g or nil;
 end
 
+-- An implicit gate for paired equipment. LAC can load the gear engine in
+-- its own state before the UI initializes the pack.
+local twoHandSkills = { greataxe=true, greatsword=true, scythe=true, polearm=true, greatkatana=true, staff=true };
+function M.twoHandShieldGate(job, skill, id)
+    if type(skill) ~= 'string' or not twoHandSkills[skill:lower():gsub('%W', '')] then return nil; end
+    require('dlac\\gear\\serverpack').init();
+    local rows = data();
+    local t = rows and rows[job];
+    local rule = t and t.twoHandShield;
+    if rule and rule.ids[tonumber(id)] then return rule.gate; end
+end
+
 -- Every stance bonus the pack gives this piece, as { { label, stats } }:
 -- jobs in name order, each job's stances in TYPES (menu) order. The hover
 -- card lists them whatever set or job is in view; apply() is what counts them.

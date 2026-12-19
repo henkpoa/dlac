@@ -23,6 +23,32 @@
 -- (client/sources/rdm-abilities), Afflatus Solace 417, Afflatus Misery 418,
 -- Divine Guard 654, Divine Fury 655 (client/sources/pld-divine-guard),
 -- Hasso 353, Seigan 354.
+-- Trial server only. A shared install can also connect to ordinary servers.
+local function localTrial()
+    local ok, cmd = pcall(function()
+        return AshitaCore:GetConfigurationManager():GetString('boot', 'ashita.boot', 'command');
+    end);
+    return ok and type(cmd) == 'string' and (' ' .. cmd .. ' '):find('%s%-%-server%s+127%.0%.0%.1%s') ~= nil;
+end
+
+-- item_equipment: WAR bit, level <= 75, Sub slot, shield size 1.
+-- The catalog calls both grips and shields Sub and omits shield size.
+local smallShields = {
+    [10807] = true, [10808] = true, [10809] = true, [10810] = true, [10811] = true,
+    [10812] = true, [12299] = true, [12300] = true, [12301] = true, [12302] = true,
+    [12303] = true, [12304] = true, [12325] = true, [12327] = true, [12335] = true,
+    [12337] = true, [12340] = true, [12342] = true, [12347] = true, [12348] = true,
+    [12349] = true, [12353] = true, [12361] = true, [12371] = true, [12372] = true,
+    [12373] = true, [12375] = true, [12389] = true, [12390] = true, [12394] = true,
+    [12395] = true, [12396] = true, [12397] = true, [12399] = true, [12400] = true,
+    [12401] = true, [12402] = true, [12413] = true, [12414] = true, [12415] = true,
+    [16176] = true, [16187] = true, [26410] = true, [26411] = true, [26412] = true,
+    [26418] = true, [26423] = true, [26428] = true, [26433] = true, [26438] = true,
+    [26443] = true, [26448] = true, [26453] = true, [26458] = true, [26489] = true,
+    [27623] = true, [27631] = true, [27632] = true, [28650] = true, [28651] = true,
+    [28652] = true, [28653] = true, [28655] = true, [28661] = true, [28670] = true,
+};
+
 return {
     WHM = {
         gates = { 'Afflatus Solace', 'Afflatus Misery' },
@@ -124,6 +150,8 @@ return {
         },
     },
     WAR = {
+        gates = { 'Defender', 'Berserk' },
+        twoHandShield = localTrial() and { gate = 'Defender', ids = smallShields } or nil,
         stance = { -- Berserk (status-effect latent 13, effect 56)
             label = 'Berserk',
             [16678] = { Attack = 10 }, -- Razor Axe
