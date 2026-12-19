@@ -18,7 +18,7 @@
 
 addon.name    = 'dlac';
 addon.author  = 'Mindie';
-addon.version = '2026.12.13c';  -- date of the last shipped change (Ashita prints it at
+addon.version = '2026.12.18a';  -- date of the last shipped change (Ashita prints it at
                                 -- load) -- bump alongside every commit that changes behavior
                                 -- (03f = engine v163: the contest explains its own plan;
                                 --  03g = one floating tray: Teleports + the E-Box crates;
@@ -821,7 +821,9 @@ ashita.events.register('d3d_present', 'dlac-seed-watch', function()
     -- Stable's portraits). Pumped from HERE because ui\filetex is first required
     -- mid-draw, and a handler it registered itself would be added while
     -- d3d_present is dispatching -- which an older Ashita (CatsEyeXI's) answers
-    -- by calling a nil and unloading dlac. Free while the queue is empty.
+    -- by calling a nil and unloading dlac. Both caches retire old draws here.
+    local items = package.loaded['dlac\\ui\\itemicons'];
+    if items and items.advance then items.advance(); end
     pcall(function() require('dlac\\ui\\filetex').pump(); end);
     -- The combat state service's beat (feature\combat): engaged / target /
     -- targetChanged / first-swing, published to subscribers once per dispatch
@@ -1061,6 +1063,8 @@ pcall(function()
     kb.register('dlac:ui', '^k', '/dl ui', 'dlac window');
 end);
 ashita.events.register('unload', 'dlac-unbind', function()
+    local files = package.loaded['dlac\\ui\\filetex'];
+    if files and files.release then files.release(); end
     pcall(function() require('dlac\\feature\\keybinds').releaseAll(); end);
 end);
 
