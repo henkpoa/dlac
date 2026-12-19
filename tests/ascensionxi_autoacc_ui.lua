@@ -179,6 +179,18 @@ level, text = monitor.status();
 check('UI-02 row level', level, 1);
 check('UI-02 row text', text, 'live -- 1 piece released');
 
+-- UI-02a: the AXI server supplies the personal cap, even on a different main job.
+do
+    check('UI-02a ordinary cap has no perk', tipHas('Cap', 'Flawless Technique'), false);
+    local oldCap, oldRate = main.capBp, main.thresholdBp;
+    main.capBp, main.thresholdBp = 10000, 10000;
+    render();
+    check('UI-02a cap and hit can reach 100%', has('|100%%|'), true);
+    check('UI-02a cap at 382 instead of 372', has('|382|') and has('1 spare'), true);
+    check('UI-02a explains the personal cap', tipHas('Cap', 'Flawless Technique'), true);
+    main.capBp, main.thresholdBp = oldCap, oldRate;
+end
+
 -- UI-03: the prediction check, in the AutoAcc hover, in a sentence.
 local rows = { [0] = { acc = 376, threshold = 9500, measuredAcc = 376, measuredThreshold = 9500 } };
 rep.prediction = { verdict = 'waiting', release = { Ring1 = 'Rajas Ring' }, rows = {} };
