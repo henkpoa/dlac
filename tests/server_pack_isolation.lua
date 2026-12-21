@@ -29,6 +29,8 @@ local mods = require('dlac\\feature\\servermods');
 mods.load();
 assert(#ledger.failed == 0, ledger.failed[1] and ledger.failed[1].err);
 assert(table.concat(mods.list(), ',') == 'gamemode,prestige,ebox,giftbox');
+assert(not mods.get('brdsongs') and not sp.service('mainMP'))
+assert(require('dlac\\gear\\nativemp').get(1, 10, 75) == 0, 'CEXI Bard has no native MP')
 assert(not mods.get('stable') and not sp.service('bstGauge'));
 for _ = 1, 60 do mods.pump(); end
 assert(packets == 0, 'idle CEXI must not send AXI Stable queries');

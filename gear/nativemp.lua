@@ -79,8 +79,10 @@ M.SJ_MP_DIVISOR       = 2;      -- settings map.SJ_MP_DIVISOR (retail half)
 M.PLAYER_MP_MULT      = 1.0;    -- settings map.PLAYER_MP_MULTIPLIER
 -- A pack tunes both off its own settings (ADR 0035; const mpSjDivisor /
 -- mpPlayerMultiplier). The historical CEXI values above are the fallbacks.
+local service;
 pcall(function()
     local sp = require('dlac\\gear\\serverpack');
+    service = sp.service;
     M.SJ_MP_DIVISOR  = tonumber(sp.const('mpSjDivisor')) or M.SJ_MP_DIVISOR;
     M.PLAYER_MP_MULT = tonumber(sp.const('mpPlayerMultiplier')) or M.PLAYER_MP_MULT;
 end);
@@ -114,6 +116,14 @@ function M.get(race, mjob, mlvl, sjob, slvl, meritMP)
 
     local rg = M.RACE_GRADE[race] or M.RACE_GRADE[1];
     local mg = M.JOB_GRADE[mjob] or 0;
+    -- A server may supply a different main-job grade or racial curve.
+    -- Query at use time so zoning and the current pack can withdraw it.
+    local mainMP = service and service('mainMP');
+    local racialMP;
+    if mainMP then
+        local grade, racial = mainMP(race, mjob, mlvl);
+        mg, racialMP = grade or mg, racial;
+    end
     local sg = (slvl > 0) and (M.JOB_GRADE[sjob] or 0) or 0;
 
     local upTo60 = (mlvl < 60) and (mlvl - 1) or 59;
@@ -127,7 +137,7 @@ function M.get(race, mjob, mlvl, sjob, slvl, meritMP)
             raceStat = pool(rg, slvl - 1, 0) / M.SJ_MP_DIVISOR;
         end
     else
-        raceStat = pool(rg, upTo60, over60);
+        raceStat = racialMP or pool(rg, upTo60, over60);
     end
 
     local jobStat  = (mg ~= 0) and pool(mg, upTo60, over60) or 0;

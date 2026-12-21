@@ -1,0 +1,225 @@
+table.insert(package.searchers or package.loaders, 1, function(name)
+    local rel = name:match('^dlac\\(.+)$')
+    if rel then return loadfile((rel:gsub('\\', '/')) .. '.lua') end
+end)
+local base = 'dlac\\servers\\ascensionxi\\modules\\brdsongs\\'
+local wire, client = require(base .. 'wire'), require(base .. 'client')
+-- Version 2: one row (Bard), no strength rows, no always-overwrite families.
+local function state(revision)
+    return string.char(2, 1, 50, 100, revision or 1, 0, 1, 0, 0, 0, 0, 0,
+        123, 0, 0, 0, 198, 0, 0, 0, 1, 4) .. 'Bard'
+end
+local function hex(text)
+    return (text:gsub('(%x%x) ?', function(h) return string.char(tonumber(h, 16)) end))
+end
+-- A 0x1E0 frame the way Ashita hands it over: the header carries the padded
+-- size, and the buffer runs on past the packet with bytes that are not ours.
+local function frame(op, seq, body)
+    local s = string.char(op, seq, 0, 0) .. body
+    s = s .. string.rep('\0', (4 - (4 + #s) % 4) % 4)
+    local header = 0x1E0 + (4 + #s) / 4 * 512
+    return string.char(header % 256, math.floor(header / 256), 0x12, 0x34) .. s .. 'ASHITA BUFFER TAIL'
+end
+local function packet(op, seq, revision)
+    return frame(op, seq, state(revision))
+end
+local request = wire.request(3, 2, 0x12345678, 198, 199)
+assert(#request == 20 and request[9] == 2 and request[11] == 0x78 and request[14] == 0x12)
+-- The always-overwrite list: bit = family - 195 (Hymnus 218, Mazurka 219).
+local always = wire.toggle(wire.toggle(0, 218), 219)
+assert(always == 2 ^ 23 + 2 ^ 24 and wire.has(always, 218) and not wire.has(always, 198))
+assert(wire.toggle(always, 218) == 2 ^ 24)
+local alwaysRequest = wire.request(4, 4, always)
+assert(alwaysRequest[10] == 4 and alwaysRequest[13] == 0x80 and alwaysRequest[14] == 0x01)
+local decoded = wire.decode(state())
+assert(decoded.active and decoded.momentum == 50 and decoded.rows[1].name == 'Bard')
+assert(wire.decode(state() .. '\0\0').rows[1].id == 123)
+assert(not wire.decode(state():sub(1, -2)))
+assert(not wire.decode(state() .. '\1'))
+assert(not wire.decode(state() .. '\0\0\0\0'))
+assert(wire.newer(0, 65535) and not wire.newer(65535, 0))
+assert(wire.payload(packet(wire.STATE, 0, 1)) == state(1) .. '\0\0', 'payload ends at the header size')
+assert(not wire.payload(string.rep('\0', 4) .. string.char(wire.STATE, 0, 0, 0) .. state()), 'a zero size is no frame')
+-- A state the server sent in xi_test (a party member on Minuet twice, Hymnus and
+-- Mazurka always overwrite), as the packet carries it.
+local served = hex('02 00 00 64 00 00 02 03 00 00 80 01 00 2d 31 01 00 00 00 00 01 09 54 32 30 30 30 30 30 30 30 01 2d 31 01 c6 00 c6 00 01 09 54 32 30 30 30 30 30 30 31 c6 00 64 01 da 00 64 02 db 00 64 02')
+local live = wire.decode(wire.payload(frame(wire.STATE, 0, served)))
+assert(live, 'a real server state decodes')
+assert(not live.active and live.always == 2 ^ 23 + 2 ^ 24 and #live.rows == 2
+    and live.rows[2].first == 198 and live.rows[2].second == 198 and #live.strength == 3
+    and live.strength[1].family == 198 and live.strength[1].people == 1
+    and live.strength[2].family == 218 and live.strength[2].percent == 100, 'its fields decode')
+assert(not wire.decode(served:sub(1, -2)), 'a cut strength row is refused')
+local now, sent, abandoned, replies, pushes = 0, 0, 0, 0, 0
+client._clock = function() return now end
+client._send = function() sent = sent + 1 return true end
+client._abandon = function() abandoned = abandoned + 1 end
+client._received = function() replies = replies + 1 end
+client._notePush = function() pushes = pushes + 1 end
+client.reset()
+client.pump(true)
+assert(sent == 0)
+now = 2
+client.pump(true)
+assert(sent == 1)
+local seq = client.pending.seq
+client.receive(packet(wire.REQUEST, seq + 1, 1))
+assert(client.pending)
+client.receive(packet(wire.REQUEST, seq, 1))
+assert(client.ready and client.state.momentum == 50 and not client.pending)
+client.receive(packet(wire.STATE, 0, 2))
+client.receive(packet(wire.STATE, 0, 1))
+assert(client.state.revision == 2 and pushes == 2)
+client.enqueue(2, 123, 198, 199)
+client.pump(true)
+assert(sent == 2)
+for _ = 1, 3 do now = now + 3 client.pump(true) end
+assert(not client.ready and not client.pending and abandoned == 1)
+client.pump(false)
+assert(client.state == nil)
+-- A state it cannot read waits 5 s before asking again, not one reply.
+client.reset()
+now = now + 10
+client.pump(true)
+local bad = client.pending.seq
+client.receive(frame(wire.REQUEST, bad, 'bad'))
+assert(client.error == 'Invalid Bard state.' and not client.pending)
+local before = sent
+now = now + 4
+client.pump(true)
+assert(sent == before, 'asked again within 5 s of an unreadable state')
+now = now + 2
+client.pump(true)
+assert(sent == before + 1, 'did not ask again after 5 s')
+client.reset()
+local transport = require('dlac\\servers\\ascensionxi\\transport')
+assert(transport.producerOf(0xD4) == 'bard songs')
+assert(transport.producerOf(0xDC) == 'bard songs')
+print('Bard codec, shared-channel ownership, retries and stale-state checks passed')
+
+local handlers, grey, combos, ended, title = {}, 0, 0, 0, nil
+local texts, checkboxes, dots, selectables = {}, 0, 0, 0
+local pushedColours, pushedVars, failBody = 0, 0, false
+local clicked, released, current, pick = false, false
+local previews = {}
+-- uistyle builds its theme from these ids, so the stub binding needs a few.
+ImGuiCol_Text, ImGuiCol_WindowBg, ImGuiCol_Button = 0, 2, 21
+ashita = { events = { register = function(_, name, callback) handlers[name] = callback end } }
+AshitaCore = { GetMemoryManager = function()
+    return { GetPlayer = function() return { GetMainJob = function() return 10 end } end }
+end }
+ImGuiStyleVar_FrameRounding, ImGuiStyleVar_FramePadding, ImGuiStyleVar_PopupRounding = 12, 11, 9
+ImGuiComboFlags_NoArrowButton = 32
+package.loaded.imgui = {
+    PushStyleVar = function() pushedVars = pushedVars + 1 end,
+    PopStyleVar = function(n) pushedVars = pushedVars - n end,
+    CalcTextSize = function(s) return { #s * 8, 14 } end,
+    GetFrameHeight = function() return 22 end, SetCursorScreenPos = function() end,
+    InvisibleButton = function() return false end,
+    Begin = function(name) title = name return true end,
+    End = function() ended = ended + 1 end,
+    PushStyleColor = function() pushedColours = pushedColours + 1 end,
+    PopStyleColor = function(n) pushedColours = pushedColours - (n or 1) end,
+    TextUnformatted = function(text) assert(not text:lower():find('saving')) end,
+    TextColored = function(colour, text)
+        assert(not text:lower():find('saving'))
+        texts[#texts + 1] = text
+    end,
+    IsItemHovered = function() return true end,
+    IsMouseClicked = function() return clicked end,
+    IsMouseReleased = function() return released end,
+    IsMouseDragging = function() return false end,
+    SetTooltip = function() end,
+    Checkbox = function() checkboxes = checkboxes + 1 return false end,
+    GetCursorScreenPos = function() return 0, 0 end,
+    GetFontSize = function() return 14 end,
+    GetWindowDrawList = function() return { AddCircleFilled = function() dots = dots + 1 end,
+        AddLine = function() end, AddRectFilled = function() end, AddText = function(_, _, colour, text)
+            if failBody then error('draw failed') end
+            if text == 'Alliance' and colour[1] == .52 then grey = grey + 1 end
+            texts[#texts + 1] = text
+        end } end,
+    GetColorU32 = function(c) return c end,
+    Dummy = function() end,
+    ProgressBar = function() end,
+    Button = function() return false end,
+    Separator = function() end,
+    SameLine = function() end,
+    SetNextItemWidth = function() end,
+    BeginCombo = function(id, preview, flag)
+        assert(flag == 32 and not preview:lower():find('saving'))
+        current, previews[id] = id, preview
+        combos = combos + 1
+        return true
+    end,
+    EndCombo = function() end,
+    Selectable = function(song)
+        selectables = selectables + 1
+        return pick and pick[1] == current and pick[2] == song
+    end,
+}
+local helper = require(base .. 'init')
+client.state, client.ready, client.pending, client.queue = decoded, true, nil, {}
+client.state.rows[2] = { id = 456, name = 'Alliance', first = 198, second = 0, eligible = false }
+local pushes = 0
+local stubPush = package.loaded.imgui.PushStyleColor
+clicked = true
+helper._render()
+clicked, released = false, true
+helper._render()
+released = false
+assert(combos == 0 and ended == 2 and dots > 0 and pushedColours == 0, 'compact lyre and balanced theme')
+ended = 0
+package.loaded.imgui.PushStyleColor = function(...) pushes = pushes + 1 return stubPush(...) end
+helper._render()
+local families = require(base .. 'families')
+assert(grey == 1 and combos == 5 and ended == 1, 'grey alliance rows must still offer two selectors')
+assert(selectables == 4 * #families, 'each picker offers every song, the other slot\'s included')
+assert(checkboxes == #families - 1, 'the always-overwrite list offers every song')
+assert(title == 'dlac -- Bard Songs##dlac_bard', 'the window follows dlac naming')
+assert(pushes > 3 and pushedColours == 0 and pushedVars == 0, 'the window draws inside the dlac theme and pops all of it')
+failBody = true
+helper._render()
+failBody = false
+assert(ended == 2 and pushedColours == 0 and pushedVars == 0 and texts[#texts]:find('draw failed'), 'a failing draw still ends the window and pops the theme')
+-- Edit both slots while the first packet is in flight. All five combos
+-- must remain visible, including the unrelated second party member.
+local a, b = '##song123:1', '##song123:2'
+pick = { a, 'Madrigal' }
+helper._render()
+assert(client.queue[1][3] == 199)
+client._send = function() return true end
+client._clock = function() return 1000 end
+client.pump(true)
+assert(client.pending and client.pending.command == 2)
+pick = { b, 'Ballad' }
+helper._render()
+pick, combos = nil, 0
+helper._render()
+assert(combos == 5 and previews[a] == 'Madrigal' and previews[b] == 'Ballad')
+assert(client.queue[1][3] == 199 and client.queue[1][4] ~= 0)
+local refused = string.char(0, 0, 0, 0, wire.REQUEST, client.pending.seq, 2, 0)
+client.receive(refused)
+assert(not client.pending and #client.queue == 0 and client.error:find('refused'))
+helper._render()
+assert(previews[a] == 'Minuet' and previews[b] == 'None', 'failed edit restores server values')
+client.error = nil
+-- Support strength and stance are intentionally absent in the expanded editor.
+texts = {}
+client.state = { active = false, momentum = 0, revision = 9, rows = {}, always = 0,
+    strength = { { family = 198, percent = 50, people = 12 } } }
+helper._render()
+assert(#texts == 1 and texts[1] == 'Always overwrite', 'no empty tracking or strength header')
+local malformed = { id = 0x1E0, data = string.rep('\0', 4) .. string.char(0xDC, 0, 0, 0) .. 'bad' }
+handlers.dlac_axi_bard_packet(malformed)
+assert(malformed.blocked)
+handlers.dlac_axi_bard_packet({ id = 0x00B })
+assert(client.state == nil and not client.ready)
+handlers.dlac_axi_bard_packet({ id = 0x1E0, data = packet(wire.STATE, 0, 3) })
+assert(client.state == nil, 'late push after zoning must not restore stale roster')
+local direct = 0
+client._direct = function(bytes) direct = direct + 1 assert(bytes[10] == 3) end
+client.ready = true
+client.shutdown()
+assert(direct == 1 and not client.ready)
+print('Bard helper theme, rendering, grey editable rows, zone reset and unload checks passed')

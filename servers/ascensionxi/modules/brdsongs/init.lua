@@ -1,0 +1,110 @@
+-- AscensionXI Bard selector. /dl bard toggles the helper window.
+local base = 'dlac\\servers\\ascensionxi\\modules\\brdsongs\\'
+local client = require(base .. 'client')
+local editor = require(base .. 'editor')
+local mini = require(base .. 'mini')
+local transport = require('dlac\\servers\\ascensionxi\\transport')
+local imgui = require('imgui')
+local hud = require('dlac\\feature\\gamehud')
+client._clock, client._received = transport._clock, transport.received
+client._abandon, client._notePush = transport.abandon, transport.notePush
+client._send = function(packet) return transport.send(packet, 'bard songs') end
+client._direct = function(packet) AshitaCore:GetPacketManager():AddOutgoingPacket(0x1E0, packet) end
+local shown = { true }
+local expanded, pressed = false, false
+
+-- Only the new Bard server supplies native MP. In the era race table,
+-- Elvaan and Galka change slope at 31 as well as 61.
+require('dlac\\gear\\serverpack').provide('mainMP', function(race, job, level)
+    if job ~= 10 or not client.detail then return end
+    local early = math.min(level - 1, 29)
+    local late = math.max(0, level - 60)
+    if race == 8 then return 6, 4 + early + late end
+    if race == 3 or race == 4 then
+        local middle = math.max(0, math.min(level, 60) - 30)
+        return 6, 8 + early * 2 + middle * 3 + late
+    end
+    return 6 -- Paladin's F grade
+end)
+
+local function try(name)
+    local ok, m = pcall(require, name)
+    return (ok and type(m) == 'table') and m or nil
+end
+
+-- This window draws from its own present hook, outside gearui's frame, so it
+-- opens the same theme and UI-scale brackets gearui puts around dlac's windows.
+local style, scale = try('dlac\\ui\\uistyle'), try('dlac\\ui\\uiscale')
+local function px(n) return scale and scale.px(n) or n end
+
+local function isBard()
+    local ok, job = pcall(function() return AshitaCore:GetMemoryManager():GetPlayer():GetMainJob() end)
+    return ok and job == 10
+end
+local function tip(text)
+    if imgui.IsItemHovered() then imgui.SetTooltip((text:gsub('%%', '%%%%'))) end
+end
+local function drawBody()
+    local player = AshitaCore:GetMemoryManager():GetPlayer()
+    local level = player.GetMainJobLevel and player:GetMainJobLevel() or 0
+    local s = math.max(px(100) / 100, imgui.GetFontSize() / 18)
+    if editor.draw(imgui, client, s, level) then
+        expanded, pressed = false, false
+    end
+end
+local function drawMini()
+    local x, y = imgui.GetCursorScreenPos()
+    if type(x) == 'table' then y = x[2] or x.y; x = x[1] or x.x end
+    local font = imgui.GetFontSize()
+    local scaleFactor = math.max(px(100) / 100, font / 18)
+    -- Dummy leaves the background draggable. Only a stationary release opens it.
+    imgui.Dummy({ mini.width * scaleFactor, mini.height * scaleFactor })
+    local hovered = imgui.IsItemHovered()
+    if imgui.IsMouseClicked(0) then pressed = hovered end
+    if pressed and imgui.IsMouseDragging(0) then pressed = false end
+    if imgui.IsMouseReleased(0) then
+        expanded, pressed = pressed and hovered, false
+    end
+    mini.panel(imgui.GetWindowDrawList(), imgui.GetColorU32, x, y, scaleFactor, font,
+        client.state, client.detail, hovered, client.error ~= nil)
+    if hovered then
+        local hint = client.error or (client.state and client.state.active and mini.hint(client.state, client.detail) or 'Bard songs')
+        tip(hint .. '\nClick to open. Drag to move.')
+    end
+end
+local function flag(name) return rawget(_G, 'ImGuiWindowFlags_' .. name) or 0 end
+local function drawWindow()
+    local flags = flag('AlwaysAutoResize') + flag('NoCollapse') + flag('NoFocusOnAppearing')
+        + flag('NoTitleBar') + flag('NoBackground') + flag('NoResize')
+    if not expanded then flags = flags + flag('NoScrollbar') end
+    if imgui.Begin('dlac -- Bard Songs##dlac_bard', shown, flags) then
+        local ok, err = pcall(expanded and drawBody or drawMini)
+        if not ok then pcall(imgui.TextColored, { 1, .52, .41, 1 }, 'render error: ' .. tostring(err)) end
+    end
+    imgui.End()
+    if not shown[1] then shown[1], expanded, pressed = true, false, false end
+end
+-- The style and font stacks are shared with every other addon, so both
+-- brackets close on every path, an error in the draw included.
+local function render()
+    if not shown[1] or not isBard() or hud.hidden() then return end
+    if scale then pcall(scale.frameBegin) end
+    local themed = style ~= nil and style.push()
+    pcall(drawWindow)
+    if themed then style.pop() end
+    if scale then pcall(scale.frameEnd) end
+end
+ashita.events.register('packet_in', 'dlac_axi_bard_packet', function(e)
+    if e.id == 0x00A or e.id == 0x00B then client.reset() expanded, pressed = false, false return end
+    if e.id == 0x1E0 and client.receive(e.data_modified or e.data) then e.blocked = true end
+end)
+ashita.events.register('command', 'dlac_axi_bard_command', function(e)
+    local command = tostring(e.command or ''):lower():match('^%s*(.-)%s*$')
+    if command == '/dl bard' or command == '/dlac bard' then
+        shown[1], e.blocked = not shown[1], true
+        expanded, pressed = false, false
+    end
+end)
+ashita.events.register('d3d_present', 'dlac_axi_bard_draw', render)
+ashita.events.register('unload', 'dlac_axi_bard_unload', client.shutdown)
+return { pump = function() client.pump(isBard()) end, _render = render }
