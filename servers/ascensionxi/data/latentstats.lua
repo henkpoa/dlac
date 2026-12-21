@@ -298,6 +298,10 @@ return {
         { stat = "ShieldSkill", add = 5, cond = "PLD_STANCE_EXACTLY", param = 1 },
         { stat = "VIT", add = 4, cond = "PLD_STANCE_EXACTLY", param = 1 },
     },
+    [12647] = {
+        { stat = "Attack", add = 8, cond = "BARD_ALL_FOR_ONE", param = 1 },
+        { stat = "STR", add = 4, cond = "BARD_ALL_FOR_ONE", param = 1 },
+    },
     [12717] = {
         { stat = "HMP", add = 5, cond = "STATUS_EFFECT_ACTIVE", param = 6 },
     },
@@ -657,6 +661,9 @@ return {
     [13852] = {
         { stat = "Regen", add = 2, cond = "WATERSDAY", param = 0 },
     },
+    [13857] = {
+        { stat = "Accuracy", add = 4, cond = "BARD_ALL_FOR_ONE", param = 1 },
+    },
     [13868] = {
         { stat = "Enmity", add = 2, cond = "STATUS_EFFECT_ACTIVE", param = 354 },
         { stat = "Zanshin", add = 2, cond = "STATUS_EFFECT_ACTIVE", param = 353 },
@@ -784,6 +791,9 @@ return {
         { stat = "Enmity", add = 2, cond = "PLD_STANCE_EXACTLY", param = 1 },
         { stat = "STR", add = 3, cond = "PLD_STANCE_EXACTLY", param = 2 },
         { stat = "VIT", add = 3, cond = "PLD_STANCE_EXACTLY", param = 1 },
+    },
+    [13970] = {
+        { stat = "Accuracy", add = 5, cond = "BARD_ALL_FOR_ONE", param = 1 },
     },
     [13972] = {
         { stat = "Accuracy", add = 3, cond = "STATUS_EFFECT_ACTIVE", param = 353 },
@@ -918,6 +928,9 @@ return {
         { stat = "Attack", add = 2, cond = "PLD_STANCE_EXACTLY", param = 2 },
         { stat = "ShieldSkill", add = 2, cond = "PLD_STANCE_EXACTLY", param = 1 },
     },
+    [14098] = {
+        { stat = "Accuracy", add = 3, cond = "BARD_ALL_FOR_ONE", param = 1 },
+    },
     [14100] = {
         { stat = "Enmity", add = 3, cond = "STATUS_EFFECT_ACTIVE", param = 354 },
         { stat = "Zanshin", add = 3, cond = "STATUS_EFFECT_ACTIVE", param = 353 },
@@ -1001,6 +1014,9 @@ return {
         { stat = "Attack", add = 6, cond = "PLD_STANCE_EXACTLY", param = 2 },
         { stat = "DEX", add = 3, cond = "PLD_STANCE_EXACTLY", param = 2 },
         { stat = "Enmity", add = 2, cond = "PLD_STANCE_EXACTLY", param = 1 },
+    },
+    [14223] = {
+        { stat = "StoreTP", add = 3, cond = "BARD_ALL_FOR_ONE", param = 1 },
     },
     [14225] = {
         { stat = "ParryingSkill", add = 5, cond = "STATUS_EFFECT_ACTIVE", param = 354 },
@@ -1417,6 +1433,9 @@ return {
         { stat = "RampartDuration", add = 15, cond = "PLD_STANCE_EXACTLY", param = 1 },
         { stat = "SkillchainDamage", add = 5, cond = "PLD_STANCE_EXACTLY", param = 2 },
     },
+    [15081] = {
+        { stat = "Accuracy", add = 8, cond = "BARD_ALL_FOR_ONE", param = 1 },
+    },
     [15083] = {
         { stat = "Enmity", add = 3, cond = "STATUS_EFFECT_ACTIVE", param = 354 },
         { stat = "MeditateDuration", add = 4, cond = "STATUS_EFFECT_ACTIVE", param = 353 },
@@ -1438,13 +1457,9 @@ return {
         { stat = "Enmity", add = 4, cond = "PLD_STANCE_EXACTLY", param = 1 },
     },
     [15096] = {
-        { stat = "AGI", add = 8, cond = "WEAPON_DRAWN", param = 0 },
-        { stat = "CHR", add = -8, cond = "WEAPON_DRAWN", param = 0 },
-        { stat = "DEX", add = 8, cond = "WEAPON_DRAWN", param = 0 },
-        { stat = "INT", add = -8, cond = "WEAPON_DRAWN", param = 0 },
-        { stat = "MND", add = -8, cond = "WEAPON_DRAWN", param = 0 },
-        { stat = "STR", add = 8, cond = "WEAPON_DRAWN", param = 0 },
-        { stat = "VIT", add = 8, cond = "WEAPON_DRAWN", param = 0 },
+        { stat = "Accuracy", add = 8, cond = "BARD_ALL_FOR_ONE", param = 1 },
+        { stat = "Attack", add = 18, cond = "BARD_ALL_FOR_ONE", param = 1 },
+        { stat = "STR", add = 6, cond = "BARD_ALL_FOR_ONE", param = 1 },
     },
     [15098] = {
         { stat = "Enmity", add = 2, cond = "STATUS_EFFECT_ACTIVE", param = 354 },
@@ -1459,6 +1474,10 @@ return {
         { stat = "Haste", add = 2, cond = "PLD_STANCE_EXACTLY", param = 2 },
         { stat = "ShieldBash", add = 10, cond = "PLD_STANCE_EXACTLY", param = 1 },
         { stat = "VIT", add = 5, cond = "PLD_STANCE_EXACTLY", param = 1 },
+    },
+    [15111] = {
+        { stat = "Accuracy", add = 6, cond = "BARD_ALL_FOR_ONE", param = 1 },
+        { stat = "StoreTP", add = 3, cond = "BARD_ALL_FOR_ONE", param = 1 },
     },
     [15113] = {
         { stat = "Accuracy", add = 4, cond = "STATUS_EFFECT_ACTIVE", param = 353 },
@@ -1480,13 +1499,7 @@ return {
         { stat = "VIT", add = 5, cond = "PLD_STANCE_EXACTLY", param = 1 },
     },
     [15126] = {
-        { stat = "AGI", add = -8, cond = "WEAPON_SHEATHED", param = 0 },
-        { stat = "CHR", add = 8, cond = "WEAPON_SHEATHED", param = 0 },
-        { stat = "DEX", add = -8, cond = "WEAPON_SHEATHED", param = 0 },
-        { stat = "INT", add = 8, cond = "WEAPON_SHEATHED", param = 0 },
-        { stat = "MND", add = 8, cond = "WEAPON_SHEATHED", param = 0 },
-        { stat = "STR", add = -8, cond = "WEAPON_SHEATHED", param = 0 },
-        { stat = "VIT", add = -8, cond = "WEAPON_SHEATHED", param = 0 },
+        { stat = "StoreTP", add = 6, cond = "BARD_ALL_FOR_ONE", param = 1 },
     },
     [15128] = {
         { stat = "Enmity", add = 1, cond = "STATUS_EFFECT_ACTIVE", param = 354 },
@@ -1508,6 +1521,10 @@ return {
     },
     [15139] = {
         { stat = "DEFP", add = 10, cond = "STATUS_EFFECT_ACTIVE", param = 64 },
+    },
+    [15141] = {
+        { stat = "Accuracy", add = 5, cond = "BARD_ALL_FOR_ONE", param = 1 },
+        { stat = "StoreTP", add = 2, cond = "BARD_ALL_FOR_ONE", param = 1 },
     },
     [15143] = {
         { stat = "Attack", add = 5, cond = "STATUS_EFFECT_ACTIVE", param = 353 },

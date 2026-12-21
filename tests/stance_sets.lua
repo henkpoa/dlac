@@ -99,11 +99,13 @@ parity(pld.divinefury, 'PLD_STANCE_EXACTLY', 2, 'Divine Fury')
 local sam = packStances.SAM
 parity(sam.hasso, 'STATUS_EFFECT_ACTIVE', 353, 'Hasso')
 parity(sam.seigan, 'STATUS_EFFECT_ACTIVE', 354, 'Seigan')
+assert(packStances.BRD, 'missing Bard stance bonuses')
+parity(packStances.BRD.stance, 'BARD_ALL_FOR_ONE', 1, 'All for One')
 -- Every stance latent row in the pack belongs to one of those tables: a new
 -- power (Trance only, say) or a new job's stance latent needs a decision.
 for id, rows in pairs(latents) do
     for _, r in ipairs(rows) do
-        if tostring(r.cond):find('_STANCE_', 1, true) then
+        if tostring(r.cond):find('_STANCE_', 1, true) or r.cond == 'BARD_ALL_FOR_ONE' then
             assert(claimed[r.cond .. '@' .. r.param],
                 ('item %d: %s at power %s; decide which Set Type counts it'):format(id, r.cond, tostring(r.param)))
         end
@@ -165,6 +167,14 @@ assert(not stotals.Zanshin and not stotals.StoreTP, "and not Hasso's")
 assert(stance.apply(saotome.Body,{},{level=75,job='WAR',stanceSet=true,stanceType='hasso'}).StoreTP == nil,
     'Samurai rows are Samurai only')
 assert(stance.apply({Id=23297,Level=99,Stats={}},{},hctx).Haste == nil, 'a level 99 piece adds nothing at 75')
+optim.bindSetWeights('BRD','Staff')
+local coat = {Id=15096, Level=74, Stats={CHR=6}}
+assert(oracle.stats(coat,optim.stanceContext(75)).Attack == nil, 'normal sets exclude All for One')
+assert(optim.setSetType('stance'))
+local bard = oracle.setStats({Body=coat},optim.stanceContext(75)).stats
+assert(bard.CHR == 6 and bard.STR == 6 and bard.Attack == 18 and bard.Accuracy == 8)
+assert(oracle.stats(coat,optim.stanceContext(73)).Attack == nil, 'level sync excludes the coat')
+assert(stance.gates('BRD') == nil, 'All for One has no buff icon to gate on')
 optim.setSetType('normal')
 optim.bindSetWeights('RDM','Melee')
 optim.bindSetWeights('RDM','WS')
@@ -224,6 +234,7 @@ assert(labels('BLM','composure') == 'Normal / 1-Hit WS / Composure', 'a Composur
 assert(labels('PLD') == 'Normal / 1-Hit WS / Divine Guard / Divine Fury', labels('PLD'))
 assert(labels('WAR','divinefury') == 'Normal / 1-Hit WS / Berserk / Divine Fury', 'a Paladin stance set elsewhere can be set back')
 assert(labels('SAM') == 'Normal / 1-Hit WS / Hasso / Seigan', labels('SAM'))
+assert(labels('BRD') == 'Normal / 1-Hit WS / All for One', labels('BRD'))
 assert(labels('BLM','seigan') == 'Normal / 1-Hit WS / Seigan', 'a Samurai stance set elsewhere can be set back')
 assert(stance.label('SAM','hasso') == 'Hasso' and stance.label('SAM','seigan') == 'Seigan' and stance.label('SAM') == nil)
 assert(stance.label('RDM','composure') == 'Composure' and stance.label('RDM') == 'Duelist Stance')
@@ -236,6 +247,7 @@ local function lines(id) return table.concat(fmt.stanceLines({Id=id}), ' | ') en
 assert(lines(12642) == 'Composure: Enfeebling Magic Skill+15 | Duelist Stance: Accuracy+5 Attack+5', lines(12642))
 assert(lines(12644) == 'Divine Guard: VIT+4 Enmity+2 Shield Skill+5 | Divine Fury: Accuracy+6 STR+5', lines(12644))
 assert(lines(16678) == 'Berserk: Attack+10', lines(16678))
+assert(lines(13857) == 'All for One: Accuracy+4', lines(13857))
 -- The rapiers' rows are the December 2026 weapon ladder's (AXI #1593). The
 -- stats of one stance come in no fixed order, so each is looked for.
 local function hasAll(id, parts)
@@ -338,6 +350,7 @@ assert(stance.apply(hat,hat.Stats,ctx)==hat.Stats, 'AXI only')
 assert(stance.label('RDM') == nil and stance.label('RDM','composure') == nil, 'no stance menu row off AXI')
 assert(stance.label('PLD','divineguard') == nil, 'nor a Paladin one')
 assert(stance.label('SAM','hasso') == nil and stance.gates('SAM') == nil, 'nor a Samurai one')
+assert(stance.label('BRD') == nil and lines(13857) == '', 'no All for One off AXI')
 assert(lines(12644) == '' and #stance.bonusesOf({Id=12515}) == 0, 'no stance lines off AXI')
 assert(stance.gates('RDM') == nil and stance.gates('PLD') == nil, 'no stance gates off AXI')
 os.remove(tmp)

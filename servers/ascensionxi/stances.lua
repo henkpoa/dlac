@@ -8,7 +8,7 @@
 -- 2026 weapon ladder (AXI #1593, main 2b97fa7424). Add new jobs' stance gear here.
 -- These are conditional DELTAS, never replacements for the catalog stats.
 -- Each job's tables are keyed by the Set Type id that plans with them:
--- 'stance' (the job's main stance), 'composure' (Red Mage's support stance),
+-- 'stance' (the job's main stance, including Bard's All for One), 'composure' (Red Mage's support stance),
 -- 'divineguard' and 'divinefury' (Paladin's two), 'hasso' and 'seigan'
 -- (Samurai's two). `label` names the stance in
 -- the Sets tab's Set Type menu, which offers a type only on jobs that have
@@ -50,6 +50,22 @@ local smallShields = {
 };
 
 return {
+    BRD = {
+        -- brd_af_relic.sql uses a server variable, so there is no buff for a live gate.
+        stance = {
+            label = 'All for One',
+            [13857] = { Accuracy = 4 },
+            [12647] = { STR = 4, Attack = 8 },
+            [13970] = { Accuracy = 5 },
+            [14223] = { StoreTP = 3 },
+            [14098] = { Accuracy = 3 },
+            [15081] = { Accuracy = 8 },
+            [15096] = { STR = 6, Attack = 18, Accuracy = 8 },
+            [15111] = { Accuracy = 6, StoreTP = 3 },
+            [15126] = { StoreTP = 6 },
+            [15141] = { Accuracy = 5, StoreTP = 2 },
+        },
+    },
     WHM = {
         gates = { 'Afflatus Solace', 'Afflatus Misery' },
     },

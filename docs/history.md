@@ -12809,3 +12809,10 @@ See [AXI-293](reference/ascensionxi-catalog-refresh.md) for the pack and checks.
 
 The Ebisu +1 icon now matches the rod's blue finish, gold wraps and
 turquoise glow. It uses the blue Onslaught +1 border.
+
+## 2026-12-21 · AscensionXI Bard gear (2026.12.21b)
+
+The [catalog refresh](reference/ascensionxi-catalog-refresh.md) adds Bard
+Horns and Poles. Choose **All for One** as a Bard Set Type to include the
+extra stats on Choral and Bard's armour in totals and weighted builds.
+Sky gear and the ability picker follow the new server data.

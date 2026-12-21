@@ -4,6 +4,32 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI Bard gear and Sky, December 21, 2026
+
+Version 2026.12.21b uses AscensionXI main `724939f27e2` and the paired
+generator spelling fixes in `codex/bard-addon-catalogs`. See that repo's
+`documentation/custom/dlac-2026-12-21-release.md` for the two PRs and release order.
+
+- 15,559 pieces, 165 icons. The 12 additions are Bard Horns and Poles
+  (20080–20091). The 36 edits cover Paper Knife, Choral and Bard's armour
+  and the Sky job masks. No removals.
+- In Sets choose **All for One** on Bard to plan with the 15 conditional
+  bonuses on ten armour pieces. Normal sets keep the base stats. The
+  server tracks this stance without a buff, so there is no Stance Gate.
+  Keep `stances.lua` in sync with `BARD_ALL_FOR_ONE` in the generated
+  latents. Run `lua tests/stance_sets.lua` to compare both directions.
+- 581 abilities and 553 spells. The picker adds the four Warrior and two
+  Paladin abilities plus Wyvern Recall, adjusts seven Summoner ward levels
+  and uses the client spellings for four Bard songs.
+
+Run the generation steps above via the release routine, then run
+`lua tests/ascensionxi_catalog.lua`, the stance test and pack lint. All
+passed offline. Check the Bard's Jstcorps card and All for One set totals
+on staging after both merges. Roll back the AXI pin to `1ceb7b8` with
+its matching hashes to restore 2026.12.21a.
+
+---
+
 # AscensionXI Fishing Log, December 13, 2026
 
 Version 2026.12.13b adds the Ebisu +1 inventory icon from AXI-293.
