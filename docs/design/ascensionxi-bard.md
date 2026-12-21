@@ -13,6 +13,16 @@ families always overwrite and click a remembered monster name to focus
 Piper's Call. Click it again to return to the nearest match. The editor
 never casts or pulls. Use the game menus or macros for those actions.
 
+In 2026.12.21b select **Settings → Gauges → BRD → Compact** or type
+`/dl gauge compact`. The 60–300% size slider changes the floating bar only.
+Click to edit songs at the usual size. Collapse to return to the selected
+layout. Use `/dl gauge standard` to restore the full bar. Preferences
+live in the character's `brdgauge.lua`. ImGui still remembers the position.
+
+![Standard and Compact Bard displays at 100%](../img/axi-bard-gauge.png)
+
+Offline preview from the Lua draw calls with a simulated game font.
+
 Click the gold note. Original instrument is the default. Choose Une vie
 à t'aimer on horn or flute for all instrument casts or override one
 family. Battle Hymn and Symphony of Life have individual rows. Interludes

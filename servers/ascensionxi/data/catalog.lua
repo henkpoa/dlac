@@ -9893,10 +9893,11 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 15,
+                    DMG = 22,
                     Delay = 195,
-                    AGI = 2,
-                    CHR = 2,
+                    CHR = 4,
+                    MagicAccuracy = 4,
+                    SingingSkill = 3,
                 }
             },
             PapilioKirpan = {
@@ -52864,6 +52865,40 @@ return {
                     Delay = 402,
                 }
             },
+            AwakenedPole = {
+                Name = "Awakened Pole",
+                Level = 40,
+                Id = 20090,
+                Model = 458,
+                Jobs = {"BRD"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 47,
+                    Delay = 366,
+                    STR = 5,
+                    CHR = 5,
+                    Accuracy = 5,
+                    StoreTP = 3,
+                }
+            },
+            AwakenedPole_1 = {
+                Name = "Awakened Pole +1",
+                Level = 50,
+                Id = 20091,
+                Model = 458,
+                Jobs = {"BRD"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 54,
+                    Delay = 366,
+                    STR = 6,
+                    CHR = 6,
+                    Accuracy = 6,
+                    StoreTP = 4,
+                }
+            },
             AwakenedStaff = {
                 Name = "Awakened Staff",
                 Level = 40,
@@ -54220,6 +54255,19 @@ return {
                     INT = 6,
                     MND = 6,
                     MagicAttackBonus = 9,
+                }
+            },
+            ForsakenPole = {
+                Name = "Forsaken Pole",
+                Level = 10,
+                Id = 20086,
+                Model = 298,
+                Jobs = {"BRD"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 11,
+                    Delay = 366,
                 }
             },
             ForsakenStaff = {
@@ -57062,6 +57110,54 @@ return {
                     ThunderResistance = 20,
                     WaterResistance = 20,
                     WindResistance = 20,
+                }
+            },
+            RekindledPole = {
+                Name = "Rekindled Pole",
+                Level = 10,
+                Id = 20087,
+                Model = 458,
+                Jobs = {"BRD"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 22,
+                    Delay = 366,
+                    STR = 2,
+                    CHR = 2,
+                    Accuracy = 2,
+                }
+            },
+            RekindledPole_1 = {
+                Name = "Rekindled Pole +1",
+                Level = 20,
+                Id = 20088,
+                Model = 458,
+                Jobs = {"BRD"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 30,
+                    Delay = 366,
+                    STR = 3,
+                    CHR = 3,
+                    Accuracy = 3,
+                }
+            },
+            RekindledPole_2 = {
+                Name = "Rekindled Pole +2",
+                Level = 30,
+                Id = 20089,
+                Model = 458,
+                Jobs = {"BRD"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 40,
+                    Delay = 366,
+                    STR = 4,
+                    CHR = 4,
+                    Accuracy = 4,
                 }
             },
             RekindledStaff = {
@@ -72795,6 +72891,38 @@ return {
                     MinuetEffect = 3,
                 }
             },
+            AwakenedHorn = {
+                Name = "Awakened Horn",
+                Level = 40,
+                Id = 20084,
+                Model = 154,
+                Jobs = {"BRD"},
+                Type = "WindInstrument",
+                Pair = "42:0",
+                Stats = {
+                    Delay = 240,
+                    SingingSkill = 5,
+                    SongCastTime = 3,
+                    SongDurationBonus = 8,
+                    WindInstrumentSkill = 5,
+                }
+            },
+            AwakenedHorn_1 = {
+                Name = "Awakened Horn +1",
+                Level = 50,
+                Id = 20085,
+                Model = 154,
+                Jobs = {"BRD"},
+                Type = "WindInstrument",
+                Pair = "42:0",
+                Stats = {
+                    Delay = 240,
+                    SingingSkill = 6,
+                    SongCastTime = 5,
+                    SongDurationBonus = 10,
+                    WindInstrumentSkill = 6,
+                }
+            },
             CantabanksHorn = {
                 Name = "Cantabank's Horn",
                 Level = 82,
@@ -73022,6 +73150,18 @@ return {
                 Stats = {
                     Delay = 999,
                     WindInstrumentSkill = 10,
+                }
+            },
+            ForsakenHorn = {
+                Name = "Forsaken Horn",
+                Level = 10,
+                Id = 20080,
+                Model = 69,
+                Jobs = {"BRD"},
+                Type = "WindInstrument",
+                Pair = "42:0",
+                Stats = {
+                    Delay = 240,
                 }
             },
             FrenzyFife = {
@@ -73509,6 +73649,51 @@ return {
                 Pair = "42:0",
                 Stats = {
                     Delay = 240,
+                }
+            },
+            RekindledHorn = {
+                Name = "Rekindled Horn",
+                Level = 10,
+                Id = 20081,
+                Model = 153,
+                Jobs = {"BRD"},
+                Type = "WindInstrument",
+                Pair = "42:0",
+                Stats = {
+                    Delay = 240,
+                    SingingSkill = 2,
+                    SongDurationBonus = 2,
+                    WindInstrumentSkill = 2,
+                }
+            },
+            RekindledHorn_1 = {
+                Name = "Rekindled Horn +1",
+                Level = 20,
+                Id = 20082,
+                Model = 153,
+                Jobs = {"BRD"},
+                Type = "WindInstrument",
+                Pair = "42:0",
+                Stats = {
+                    Delay = 240,
+                    SingingSkill = 3,
+                    SongDurationBonus = 4,
+                    WindInstrumentSkill = 3,
+                }
+            },
+            RekindledHorn_2 = {
+                Name = "Rekindled Horn +2",
+                Level = 30,
+                Id = 20083,
+                Model = 153,
+                Jobs = {"BRD"},
+                Type = "WindInstrument",
+                Pair = "42:0",
+                Stats = {
+                    Delay = 240,
+                    SingingSkill = 4,
+                    SongDurationBonus = 6,
+                    WindInstrumentSkill = 4,
                 }
             },
             RelicHorn = {
@@ -84335,10 +84520,11 @@ return {
             Type = "Head",
             Stats = {
                 DEF = 19,
-                HP = 13,
-                CHR = 5,
+                HP = 18,
+                CHR = 6,
                 Enmity = -3,
-                SingingSkill = 5,
+                LullabyEffect = 1,
+                SingingSkill = 8,
             }
         },
         BaroneZucchetto = {
@@ -86666,17 +86852,17 @@ return {
         },
         ChoralRoundlet = {
             Name = "Choral Roundlet",
-            Level = 54,
+            Level = 50,
             Id = 13857,
             Model = 82,
             Jobs = {"BRD"},
             Type = "Head",
             Stats = {
-                DEF = 15,
-                HP = 11,
-                MND = 3,
+                DEF = 17,
+                HP = 12,
+                CHR = 3,
+                MagicAccuracy = 4,
                 Enmity = -1,
-                ParryingSkill = 5,
             }
         },
         ChsBurgeonet_1 = {
@@ -90704,7 +90890,7 @@ return {
             Level = 75,
             Id = 12434,
             Model = 99,
-            Jobs = {"WAR", "MNK", "BST", "BRD", "RNG", "SAM", "NIN"},
+            Jobs = {"WAR", "MNK", "PLD", "BST", "BRD", "RNG", "SAM", "NIN"},
             Type = "Head",
             Stats = {
                 DEF = 35,
@@ -92071,7 +92257,7 @@ return {
             Level = 73,
             Id = 13927,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Head",
             Stats = {
                 DEF = 33,
@@ -92086,7 +92272,7 @@ return {
             Level = 73,
             Id = 13928,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Head",
             Stats = {
                 DEF = 34,
@@ -106187,7 +106373,7 @@ return {
             Level = 73,
             Id = 13876,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Head",
             Stats = {
                 DEF = 30,
@@ -106202,7 +106388,7 @@ return {
             Level = 73,
             Id = 13877,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Head",
             Stats = {
                 DEF = 31,
@@ -122043,8 +122229,10 @@ return {
             Type = "Body",
             Stats = {
                 DEF = 45,
-                HP = 19,
-                Attack = 18,
+                HP = 24,
+                MP = 25,
+                CHR = 6,
+                SongDurationBonus = 8,
             }
         },
         BaroneCorazza = {
@@ -124304,17 +124492,18 @@ return {
         },
         ChoralJstcorps = {
             Name = "Choral Jstcorps",
-            Level = 58,
+            Level = 50,
             Id = 12647,
             Model = 82,
             Jobs = {"BRD"},
             Type = "Body",
             Stats = {
-                DEF = 38,
-                HP = 13,
-                VIT = 3,
+                DEF = 40,
+                HP = 16,
+                MP = 18,
+                CHR = 4,
                 Enmity = -1,
-                StringInstrumentSkill = 3,
+                StringInstrumentSkill = 5,
             }
         },
         ChozorCoselete = {
@@ -125440,7 +125629,7 @@ return {
             Level = 73,
             Id = 13787,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Body",
             Stats = {
                 DEF = 45,
@@ -125455,7 +125644,7 @@ return {
             Level = 73,
             Id = 13788,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Body",
             Stats = {
                 DEF = 46,
@@ -130031,7 +130220,7 @@ return {
             Level = 73,
             Id = 14379,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Body",
             Stats = {
                 DEF = 51,
@@ -130278,7 +130467,7 @@ return {
             Level = 73,
             Id = 14378,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Body",
             Stats = {
                 DEF = 50,
@@ -132686,7 +132875,7 @@ return {
             Level = 75,
             Id = 12562,
             Model = 99,
-            Jobs = {"WAR", "MNK", "BST", "BRD", "RNG", "SAM", "NIN"},
+            Jobs = {"WAR", "MNK", "PLD", "BST", "BRD", "RNG", "SAM", "NIN"},
             Type = "Body",
             Stats = {
                 DEF = 52,
@@ -148090,10 +148279,11 @@ return {
             Type = "Hands",
             Stats = {
                 DEF = 18,
-                HP = 16,
-                Evasion = 5,
+                HP = 18,
+                CHR = 5,
                 Enmity = -3,
-                WindInstrumentSkill = 3,
+                ElegyEffect = 1,
+                WindInstrumentSkill = 8,
             }
         },
         BaroneManopolas = {
@@ -150029,13 +150219,13 @@ return {
         },
         ChoralCuffs = {
             Name = "Choral Cuffs",
-            Level = 60,
+            Level = 50,
             Id = 13970,
             Model = 82,
             Jobs = {"BRD"},
             Type = "Hands",
             Stats = {
-                DEF = 15,
+                DEF = 16,
                 HP = 14,
                 CHR = 4,
                 Enmity = -1,
@@ -154837,7 +155027,7 @@ return {
             Level = 73,
             Id = 14077,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Hands",
             Stats = {
                 DEF = 26,
@@ -154999,7 +155189,7 @@ return {
             Level = 73,
             Id = 14076,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Hands",
             Stats = {
                 DEF = 25,
@@ -163390,7 +163580,7 @@ return {
             Level = 75,
             Id = 12690,
             Model = 99,
-            Jobs = {"WAR", "MNK", "BST", "BRD", "RNG", "SAM", "NIN"},
+            Jobs = {"WAR", "MNK", "PLD", "BST", "BRD", "RNG", "SAM", "NIN"},
             Type = "Hands",
             Stats = {
                 DEF = 26,
@@ -167621,7 +167811,7 @@ return {
             Level = 73,
             Id = 14006,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Hands",
             Stats = {
                 DEF = 23,
@@ -167634,7 +167824,7 @@ return {
             Level = 73,
             Id = 14007,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Hands",
             Stats = {
                 DEF = 24,
@@ -188283,8 +188473,10 @@ return {
             Type = "Legs",
             Stats = {
                 DEF = 31,
-                HP = 17,
+                HP = 20,
                 MP = 42,
+                STR = 6,
+                SongCastTime = 8,
             }
         },
         BaroneCosciales = {
@@ -189489,7 +189681,7 @@ return {
             Level = 75,
             Id = 12818,
             Model = 99,
-            Jobs = {"WAR", "MNK", "BST", "BRD", "RNG", "SAM", "NIN"},
+            Jobs = {"WAR", "MNK", "PLD", "BST", "BRD", "RNG", "SAM", "NIN"},
             Type = "Legs",
             Stats = {
                 DEF = 42,
@@ -190200,17 +190392,17 @@ return {
         },
         ChoralCannions = {
             Name = "Choral Cannions",
-            Level = 56,
+            Level = 50,
             Id = 14223,
             Model = 82,
             Jobs = {"BRD"},
             Type = "Legs",
             Stats = {
-                DEF = 27,
-                HP = 12,
+                DEF = 28,
+                HP = 14,
                 STR = 5,
                 Enmity = -1,
-                WindInstrumentSkill = 3,
+                WindInstrumentSkill = 5,
             }
         },
         ChsFlanchard_1 = {
@@ -195006,7 +195198,7 @@ return {
             Level = 73,
             Id = 14309,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Legs",
             Stats = {
                 DEF = 43,
@@ -195143,7 +195335,7 @@ return {
             Level = 73,
             Id = 14308,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Legs",
             Stats = {
                 DEF = 42,
@@ -207753,7 +207945,7 @@ return {
             Level = 73,
             Id = 14247,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Legs",
             Stats = {
                 DEF = 40,
@@ -207768,7 +207960,7 @@ return {
             Level = 73,
             Id = 14248,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Legs",
             Stats = {
                 DEF = 41,
@@ -210507,10 +210699,12 @@ return {
             Type = "Feet",
             Stats = {
                 DEF = 14,
-                HP = 12,
+                HP = 15,
+                MP = 16,
+                MagicAccuracy = 8,
                 Enmity = -2,
-                ParryingSkill = 3,
-                StringInstrumentSkill = 3,
+                PaeonEffect = 1,
+                StringInstrumentSkill = 8,
             }
         },
         BaroneGambieras = {
@@ -212279,17 +212473,16 @@ return {
         },
         ChoralSlippers = {
             Name = "Choral Slippers",
-            Level = 52,
+            Level = 50,
             Id = 14098,
             Model = 82,
             Jobs = {"BRD"},
             Type = "Feet",
             Stats = {
-                DEF = 10,
+                DEF = 12,
                 HP = 10,
-                AGI = 3,
-                Evasion = 5,
-                WindResistance = 10,
+                MP = 12,
+                SongCastTime = 4,
             }
         },
         ChsSabots_1 = {
@@ -217078,7 +217271,7 @@ return {
             Level = 73,
             Id = 14180,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Feet",
             Stats = {
                 DEF = 22,
@@ -217093,7 +217286,7 @@ return {
             Level = 73,
             Id = 14181,
             Model = 100,
-            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "RUN"},
+            Jobs = {"WAR", "THF", "PLD", "DRK", "BST", "BRD", "DRG", "DNC", "RUN"},
             Type = "Feet",
             Stats = {
                 DEF = 23,
@@ -227257,7 +227450,7 @@ return {
             Level = 75,
             Id = 12946,
             Model = 99,
-            Jobs = {"WAR", "MNK", "BST", "BRD", "RNG", "SAM", "NIN"},
+            Jobs = {"WAR", "MNK", "PLD", "BST", "BRD", "RNG", "SAM", "NIN"},
             Type = "Feet",
             Stats = {
                 DEF = 30,
@@ -230128,7 +230321,7 @@ return {
             Level = 73,
             Id = 14123,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Feet",
             Stats = {
                 DEF = 20,
@@ -230142,7 +230335,7 @@ return {
             Level = 73,
             Id = 14124,
             Model = 107,
-            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Feet",
             Stats = {
                 DEF = 21,

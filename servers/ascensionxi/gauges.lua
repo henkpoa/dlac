@@ -1,7 +1,7 @@
 -- AXI floating gauges. The settings tab and /dl gauge edit the same live
 -- records, including for jobs other than the one the character is on.
 local M = {};
-local jobs = { 'BST', 'PLD', 'WHM', 'RNG', 'RDM' };
+local jobs = { 'BST', 'PLD', 'WHM', 'RNG', 'RDM', 'BRD' };
 local entries = {};
 
 function M.scale(n)

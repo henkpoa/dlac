@@ -24,6 +24,18 @@ end
 
 for id = 26547, 26563 do assert(item(id).Name ~= ''); end
 local icons = dofile('servers/ascensionxi/itemicons.lua');
+for i, level in ipairs({10, 10, 20, 30, 40, 50}) do
+    local horn, pole = item(20079 + i), item(20085 + i);
+    assert(horn.Type == 'WindInstrument' and pole.Type == 'Staff' and pole.OneHanded == false);
+    for _, piece in ipairs({horn, pole}) do
+        assert(piece.Jobs[1] == 'BRD' and #piece.Jobs == 1 and piece.Level == level and icons[piece.Id]);
+    end
+end
+local hornStats, poleStats = item(20085).Stats, item(20091).Stats;
+assert(hornStats.SingingSkill == 6 and hornStats.WindInstrumentSkill == 6
+    and hornStats.SongDurationBonus == 10 and hornStats.SongCastTime == 5);
+assert(poleStats.DMG == 54 and poleStats.Delay == 366 and poleStats.Accuracy == 6 and poleStats.StoreTP == 4);
+assert(item(15096).Stats.Attack == nil, 'All for One bonuses must stay conditional');
 for id, name in pairs({ [19980]='Forsaken Jambiya', [19981]='Rekindled Jambiya', [19982]='Coranto' }) do
     assert(item(id).Name == name and item(id).Jobs[1] == 'DNC');
     assert(icons[id], 'missing new Dancer weapon icon');

@@ -13,6 +13,7 @@ Offline comparison using the Lua draw lists with sample data, simulated font met
 | WHM | Flower sizes show tiers. The cross shows Divine Seal, the sun or moon shows Banish, and gold dots show the boost tier. |
 | RNG | A moving gold highlight while aiming, green recovery with seconds remaining and OK when ready. |
 | RDM | Blade, Enspell and gatherable skillchain from top to bottom. Gold marks Chain Blade. Below 85%, longer names shorten. Hover for full names. |
+| BRD | Click the small lyre for the full song editor. Support keeps the performance and Symphony beat. All for One shows Momentum, the gold reserve beyond 100 and active spender timers. Both layouts share `modules/brdsongs/mini.lua`. |
 
 ## Maintenance and checks
 

@@ -1,5 +1,5 @@
 -- Draw-list geometry follows the same scale as DLAC's other job gauges.
-local M = { width = 250, height = 54 }
+local M = {}
 
 -- The song editor and gauge share the same frame and instrument.
 function M.frame(dl, u32, x, y, scale, font, width, height, hovered)
@@ -69,52 +69,80 @@ function M.hint(state, detail)
     return hint .. '\nSong or kill +5    Ally WS +3    Chain or burst +10\nLoses 1 every 3s.'
 end
 
-function M.panel(dl, u32, x, y, scale, font, state, detail, hovered, failed)
-    local p = M.frame(dl, u32, x, y, scale, font, M.width, M.height, hovered)
+-- The game font stays fixed while the gauge scales. Reserve the longest
+-- timer and count together so the hit area never jumps during a fight.
+function M.size(scale, font, compact, measure)
+    local function width(s)
+        local v = measure(s)
+        return type(v) == 'table' and (v[1] or v.x) or v
+    end
+    local h = compact and math.max(30 * scale, font * 1.5 + 3 * scale) or math.max(54 * scale, font * 2.2)
+    local title = math.max(width('Accel. 20s'), width('Finale 30s'), width('Cadenza'))
+    local count = width(compact and '150' or '150/150')
+    local content = math.max(title + count + 6 * scale, width('Symphony  6/6'), width('Battle Hymn'))
+    return math.max((compact and 132 or 250) * scale, 91 * h / 54 + content), h, count
+end
+
+function M.panel(dl, u32, x, y, width, height, font, state, detail, hovered, failed, compact, countWidth)
+    local scale = height / 54
+    local w = width / scale
+    local p = M.frame(dl, u32, x, y, scale, font, w, 54, hovered)
     local rect, line, dot, text, ink = p.rect, p.line, p.dot, p.text, p.ink
     local brass, gold, jade, pearl = p.brass, p.gold, p.jade, p.pearl
+    local right = w - 31
+    local span = right - 60
 
     if state and state.active then
         local n, cap = state.momentum, state.cap or 150
-        local full = 60 + 159 * 100 / cap
+        local full = 60 + span * 100 / cap
         local active = detail and spenders[detail.playing]
         local title = active and active[1] or 'Momentum'
         if active and detail.phrase > 0 then title = title .. ' ' .. detail.phrase .. 's' end
-        text(60, active and gold or pearl, title)
-        text(147, n >= 100 and gold or jade, string.format('%3d/%d', n, cap))
-        rect(60, 32, 219, 42, ink(.14, .24, .26), 3)
-        if cap > 100 then rect(full, 32, 219, 42, ink(.27, .21, .14), 2) end
+        local count = string.format('%d/%d', n, cap)
+        local colour = n >= 100 and gold or jade
+        if compact and not active then
+            text(60, colour, count, 22)
+        else
+            local center = compact and 22 or 17
+            text(60, active and gold or pearl, title, center)
+            text(right - countWidth / scale, colour, compact and tostring(n) or count, center)
+        end
+        local top, bottom = compact and 40 or 32, compact and 47 or 42
+        rect(60, top, right, bottom, ink(.14, .24, .26), 3)
+        if cap > 100 then rect(full, top, right, bottom, ink(.27, .21, .14), 2) end
         if n > 0 then
-            local tip = 60 + 159 * n / cap
-            rect(60, 32, math.min(full, tip), 42, ink(.13, .66, .55), 2)
-            rect(60, 32, math.min(full, tip), 35, jade, 1)
+            local tip = 60 + span * n / cap
+            rect(60, top, math.min(full, tip), bottom, ink(.13, .66, .55), 2)
+            rect(60, top, math.min(full, tip), top + 3, jade, 1)
             if n > 100 then
-                rect(full, 32, tip, 42, brass, 2)
-                rect(full, 32, tip, 35, gold, 1)
+                rect(full, top, tip, bottom, brass, 2)
+                rect(full, top, tip, top + 3, gold, 1)
             end
-            line(tip, 31, tip, 43, pearl, 1.5)
+            line(tip, top - 1, tip, bottom + 1, pearl, 1.5)
         end
         for i = 25, cap - 1, 25 do
-            local tick = 60 + 159 * i / cap
-            line(tick, 32, tick, 42, ink(.04, .1, .11, .7))
+            local tick = 60 + span * i / cap
+            line(tick, top, tick, bottom, ink(.04, .1, .11, .7))
         end
-        if cap > 100 then line(full, 30, full, 44, gold, 1.5) end
+        if cap > 100 then line(full, top - 2, full, bottom + 2, gold, 1.5) end
     else
         local playing = detail and detail.playing
         local title = not state and 'Bard' or playing == 1 and 'Battle Hymn'
             or playing == 2 and ('Symphony  ' .. detail.phrase .. '/6') or 'Support'
-        text(60, pearl, title)
-        for i = 0, 4 do line(60, 30 + 3*i, 219, 30 + 3*i, ink(.24, .34, .35)) end
+        text(60, pearl, title, compact and 22 or 17)
+        if not compact then
+            for i = 0, 4 do line(60, 30 + 3*i, right, 30 + 3*i, ink(.24, .34, .35)) end
+        end
         for i, h in ipairs({ 39, 35, 38, 33, 36, 31 }) do
-            local a = 71 + (i - 1) * 27
+            local a = 60 + (i - .5) * span / 6
             local colour = playing == 2 and detail.phrase == i and gold or jade
-            dot(a, h, 2.6, colour)
-            line(a + 2, h, a + 2, h - 7, colour, 1.4)
+            dot(a, compact and 44 or h, 2.6, colour)
+            if not compact then line(a + 2, h, a + 2, h - 7, colour, 1.4) end
         end
     end
     local arrow = failed and ink(1, .42, .33) or hovered and pearl or gold
-    line(231, 22, 236, 27, arrow, 2)
-    line(236, 27, 231, 32, arrow, 2)
+    line(w - 19, 22, w - 14, 27, arrow, 2)
+    line(w - 14, 27, w - 19, 32, arrow, 2)
 end
 
 return M
