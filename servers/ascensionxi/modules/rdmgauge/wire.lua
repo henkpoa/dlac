@@ -8,9 +8,8 @@
 
     The partition is shared by job: the slot is op % 8. Slot 0 is the White
     Mage flower gauge, slot 1 the Dancer status, slot 2 the Paladin, slot 3
-    the Ranger, slot 5 the Red Mage (0xD5, 0xDD). Slot 4 is held for another
-    job's work that is not on main yet. Each module reads only its own slot's
-    ops.
+    the Ranger, slot 4 the Bard and slot 5 the Red Mage (0xD5, 0xDD).
+    Each module reads only its own slot's ops.
 
     Why a channel at all: the blade's state lives only on the server. The
     client gets buff icons, never what they hold: not which skillchain
