@@ -20,7 +20,7 @@ AshitaCore = {
     GetChatManager = function() return { QueueCommand = function(_, _, s) commands[#commands + 1] = s end } end,
 }
 local function noop() end
-local height
+local width, height
 ImGuiWindowFlags_NoTitleBar, ImGuiWindowFlags_NoBackground = 1, 2
 ImGuiComboFlags_NoArrowButton = 32
 local pen = { AddLine = noop, AddRectFilled = noop, AddCircleFilled = noop,
@@ -31,7 +31,7 @@ package.loaded.imgui = {
     CalcTextSize = function(s) return #s * 10, 18 end,
     GetFrameHeight = function() return 26 end, SetCursorScreenPos = noop,
     InvisibleButton = function(id) return click == id end,
-    Dummy = function(size) height = size[2] end, IsMouseClicked = function() return click == 'press' end,
+    Dummy = function(size) width, height = size[1], size[2] end, IsMouseClicked = function() return click == 'press' end,
     IsMouseDragging = function() return click == 'drag' end,
     IsMouseReleased = function() return click == 'release' end,
     PushStyleColor = noop, PopStyleColor = noop,
@@ -110,7 +110,41 @@ for _, row in ipairs({ {3, 0, 'Cadenza'}, {4, 20, 'Accel. 20s'}, {5, 30, 'Finale
     assert(not wire.decodeDetail(detail(1, 0, row[1], row[2] + 1)))
 end
 assert(not wire.decodeDetail(detail(1, 0, 6, 0)))
+local function gaugeCommand(args)
+    local event = { command = '/dl gauge ' .. args }
+    handlers.dlac_axi_bard_command(event)
+    assert(event.blocked, args)
+end
+gaugeCommand('compact')
+assert(render()('Finale 30s') and render()('150') and height < 54 and width < 250)
+local shortHeight = height
+render('press')
+render('drag')
+render('release')
+assert(render()('Finale 30s') and height == shortHeight)
+render('press')
+render('release')
+assert(render()('Always overwrite'), 'compact opens the same editor')
+render('##bardcollapse')
+assert(render()('Finale 30s') and height == shortHeight)
+client.state.active = false
+client.detail = wire.decodeDetail(detail(1, 0, 2, 4))
+assert(render()('Symphony') and render()('4/6') and height == shortHeight)
+client.state.active = true
 client.detail = nil
+assert(render()('150/150') and height == shortHeight)
+gaugeCommand('scale 0.6')
+assert(render()('150/150') and height < shortHeight)
+gaugeCommand('scale 1')
+gaugeCommand('demo')
+assert(render()('Accel. 12s') and render()('125') and client.state.momentum == 150)
+gaugeCommand('demo')
+assert(render()('150/150'))
+gaugeCommand('hide')
+assert(not render()('150/150'))
+gaugeCommand('show')
+gaugeCommand('standard')
+assert(render()('Momentum') and height == 54)
 render('press')
 render('release')
 assert(render()('Always overwrite') and not render()('Momentum'), 'click opens settings')

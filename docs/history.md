@@ -12816,3 +12816,5 @@ The [catalog refresh](reference/ascensionxi-catalog-refresh.md) adds Bard
 Horns and Poles. Choose **All for One** as a Bard Set Type to include the
 extra stats on Choral and Bard's armour in totals and weighted builds.
 Sky gear and the ability picker follow the new server data.
+On Bard, use **Settings → Gauges → BRD → Compact** for a smaller lyre
+and Momentum bar. [Preview and commands](design/ascensionxi-bard.md).

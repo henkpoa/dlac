@@ -1,4 +1,4 @@
--- AXI-289. Exercise the real Settings popup and all five floating windows.
+-- AXI-289. Exercise the real Settings popup and all six floating windows.
 table.insert(package.searchers or package.loaders, 1, function(name)
     local rel = name:match('^dlac\\(.+)$');
     if rel then return loadfile((rel:gsub('\\', '/')) .. '.lua'); end
@@ -45,10 +45,12 @@ local ui = {
     Button = function(id) return request[id]; end,
     SameLine = nop, Spacing = nop, SetNextItemWidth = nop, AlignTextToFramePadding = nop,
     IsMouseDown = function() return dragging; end,
+    GetFontSize = function() return 16; end,
+    IsMouseClicked = nop, IsMouseDragging = nop, IsMouseReleased = nop,
     GetCursorScreenPos = function() return 0,0; end,
     CalcTextSize = function(t) return #t*8,16; end,
     SetNextWindowPos = nop, GetWindowPos = function() return 42,57; end,
-    PushStyleVar = nop, PopStyleVar = nop,
+    PushStyleVar = nop, PopStyleVar = nop, PushStyleColor = nop, PopStyleColor = nop,
     Begin = function() return true; end, End = nop, IsItemHovered = function() return false; end,
     Dummy = function(s) size = s; end,
     GetWindowDrawList = function() return dl; end, GetColorU32 = function() return 1; end,
@@ -83,6 +85,14 @@ for i=2,#jobs do
     windows[job] = require(prefix..'init')._render;
     require(prefix..'gauge').view = function() return states[job]; end;
 end
+AshitaCore = { GetMemoryManager = function() return { GetPlayer = function()
+    return { GetMainJob = function() return 10; end }
+end } end };
+windows.BRD = require(base..'brdsongs\\init')._render;
+jobs[#jobs+1] = 'BRD';
+local cmd = { command = '/dl gauge compact' };
+handlers.dlac_axi_whmgauge_cmd(cmd);
+assert(not cmd.blocked, 'WHM must yield the gauge command on Bard');
 local function render(job)
     draws,size,errors = 0,nil,nil;
     windows[job]();
@@ -117,7 +127,9 @@ settings();
 assert(sliders['##axi_gauge_RNG_size']==160 and sliders['##axi_gauge_PLD_size']==100);
 dir='char-B-'; handlers.dlac_axi_gauge_character({id=10}); settings();
 assert(sliders['##axi_gauge_RNG_size']==100 and not cfg.compact and not cfg.locked and cfg.x==nil);
+assert(render('BRD') == widths.BRD, 'second character uses Standard');
 dir='char-A-'; handlers.dlac_axi_gauge_character({id=10}); settings();
+assert(render('BRD') < widths.BRD, 'first character retained Compact');
 assert(sliders['##axi_gauge_RNG_size']==160 and cfg.compact and cfg.locked);
 for _,job in ipairs(jobs) do
     local id = '##axi_gauge_'..job;
@@ -159,6 +171,24 @@ checkPanel('WHM',{stance=2,flowers={3,1,0},boosting=true,boost=3,dark=true,synce
 checkPanel('RNG',{phase=1,now=3});
 checkPanel('RNG',{phase=0,now=4,progress=1});
 checkPanel('RDM',{});
+local mini = require(base..'brdsongs\\mini');
+for _, s in ipairs({.6,.8,1,1.5,3}) do
+    for _, compact in ipairs({false,true}) do
+        local w,h,countWidth = mini.size(s,18,compact,measure);
+        for playing=0,5 do
+            local edge = 0;
+            local recorder = setmetatable({
+                AddText = function(_,pos,_,text)
+                    local tw,th = measure(text);
+                    assert(pos[1]>=edge and pos[1]+tw<=w and pos[2]>=0 and pos[2]+th<=h,'BRD clipped '..text);
+                    edge = pos[1]+tw;
+                end,
+            },{__index=function() return nop; end});
+            mini.panel(recorder,ui.GetColorU32,0,0,w,h,18,{active=playing>=3, momentum=150, cap=150},
+                {playing=playing, phrase=playing==3 and 0 or playing==2 and 6 or 20},false,false,compact,countWidth);
+        end
+    end
+end
 for i=1,16 do
     local chain = { chain=i,level=4,left=600,fraction=1,armed=true };
     checkPanel('RDM',{blade=chain,gather=chain});
@@ -168,4 +198,4 @@ for i=1,6 do
     checkPanel('RDM',{blade=element,enspell=element});
 end
 loadfile=oldLoad;
-print('AXI gauges passed: settings, 5 renderers, 2 characters, existing preferences, slider writes and reset.');
+print('AXI gauges passed: settings, 6 renderers, 2 characters, existing preferences, slider writes and reset.');
