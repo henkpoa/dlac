@@ -96,7 +96,7 @@ local function songbook(ui, client, scale)
     end
     picker(familyIndex)
     if wire.songbook[familyIndex] == 'Interludes' and ui.IsItemHovered() then
-        ui.SetTooltip("Minstrel's Round, Reprise, Fermata and Swan Song.\nBattle Hymn and Symphony of Life have separate choices.")
+        ui.SetTooltip("Minstrel's Round and Swan Song.\nBattle Hymn and Symphony of Life have separate choices.")
     end
     ui.TextColored({ .51, .80, .73, 1 }, 'Applies on your next cast.')
 end
