@@ -63,12 +63,38 @@ family. Battle Hymn and Symphony of Life have individual rows. Interludes
 covers the other four. Use default removes an override. Check the star
 disappears and the next cast follows the default, including after zoning.
 
+## Recording the planner
+
+On Bard main, run `/dl gauge demo alliance` for a full group without
+inviting anyone. Drag the demo by a blank area. It has its own position.
+Press Scroll Lock to hide the game HUD and record the window. Ashita's
+`/screenshot` skips the planner. Type `/dl gauge demo off` to return.
+
+| After `/dl gauge demo` | What opens |
+|---|---|
+| `party` | Six listeners, two Support Bards and two picks per singer |
+| `alliance` | Two Supports at 21/21, one All for One on page two, three songs per person |
+| `gap` | One warning. Give Aria March in Lyra's first slot to clear it |
+| `power` | Aria at 28/21 and 75% power. Hover the heading to see why |
+| `afo` | Two All for One Bards in different parties and one Support at 30/30 |
+| `loop` | A 12-second repeat. Aria lacks March, takes it at 22/21, clears it and Lyra supplies it at 21/21 |
+
+Any edit stops the loop. Repeat the command to reset the scene. The
+unnamed demo still toggles the small gauge and hides with the HUD.
+Zoning and changing jobs leave the demo. Edits to songs, overwrite and
+melodies stay in memory and disappear when you leave or restart a scene.
+The demo has no active casts. Your real party keeps playing normally.
+
 ## Maintenance
 
 Only servers/ascensionxi/modules.lua mounts brdsongs. The pack provides
 mainMP for main Bard after a valid detail snapshot. gear/nativemp.lua
 keeps ordinary grades when a pack supplies no override. The editor,
 mini meter, request queue and codec live under modules/brdsongs.
+In 2026.12.22e init.lua passes demo.lua's private roster and edit
+callbacks to the normal editor. Only the real client handles packets.
+The two have separate ImGui window IDs. Keep this separation when
+adding editor controls.
 For the warning, editor.lua takes the largest pick count per family
 from one singer. Keep families.lua variants in sync with level 75
 spells and the server's bard_support.identity, capped at three.
@@ -141,6 +167,11 @@ in game, group three Bards, set two to All for One and give a listener
 two Minuets from Support. Hover the **!** for 2/3. Add Madrigal on
 another page and check the warning clears. Remove it, then switch the
 last Support to All for One and check all warnings disappear.
+
+The party and alliance presets rendered in a separate Local client
+at 1920×1080. The regular screen capture showed the two Support
+columns at 12/18 and 21/21 respectively. The Lua tests cover the
+other scenes, the loop clock, queued real edits, Scroll Lock and exit.
 
 After updating the client packs, restart the game fully. Check both
 instruments, interruption, a nearby listener, both sustained songs,

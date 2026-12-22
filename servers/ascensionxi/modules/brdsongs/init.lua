@@ -52,7 +52,8 @@ local function drawBody()
     local player = AshitaCore:GetMemoryManager():GetPlayer()
     local level = player.GetMainJobLevel and player:GetMainJobLevel() or 0
     local s = math.max(px(100) / 100, imgui.GetFontSize() / 18)
-    if editor.draw(imgui, client, s, level) then
+    if demo and demo.advance then demo.advance(client._clock()) end
+    if editor.draw(imgui, demo or client, s, level) then
         expanded, pressed = false, false
     end
 end
@@ -70,16 +71,13 @@ local function drawMini()
     if imgui.IsMouseReleased(0) then
         expanded, pressed = pressed and hovered, false
     end
-    local state, detail = client.state, client.detail
-    if demo then
-        state = { active = true, momentum = 125, cap = 150 }
-        detail = { playing = 4, phrase = 12 }
-    end
+    local source = demo or client
+    local state, detail = source.state, source.detail
     mini.panel(imgui.GetWindowDrawList(), imgui.GetColorU32, x, y, w, h, font,
-        state, detail, hovered, client.error ~= nil, cfg.compact, countWidth)
+        state, detail, hovered, source.error ~= nil, cfg.compact, countWidth)
     if hovered then
-        local hint = client.error or (state and state.active and mini.hint(state, detail) or 'Bard songs')
-        tip((demo and 'Demo\n' or '') .. hint .. '\nClick to open.' .. (cfg.locked and '' or ' Drag to move.'))
+        local hint = source.error or (state and state.active and mini.hint(state, detail) or 'Bard songs')
+        tip((demo and 'Demo\n' or '') .. hint .. '\nClick to open.' .. (cfg.locked and not demo and '' or ' Drag to move.'))
     end
 end
 local function flag(name) return rawget(_G, 'ImGuiWindowFlags_' .. name) or 0 end
@@ -87,8 +85,9 @@ local function drawWindow()
     local flags = flag('AlwaysAutoResize') + flag('NoCollapse') + flag('NoFocusOnAppearing')
         + flag('NoTitleBar') + flag('NoBackground') + flag('NoResize')
     if not expanded then flags = flags + flag('NoScrollbar') end
-    if cfg.locked then flags = flags + flag('NoMove') end
-    if imgui.Begin('dlac -- Bard Songs##dlac_bard', shown, flags) then
+    if cfg.locked and not demo then flags = flags + flag('NoMove') end
+    local title = demo and 'dlac -- Bard Demo##dlac_bard_demo' or 'dlac -- Bard Songs##dlac_bard'
+    if imgui.Begin(title, shown, flags) then
         local ok, err = pcall(expanded and drawBody or drawMini)
         if not ok then pcall(imgui.TextColored, { 1, .52, .41, 1 }, 'render error: ' .. tostring(err)) end
     end
@@ -98,7 +97,12 @@ end
 -- The style and font stacks are shared with every other addon, so both
 -- brackets close on every path, an error in the draw included.
 local function render()
-    if not isBard() or hud.hidden() then return end
+    if not isBard() then
+        if demo then demo, expanded, pressed = nil, false, false end
+        return
+    end
+    -- Only explicit recording scenes stay visible with Scroll Lock.
+    if hud.hidden() and not (demo and demo.capture) then return end
     loadSettings()
     if not cfg.shown and not demo then return end
     if scale then pcall(scale.frameBegin) end
@@ -137,7 +141,18 @@ ashita.events.register('command', 'dlac_axi_bard_command', function(e)
             cfg.compact and 'compact' or 'standard', cfg.scale))
         return
     elseif word == 'demo' then
-        demo, expanded, pressed = not demo, false, false
+        if rest == 'off' or (rest == '' and demo) then
+            demo, expanded, pressed = nil, false, false
+            return
+        end
+        local scene = require(base .. 'demo').make(rest, client._clock())
+        if not scene then
+            print('[dlac] /dl gauge demo [party|alliance|gap|power|afo|loop|off]')
+            return
+        end
+        scene.capture = rest ~= ''
+        if not demo then print('[dlac] Bard demo. Edits stay here. Use /dl gauge demo off to return.') end
+        demo, expanded, pressed = scene, scene.capture, false
         return
     else
         print('[dlac] BRD gauge: /dl gauge [show|hide|lock|unlock|compact|standard|scale N|demo|status]')

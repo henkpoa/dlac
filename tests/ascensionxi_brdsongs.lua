@@ -259,11 +259,11 @@ client.receive(frame(wire.STATE, 0, power:sub(1, 2) .. string.char(6) .. power:s
 assert(client.power.revision == 7 and client.power.singers[123].used == 24)
 client.plan, client.queue, client.page = wire.decodePlan(two), {}, 1
 local support, melee = client.plan.me, client.plan.singers[2]
-local warnings
+local warnings, nextPage
 package.loaded.imgui.InvisibleButton = function(id)
     local listener = id:match('^##bardcoverage(%d+)$')
     if listener then warnings[tonumber(listener)] = true end
-    return false
+    return nextPage and id == '##bardnext'
 end
 local function display()
     texts, tips, inks, warnings = {}, {}, {}, {}
@@ -408,6 +408,58 @@ client.state = { active = false, momentum = 0, revision = 9, rows = {}, always =
     strength = { { family = 198, percent = 50, people = 12 } } }
 helper._render()
 assert(#texts == 1 and texts[1] == 'Always overwrite', 'no empty tracking or strength header')
+
+-- Recording uses the ordinary editor, but none of its edits reach the live queue.
+local function demo(scene)
+    local event = { command = '/dl gauge demo ' .. scene }
+    handlers.dlac_axi_bard_command(event)
+    assert(event.blocked)
+    previews = {}
+    return display()
+end
+local live, queued = client.state, client.queue
+local clock = 100
+client._clock = function() return clock end
+assert(demo('party'):find('12/18') and inks.Aria and inks.Lyra and not inks['!'])
+assert(not previews['##song1:3:1'] and previews['##song6:2:2'])
+assert(demo('alliance'):find('6 split 2 ways') and inks['21/21'] and not inks['!'])
+assert(previews['##song18:3:7'] and not previews['##song18:1:13'])
+nextPage = true
+assert(display():find('Gives 6 slots') and previews['##song18:1:13'] == 'Ballad' and not previews['##song1:1:13'])
+nextPage = false
+local lead, guest = '##song1:3:1', '##song1:1:7'
+assert(demo('gap'):find('2/3 songs planned') and warnings[1] and inks['20/21'])
+assert(previews[guest] == 'None' and previews[lead] == 'None')
+pick = {guest, 'March'}
+display()
+pick = nil
+display()
+assert(not next(warnings) and previews[guest] == 'March' and not inks['20/21'])
+assert(demo('gap'):find('2/3 songs planned') and previews[guest] == 'None', 'replay resets the plan')
+assert(demo('power'):find('75%% per song') and inks['28/21'] and inks['14/21'] and not inks['!'])
+assert(demo('afo'):find('18 base %+ 12') and inks['30/30'] and inks['Outside party'] and not inks['!'])
+assert(not previews[guest] and previews['##song7:2:7'] and not previews['##song7:3:7'])
+assert(demo('loop'):find('2/3 songs planned') and inks['20/21'])
+clock = 103
+assert(display():find('95%% per song') and previews[lead] == 'March' and inks['22/21'] and not inks['!'])
+clock = 106
+display()
+assert(warnings[1] and previews[lead] == 'None')
+clock = 107
+display()
+assert(not inks['!'] and not inks['20/21'] and previews[guest] == 'March')
+clock = 112
+display()
+assert(warnings[1] and previews[guest] == 'None')
+pick = {guest, 'Madrigal'}
+display()
+pick, clock = nil, 116
+display()
+assert(previews[guest] == 'Madrigal' and not inks['!'], 'editing takes over from the loop')
+demo('off')
+assert(not inks.Aria and not inks['Always overwrite'])
+assert(client.state == live and client.queue == queued and #queued == 0 and not client.plan and not client.power)
+print('Bard capture presets, loop, manual editing and live isolation passed')
 local malformed = { id = 0x1E0, data = string.rep('\0', 4) .. string.char(0xDC, 0, 0, 0) .. 'bad' }
 handlers.dlac_axi_bard_packet(malformed)
 assert(malformed.blocked)

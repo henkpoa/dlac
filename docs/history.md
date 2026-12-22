@@ -12841,3 +12841,10 @@ heading for song power. A red dot warns of power below 50%.
 
 With three or more Bards and at least one Support, an amber **!**
 marks listeners short of three planned songs. Hover for the count.
+
+## 2026-12-22 · Bard recording presets (2026.12.22e)
+
+Try `/dl gauge demo alliance` for an editable 18-person plan, or
+`/dl gauge demo loop` to watch a missing March move to the Bard with
+room. [Recording commands](design/ascensionxi-bard.md#recording-the-planner)
+work with the HUD hidden. Use `/dl gauge demo off` to return.
