@@ -52,34 +52,56 @@ function w.request(seq, command, target, first, second, family)
     return { s:byte(1, #s) }
 end
 
--- Live readings arrive separately from the editable plan. Index them by
--- singer ID so changes in column order cannot move the meter to a peer.
-function w.decodePower(s)
-    if type(s) ~= 'string' or #s < 7 or s:byte(1) ~= w.POWER or s:byte(2) ~= 1 then return end
-    local limit, count, pool = s:byte(5, 7)
-    local size = 7 + 9 * count
-    if limit < 1 or limit > 36 or count < 1 or count > 18 or
-        #s ~= size + (-size) % 4 or s:sub(size + 1):find('[^%z]') then return end
-    local power = { revision = read16(s, 3), base = limit, pool = pool, supports = 0, singers = {} }
-    for pos = 8, size, 9 do
-        local id = read16(s, pos) + read16(s, pos + 2) * 65536
-        local flags, scale, weakest = s:byte(pos + 4, pos + 6)
-        local used = read16(s, pos + 7) / 100
-        if id == 0 or power.singers[id] or flags > 3 or scale < 100 or scale > 110 or
-            (weakest > 100 and weakest ~= 255) or used > 36 then return end
-        power.singers[id] = { active = flags % 2 == 1, always = flags >= 2, scale = scale,
-            weakest = weakest ~= 255 and weakest or nil, used = used }
-        if flags % 2 == 0 then power.supports = power.supports + 1 end
-    end
-    power.donors = count - power.supports
-    if pool > 0 and (power.supports == 0 or power.donors == 0 or pool % power.donors ~= 0) then return end
-    power.limit = limit + pool / math.max(1, power.supports)
-    return power
-end
-
 local valid = {}
 for _, family in ipairs(require('dlac\\servers\\ascensionxi\\modules\\brdsongs\\families')) do
     valid[family.id] = true
+end
+
+-- Power and third picks share the same roster. A listener without a
+-- column has only an ID and flag 4. A full grid fits in 493 bytes.
+function w.decodePower(s)
+    if type(s) ~= 'string' or #s < 7 or s:byte(1) ~= w.POWER or s:byte(2) ~= 2 then return end
+    local limit, count, pool = s:byte(5, 7)
+    if limit < 1 or limit > 36 or count < 1 or count > 18 then return end
+    local power = { revision = read16(s, 3), base = limit, pool = pool, supports = 0, donors = 0,
+        singers = {}, ids = {} }
+    local pos, seen = 8, {}
+    for i = 1, count do
+        if #s < pos + 4 then return end
+        local id = read16(s, pos) + read16(s, pos + 2) * 65536
+        local flags = s:byte(pos + 4)
+        if id == 0 or seen[id] or flags > 4 then return end
+        power.ids[i], seen[id], pos = id, true, pos + 5
+        if flags ~= 4 then
+            if #s < pos + 3 then return end
+            local scale, weakest = s:byte(pos, pos + 1)
+            local used = read16(s, pos + 2) / 100
+            if scale < 100 or scale > 110 or (weakest > 100 and weakest ~= 255) or used > 54 then return end
+            local active = flags % 2 == 1
+            power.singers[id] = { active = active, always = flags >= 2, scale = scale,
+                weakest = weakest ~= 255 and weakest or nil, used = used }
+            if active then power.donors = power.donors + 1 else power.supports = power.supports + 1 end
+            pos = pos + 4
+        end
+    end
+    local bards = power.supports + power.donors
+    if bards == 0 or (pool > 0 and (power.supports == 0 or power.donors == 0 or pool % power.donors ~= 0)) then return end
+    power.limit = limit + pool / math.max(1, power.supports)
+    if bards >= 3 then
+        for _, id in ipairs(power.ids) do
+            local singer = power.singers[id]
+            if singer and not singer.active then
+                singer.third = {}
+                for _, target in ipairs(power.ids) do
+                    local family = s:byte(pos)
+                    if not valid[family] then return end
+                    singer.third[target], pos = family, pos + 1
+                end
+            end
+        end
+    end
+    if #s - pos + 1 ~= (1 - pos) % 4 or s:sub(pos):find('[^%z]') then return end
+    return power
 end
 
 -- Each listener has a full ID and a role. Each singer follows in that

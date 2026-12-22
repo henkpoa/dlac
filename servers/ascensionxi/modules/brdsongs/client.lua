@@ -117,10 +117,12 @@ function c.receive(data)
         if not c.ready then return true end
     end
     local payload = status == 0 and wire.payload(data) or nil
-    if op == wire.STATE and payload and payload:byte(1) == wire.POWER then
+    if (op == wire.STATE or planReply) and payload and payload:byte(1) == wire.POWER then
         local power = wire.decodePower(payload)
         if power and wire.newer(power.revision, c.power and c.power.revision) then
-            c.power = power
+            c.power, c.error = power, nil
+        elseif planReply and not power then
+            c.error = 'Invalid Bard power data.'
         end
         return true
     end

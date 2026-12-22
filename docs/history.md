@@ -12830,3 +12830,9 @@ that singer's party. Older servers keep the single-Bard view.
 The [Bard planner](design/ascensionxi-bard.md) shows each singer's
 budget. Hover over the heading to see planned potency, the current
 effects and how All for One splits six slots among Support Bards.
+
+## 2026-12-22 · Third Support pick (2026.12.22c)
+
+With three or more Bards in the group, every Support singer gets
+a third pick per listener. All for One keeps two. Hover over the
+heading for song power. A red dot warns of power below 50%.

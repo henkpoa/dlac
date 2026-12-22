@@ -112,7 +112,10 @@ local function sharedPlan(client, rows)
 end
 
 local function powerForPlan(plan, power)
-    if not plan or not power or #plan.singers ~= power.supports + power.donors then return end
+    if not plan or not power or #plan.ids ~= #power.ids or #plan.singers ~= power.supports + power.donors then return end
+    for i, id in ipairs(plan.ids) do
+        if id ~= power.ids[i] then return end
+    end
     for _, singer in ipairs(plan.singers) do
         local live = power.singers[singer.id]
         if not live or live.active ~= singer.active then return end
@@ -122,13 +125,15 @@ end
 
 local function selection(client, singer, id, pair, slot)
     local edit = client.preview(8, id, singer.id, slot)
-    return edit and edit[5] or pair[slot]
+    if edit then return edit[5] end
+    if slot == 3 then return client.power.singers[singer.id].third[id] end
+    return pair[slot]
 end
 
 local function slots(client, singer)
     local used = 0
     for id, pair in pairs(singer.picks) do
-        for slot = 1, 2 do
+        for slot = 1, client.power.singers[singer.id].third and 3 or 2 do
             if selection(client, singer, id, pair, slot) ~= 0 then used = used + 1 end
         end
     end
@@ -140,20 +145,23 @@ end
 local function partyMatches(client, plan, singer)
     local matches = 0
     for id, pair in pairs(singer.picks) do
-        local first = selection(client, singer, id, pair, 1)
-        local second = selection(client, singer, id, pair, 2)
-        local one, two = false, false
+        local covered = {}
         for _, other in ipairs(plan.singers) do
             local theirs = other.active and other.picks[id]
             if theirs then
                 local a = selection(client, other, id, theirs, 1)
                 local b = selection(client, other, id, theirs, 2)
-                if first ~= 0 and (a == first or b == first) then one = true end
-                if second ~= 0 and (a == second or b == second) and
-                    (first ~= second or a == b) then two = true end
+                covered[a] = math.max(covered[a] or 0, a == b and 2 or 1)
+                covered[b] = covered[b] or 1
             end
         end
-        matches = matches + (one and 1 or 0) + (two and 1 or 0)
+        for slot = 1, client.power.singers[singer.id].third and 3 or 2 do
+            local family = selection(client, singer, id, pair, slot)
+            if family ~= 0 and (covered[family] or 0) > 0 then
+                matches = matches + 1
+                covered[family] = covered[family] - 1
+            end
+        end
     end
     return matches
 end
@@ -228,14 +236,15 @@ local function draw(ui, client, scale, level)
     local h = ui.GetFrameHeight() / scale
     local label = 'Always overwrite'
     local labelWidth = math.max(174, widthOf(ui, label, scale) + 12)
-    local field = math.max(128, widthOf(ui, 'Capriccio', scale) + 34)
     local rows = state and state.rows or {}
     local plan = sharedPlan(client, rows)
     local shared = plan and #plan.singers > 1
     local power = powerForPlan(plan, client.power)
     local header = shared or power
-    local pairWidth = field * 2 + 8
-    local w = 28 + labelWidth + pairWidth + (shared and pairWidth + 18 or 0)
+    local expanded = power and power.supports > 0 and #plan.singers >= 3
+    local field = math.max(expanded and 112 or 128, widthOf(ui, 'Capriccio', scale) + 34)
+    local columnWidth = expanded and field * 3 + 16 or field * 2 + 8
+    local w = 28 + labelWidth + columnWidth + (shared and columnWidth + 18 or 0)
     local span = w - 132
     local stacked = #tracked == 2 and tracked[1].width + tracked[2].width > span
     local firstY = #tracked == 0 and 27 or (stacked and 83 or 69)
@@ -373,9 +382,9 @@ local function draw(ui, client, scale, level)
         for n = 1, count do
             local singer = plan.singers[offset + n]
             columns[n] = singer
-            local left = 14 + labelWidth + (n - 1) * (pairWidth + 18)
+            local left = 14 + labelWidth + (n - 1) * (columnWidth + 18)
             local stance = singer.active and 'All for One' or 'Support'
-            local name, right = namesById[singer.id], left + pairWidth
+            local name, right = namesById[singer.id], left + columnWidth
             p.text(left, singer == plan.me and p.gold or p.pearl, name, center)
             local live = power and power.singers[singer.id]
             if live then
@@ -383,12 +392,13 @@ local function draw(ui, client, scale, level)
                 local percent = singer.active and live.scale or potency(used, limit)
                 local badge = singer.active and percent .. '%' or used .. '/' .. number(limit)
                 local ink = percent >= 100 and p.ink(.40, .90, .60) or
-                    percent >= 75 and p.ink(1, .84, .32) or p.ink(1, .55, .25)
+                    percent >= 75 and p.ink(1, .84, .32) or
+                    percent >= 50 and p.ink(1, .55, .25) or p.ink(1, .39, .36)
                 local x = right - widthOf(ui, badge, scale)
                 p.dot(x - 9, center, 3.5, ink)
                 p.text(x, ink, badge, center)
                 right = x - 22
-                button('##bardpower' .. singer.id, left, center - h/2, pairWidth, h)
+                button('##bardpower' .. singer.id, left, center - h/2, columnWidth, h)
                 if ui.IsItemHovered() then
                     local text = powerTip(client, plan, singer, live, used, name)
                     ui.SetTooltip((text:gsub('%%', '%%%%')))
@@ -404,7 +414,7 @@ local function draw(ui, client, scale, level)
             end
         end
         if shared then
-            local separator = 14 + labelWidth + pairWidth + 9
+            local separator = 14 + labelWidth + columnWidth + 9
             p.line(separator, dividerY + 6, separator, bottom + h/2, p.ink(.46, .36, .22, .72))
         end
     else
@@ -415,7 +425,7 @@ local function draw(ui, client, scale, level)
         local center = rowY + (index - 1) * stride
         p.text(14, (shared or row.eligible) and p.pearl or muted, row.name, center)
         for n, singer in ipairs(columns) do
-            local left = 14 + labelWidth + (n - 1) * (pairWidth + 18)
+            local left = 14 + labelWidth + (n - 1) * (columnWidth + 18)
             local pair = singer.picks and singer.picks[row.id]
             if client.plan and not plan then
                 p.text(left, muted, 'Updating...', center)
@@ -424,11 +434,13 @@ local function draw(ui, client, scale, level)
             else
                 local edit = client.preview(2, row.id)
                 pair = pair or { edit and edit[3] or row.first, edit and edit[4] or row.second }
-                for slot = 1, 2 do
+                local count = expanded and not singer.active and 3 or 2
+                local width = (columnWidth + 8) / count - 8
+                for slot = 1, count do
                     local selected = plan and selection(client, singer, row.id, pair, slot) or pair[slot]
-                    local a = left + (slot - 1) * (field + 8)
+                    local a = left + (slot - 1) * (width + 8)
                     local id = '##song' .. row.id .. ':' .. slot .. (plan and ':' .. singer.id or '')
-                    combo(id, names[selected] or 'None', a, center, field, function()
+                    combo(id, names[selected] or 'None', a, center, width, function()
                         for _, family in ipairs(families) do
                             if ui.Selectable(family.name, family.id == selected) and family.id ~= selected then
                                 if plan then

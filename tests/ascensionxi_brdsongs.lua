@@ -249,7 +249,7 @@ assert(previews['##song123:1:789'] == 'Minuet' and client.page == 2)
 package.loaded.imgui.InvisibleButton = function() return false end
 -- Independent power readings. Singer 123 has 24 live units and the
 -- other is a party-only Bard at 105% with no active songs.
-local power = hex('45 01 07 00 12 02 00 7b 00 00 00 00 64 4b 60 09 c8 01 00 00 01 69 ff 00 00 00 00 00')
+local power = hex('45 02 07 00 12 02 00 7b 00 00 00 00 64 4b 60 09 c8 01 00 00 01 69 ff 00 00 00 00 00')
 assert(not wire.decodePower(power:sub(1, -2)))
 assert(not wire.decodePower(power:sub(1, 16) .. power:sub(8, 11) .. power:sub(21)))
 assert(not wire.decodePower(power:sub(1, 13) .. string.char(120) .. power:sub(15)))
@@ -271,6 +271,29 @@ for i = 1, 18 do
     support.picks[id] = { 198, i <= 6 and 198 or 0 }
     melee.picks[id] = i <= 6 and { 198, 0 } or nil
 end
+local function readings(revision, pool, third)
+    local parts = { string.char(0x45, 2, revision, 0, 18, 18, pool) }
+    local singers = client.plan.singers
+    for i, id in ipairs(client.plan.ids) do
+        parts[#parts + 1] = string.char(id % 256, math.floor(id / 256), 0, 0)
+        if not singers[i] then
+            parts[#parts + 1] = string.char(4)
+        elseif singers[i].active then
+            parts[#parts + 1] = string.char(1, 105, 255, 0, 0)
+        else
+            parts[#parts + 1] = string.char(0, 100, 75, 96, 9)
+        end
+    end
+    if #singers >= 3 then
+        for i, singer in ipairs(singers) do
+            if not singer.active then
+                parts[#parts + 1] = string.char(i == 3 and third or 0) .. string.rep('\0', 17)
+            end
+        end
+    end
+    return table.concat(parts)
+end
+client.receive(frame(wire.STATE, 0, readings(8, 0)))
 local tip = display()
 assert(inks['24/18'][1] == 1 and inks['24/18'][2] > .75 and inks['105%'])
 assert(tip:find('75%%') and tip:find('Move 6') and tip:find('18/18') and tip:find('party only'))
@@ -280,26 +303,40 @@ assert(display():find('72%%') and inks['25/18'][2] < .75, 'optimistic pick cross
 client.queue = {}
 for _, pair in pairs(support.picks) do pair[2] = 198 end
 assert(display():find('50%%') and inks['36/18'][2] < .75)
-local mixed = hex('45 01 08 00 12 02 06') .. power:sub(8)
-client.receive(frame(wire.STATE, 0, mixed))
+client.receive(frame(wire.STATE, 0, readings(9, 6)))
 tip = display()
 assert(inks['36/24'] and tip:find('18 base %+ 6') and tip:find('Gives 6 slots'))
-local trio = hex('45 01 09 00 12 03 06') .. power:sub(8, 25) .. hex('15 03 00 00 00 64 ff 00 00 00 00')
-client.plan.singers[3] = { id = 789, active = false, picks = {} }
-client.receive(frame(wire.STATE, 0, trio))
+client.plan.singers[3] = { id = 1003, active = false, picks = { [123] = {198, 198} } }
+client.receive(frame(wire.STATE, 0, readings(10, 6, 199)))
 tip = display()
 assert(inks['36/21'] and tip:find('18 base %+ 3') and tip:find('6 split 2 ways'))
-local five = hex('45 01 0a 00 12 05 06') .. trio:sub(8, 34) ..
-    hex('16 03 00 00 00 64 ff 00 00 17 03 00 00 00 64 ff 00 00')
-client.plan.singers[4] = { id = 790, active = false, picks = {} }
-client.plan.singers[5] = { id = 791, active = false, picks = {} }
-client.receive(frame(wire.STATE, 0, five))
+assert(previews['##song123:3:123'] == 'None' and not previews['##song123:3:456'])
+local remote = '##song123:3:1003'
+client.page, pick = 2, { remote, 'March' }
+display()
+assert(inks['3/21'] and previews[remote] == 'Madrigal' and client.preview(8,123,1003,3)[5] == 214)
+pick = nil
+client.pump(true)
+assert(client.pending.packet[19] == 3)
+client.receive(frame(wire.REQUEST, client.pending.seq, readings(11, 6, 214)))
+display()
+assert(not client.pending and not client.error and previews[remote] == 'March')
+client.receive(frame(wire.STATE, 0, readings(12, 6, 255)))
+assert(client.power.revision == 11, 'bad third pick rejected')
+client.page = 1
+client.plan.singers[4] = { id = 1004, active = false, picks = {} }
+client.plan.singers[5] = { id = 1005, active = false, picks = {} }
+client.receive(frame(wire.STATE, 0, readings(13, 6)))
 tip = display()
 assert(inks['36/19.5'] and tip:find('18 base %+ 1.5') and tip:find('Move 17'))
+for _, id in ipairs(client.plan.ids) do client.power.singers[123].third[id] = 199 end
+assert(display():find('36%%') and inks['54/19.5'][2] < .45)
 for _, pair in pairs(support.picks) do pair[2] = 0 end
 client.plan.singers = { support }
-client.power = wire.decodePower(hex('45 01 0b 00 12 01 00') .. power:sub(8, 16))
+client.receive(frame(wire.STATE, 0, readings(14, 0)))
+previews = {}
 assert(display():find('100%%') and inks['18/18'][1] < .6, 'solo budget is green at full strength')
+assert(not previews['##song123:3:123'], 'third slot hidden again')
 client.power.singers[123].active = true
 display()
 assert(not inks['18/18'], 'stale stance cannot show a meter')

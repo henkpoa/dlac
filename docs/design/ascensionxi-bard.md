@@ -20,10 +20,10 @@ to see more Bards. All for One only accepts listeners in that singer's
 party. Switching back to Support reveals the saved alliance picks.
 Always overwrite, melodies, stance and pull focus remain personal.
 
-In 2026.12.22b the dot and fraction beside each Support singer count
+In 2026.12.22c the dot and fraction beside each Support singer count
 filled picks, including edits in the queue. Each song on each listener
 uses one of 18 slots. Green means full power, yellow means 75–99%,
-orange means less than 75%. Hover over a name for the projected power,
+orange means 50–74% and red means below 50%. Hover over a name for the projected power,
 slots to move, possible All for One matches and the server's live
 cost and weakest effect. Picks name families. Only actual casts can
 establish identical tiers, stats, elements and strength.
@@ -32,7 +32,12 @@ All for One shows its current momentum multiplier. In a mixed alliance
 each living All for One singer gives six slots split equally among
 living Support Bards in the same zone and battle. One donor and two
 Supports give 21 slots each. Switch stance to see the budget change.
-The cap remains two songs per singer per listener.
+At three or more eligible main Bards, each Support gains a third
+editable slot for every listener. All for One stays at two. When the
+group shrinks the server trims excess songs and saves the third pick.
+Recast it when it reappears. Two All for One Bards in different parties
+let one Support cover those 12 with one each and the other six with
+three each, using all 30 slots.
 
 In 2026.12.21b select **Settings → Gauges → BRD → Compact** or type
 `/dl gauge compact`. The 60–300% size slider changes the floating bar only.
@@ -72,14 +77,18 @@ After a u16 revision and u8 count each row has a u32 ID and a role byte
 each singer has a 10-bit pair for every listener, low slot first, packed
 least significant bits first. Codes are 0 empty, family ID minus 194,
 or 31 in both slots for an unavailable pair. Command 8 carries listener
-and singer IDs (u32), slot (1 or 2) and family ID (u8, zero clears).
-It returns the updated plan. Newer edits to the same slot win.
+and singer IDs (u32), slot (1, 2 or 3) and family ID (u8, zero clears).
+It returns the updated 0x44 plan for the first two slots or 0x45 for
+the third. Newer edits to the same slot win.
 
-Command 9 also enables 0x45 v1 pushes with their own u16 revision,
-base limit, singer count and total donated slots (one byte each).
+Command 9 also enables 0x45 v2 pushes with their own u16 revision,
+base limit, listener count and total donated slots (one byte each).
 Each nine-byte singer record has a u32 ID, flags (1 All for One,
 2 Always overwrite set), momentum power percent, weakest live effect
 percent (255 when silent), then live cost in hundredths as u16.
+Other listeners have only ID and flag 4. With at least three singers,
+append one family byte per listener for each Support in roster order,
+singer first. Max 493 bytes before padding.
 Only draw when IDs and stances match the plan. Divide the pool by
 the number of Supports before rounding any displayed numbers.
 
@@ -115,7 +124,7 @@ The power test used two real singers and six queued edits. Matching
 Minuet IV casts cost the Support zero behind All for One. Minuet III
 on the same pair cost two. A private hover trigger and 16 simulated
 rows checked the warning colours and explanations in the game client.
-The later transfer and its packet were tested in Lua and on the server.
+The later transfer and third slot were tested in Lua and on the server.
 
 After updating the client packs, restart the game fully. Check both
 instruments, interruption, a nearby listener, both sustained songs,
