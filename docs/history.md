@@ -12824,3 +12824,9 @@ and Momentum bar. [Preview and commands](design/ascensionxi-bard.md).
 The [lyre](design/ascensionxi-bard.md) shows two Bards side by side.
 Both can edit each singer's slots. All for One marks listeners outside
 that singer's party. Older servers keep the single-Bard view.
+
+## 2026-12-22 · Bard song power (2026.12.22b)
+
+The [Bard planner](design/ascensionxi-bard.md) shows each singer's
+budget. Hover over the heading to see planned potency, the current
+effects and how All for One splits six slots among Support Bards.

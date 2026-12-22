@@ -111,6 +111,108 @@ local function sharedPlan(client, rows)
     return plan
 end
 
+local function powerForPlan(plan, power)
+    if not plan or not power or #plan.singers ~= power.supports + power.donors then return end
+    for _, singer in ipairs(plan.singers) do
+        local live = power.singers[singer.id]
+        if not live or live.active ~= singer.active then return end
+    end
+    return power
+end
+
+local function selection(client, singer, id, pair, slot)
+    local edit = client.preview(8, id, singer.id, slot)
+    return edit and edit[5] or pair[slot]
+end
+
+local function slots(client, singer)
+    local used = 0
+    for id, pair in pairs(singer.picks) do
+        for slot = 1, 2 do
+            if selection(client, singer, id, pair, slot) ~= 0 then used = used + 1 end
+        end
+    end
+    return used
+end
+
+-- A family pick doesn't identify a tier, stat or element. Show possible
+-- savings on hover, never promise them before the songs actually land.
+local function partyMatches(client, plan, singer)
+    local matches = 0
+    for id, pair in pairs(singer.picks) do
+        local first = selection(client, singer, id, pair, 1)
+        local second = selection(client, singer, id, pair, 2)
+        local one, two = false, false
+        for _, other in ipairs(plan.singers) do
+            local theirs = other.active and other.picks[id]
+            if theirs then
+                local a = selection(client, other, id, theirs, 1)
+                local b = selection(client, other, id, theirs, 2)
+                if first ~= 0 and (a == first or b == first) then one = true end
+                if second ~= 0 and (a == second or b == second) and
+                    (first ~= second or a == b) then two = true end
+            end
+        end
+        matches = matches + (one and 1 or 0) + (two and 1 or 0)
+    end
+    return matches
+end
+
+local function potency(used, limit)
+    return used <= limit and 100 or math.floor(100 * limit / used + .000001)
+end
+
+local function number(value)
+    return (string.format('%.2f', value):gsub('0+$', ''):gsub('%.$', ''))
+end
+
+local function powerTip(client, plan, singer, live, used, name)
+    local power = client.power
+    local limit = power.limit
+    local lines = {}
+    if singer.active then
+        lines[1] = name .. '  /  All for One  /  ' .. live.scale .. '%'
+        lines[2] = 'Own party only. Momentum can boost songs to 110%.'
+        lines[3] = used .. (used == 1 and ' pick.' or ' picks.') .. ' No dilution.'
+        if power.pool > 0 then
+            lines[#lines + 1] = 'Gives ' .. number(power.pool / power.donors) .. ' slots to ' ..
+                power.supports .. (power.supports == 1 and ' Support Bard.' or ' Support Bards.')
+        end
+    else
+        lines[1] = name .. '  /  Support'
+        lines[2] = string.format('Plan   %d/%s slots   %d%% per song', used, number(limit), potency(used, limit))
+        if used > limit then
+            local excess = math.ceil(used - limit)
+            lines[3] = 'Move ' .. excess .. (excess == 1 and ' pick' or ' picks') .. ' for full power.'
+        else
+            local left = math.floor(limit - used)
+            lines[3] = left .. (left == 1 and ' slot' or ' slots') .. ' free. One per song per listener.'
+        end
+        if power.pool > 0 then
+            local split = power.supports > 1 and (' (' .. power.pool .. ' split ' .. power.supports .. ' ways)') or ''
+            lines[#lines + 1] = power.base .. ' base + ' .. number(limit - power.base) .. ' from All for One' .. split
+        end
+        local matches = partyMatches(client, plan, singer)
+        if matches > 0 then
+            local net = used - matches
+            lines[#lines + 1] = 'With ' .. matches .. ' exact All for One ' ..
+                (matches == 1 and 'match' or 'matches') .. '   ' .. net .. '/' .. number(limit) ..
+                ' (' .. potency(net, limit) .. '%)'
+        end
+        if live.weakest then
+            lines[#lines + 1] = string.format('Live   %g/%s slots   %d%% weakest effect', live.used, number(limit), live.weakest)
+            if matches > 0 then
+                lines[#lines + 1] = 'All for One covers matching casts first.'
+            elseif power.supports > 1 then
+                lines[#lines + 1] = 'Matching casts combine up to the strongest copy.'
+            end
+        end
+    end
+    if not live.weakest then lines[#lines + 1] = 'No active songs.' end
+    if live.always then lines[#lines + 1] = 'Always overwrite can change what lands.' end
+    return table.concat(lines, '\n')
+end
+
 local function draw(ui, client, scale, level)
     local state = client.state
     local detail = client.ready and level >= 20 and client.detail
@@ -130,6 +232,8 @@ local function draw(ui, client, scale, level)
     local rows = state and state.rows or {}
     local plan = sharedPlan(client, rows)
     local shared = plan and #plan.singers > 1
+    local power = powerForPlan(plan, client.power)
+    local header = shared or power
     local pairWidth = field * 2 + 8
     local w = 28 + labelWidth + pairWidth + (shared and pairWidth + 18 or 0)
     local span = w - 132
@@ -137,7 +241,7 @@ local function draw(ui, client, scale, level)
     local firstY = #tracked == 0 and 27 or (stacked and 83 or 69)
     local stride = h + 5
     local dividerY = math.max(54, firstY + h/2 + 8)
-    local rowY = dividerY + h/2 + 8 + (shared and stride or 0)
+    local rowY = dividerY + h/2 + 8 + (header and stride or 0)
     local bottom = #rows > 0 and rowY + (#rows - 1) * stride or firstY
     local height = math.max(54, bottom + h/2 + 13) + (client.error and stride or 0)
     if not state then height = 54 end
@@ -248,7 +352,7 @@ local function draw(ui, client, scale, level)
         p.dot(mid, at, 2, p.gold)
     end
     local columns = {}
-    if shared then
+    if header then
         local namesById = {}
         for _, row in ipairs(rows) do namesById[row.id] = row.name end
         local pages = math.ceil(#plan.singers / 2)
@@ -264,17 +368,45 @@ local function draw(ui, client, scale, level)
             p.text(14, muted, 'Listener', center)
         end
         client.page = page
-        local offset = math.min((page - 1) * 2, #plan.singers - 2)
-        for n = 1, 2 do
+        local count = shared and 2 or 1
+        local offset = math.min((page - 1) * 2, #plan.singers - count)
+        for n = 1, count do
             local singer = plan.singers[offset + n]
             columns[n] = singer
             local left = 14 + labelWidth + (n - 1) * (pairWidth + 18)
             local stance = singer.active and 'All for One' or 'Support'
-            p.text(left, singer == plan.me and p.gold or p.pearl, namesById[singer.id], center)
-            p.text(left + pairWidth - widthOf(ui, stance, scale), singer.active and p.gold or p.jade, stance, center)
+            local name, right = namesById[singer.id], left + pairWidth
+            p.text(left, singer == plan.me and p.gold or p.pearl, name, center)
+            local live = power and power.singers[singer.id]
+            if live then
+                local used, limit = slots(client, singer), client.power.limit
+                local percent = singer.active and live.scale or potency(used, limit)
+                local badge = singer.active and percent .. '%' or used .. '/' .. number(limit)
+                local ink = percent >= 100 and p.ink(.40, .90, .60) or
+                    percent >= 75 and p.ink(1, .84, .32) or p.ink(1, .55, .25)
+                local x = right - widthOf(ui, badge, scale)
+                p.dot(x - 9, center, 3.5, ink)
+                p.text(x, ink, badge, center)
+                right = x - 22
+                button('##bardpower' .. singer.id, left, center - h/2, pairWidth, h)
+                if ui.IsItemHovered() then
+                    local text = powerTip(client, plan, singer, live, used, name)
+                    ui.SetTooltip((text:gsub('%%', '%%%%')))
+                end
+            end
+            local space = right - left - widthOf(ui, name, scale) - 6
+            if space < widthOf(ui, stance, scale) then
+                stance = singer.active and 'AFO' or 'SUP'
+            end
+            local width = widthOf(ui, stance, scale)
+            if space >= width then
+                p.text(right - width, singer.active and p.gold or p.jade, stance, center)
+            end
         end
-        local separator = 14 + labelWidth + pairWidth + 9
-        p.line(separator, dividerY + 6, separator, bottom + h/2, p.ink(.46, .36, .22, .72))
+        if shared then
+            local separator = 14 + labelWidth + pairWidth + 9
+            p.line(separator, dividerY + 6, separator, bottom + h/2, p.ink(.46, .36, .22, .72))
+        end
     else
         columns[1] = plan and plan.me or {}
     end
@@ -293,8 +425,7 @@ local function draw(ui, client, scale, level)
                 local edit = client.preview(2, row.id)
                 pair = pair or { edit and edit[3] or row.first, edit and edit[4] or row.second }
                 for slot = 1, 2 do
-                    local pick = plan and client.preview(8, row.id, singer.id, slot)
-                    local selected = pick and pick[5] or pair[slot]
+                    local selected = plan and selection(client, singer, row.id, pair, slot) or pair[slot]
                     local a = left + (slot - 1) * (field + 8)
                     local id = '##song' .. row.id .. ':' .. slot .. (plan and ':' .. singer.id or '')
                     combo(id, names[selected] or 'None', a, center, field, function()

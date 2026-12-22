@@ -7,6 +7,7 @@ local w = { REQUEST = 0xD4, STATE = 0xDC, VERSION = 2, MASK_BASE = 195, STRENGTH
 -- needs almost the entire packet. Version 2 replies stay byte-identical.
 w.DETAIL = 0x42
 w.PLAN = 0x44
+w.POWER = 0x45
 -- Command 6 reads the songbook (row zero) or changes one choice.
 -- Match the server's bard_melodies.lua v1 row order.
 w.songbook = {
@@ -49,6 +50,31 @@ function w.request(seq, command, target, first, second, family)
         s = s .. u16(first) .. u16(second) .. '\0\0'
     end
     return { s:byte(1, #s) }
+end
+
+-- Live readings arrive separately from the editable plan. Index them by
+-- singer ID so changes in column order cannot move the meter to a peer.
+function w.decodePower(s)
+    if type(s) ~= 'string' or #s < 7 or s:byte(1) ~= w.POWER or s:byte(2) ~= 1 then return end
+    local limit, count, pool = s:byte(5, 7)
+    local size = 7 + 9 * count
+    if limit < 1 or limit > 36 or count < 1 or count > 18 or
+        #s ~= size + (-size) % 4 or s:sub(size + 1):find('[^%z]') then return end
+    local power = { revision = read16(s, 3), base = limit, pool = pool, supports = 0, singers = {} }
+    for pos = 8, size, 9 do
+        local id = read16(s, pos) + read16(s, pos + 2) * 65536
+        local flags, scale, weakest = s:byte(pos + 4, pos + 6)
+        local used = read16(s, pos + 7) / 100
+        if id == 0 or power.singers[id] or flags > 3 or scale < 100 or scale > 110 or
+            (weakest > 100 and weakest ~= 255) or used > 36 then return end
+        power.singers[id] = { active = flags % 2 == 1, always = flags >= 2, scale = scale,
+            weakest = weakest ~= 255 and weakest or nil, used = used }
+        if flags % 2 == 0 then power.supports = power.supports + 1 end
+    end
+    power.donors = count - power.supports
+    if pool > 0 and (power.supports == 0 or power.donors == 0 or pool % power.donors ~= 0) then return end
+    power.limit = limit + pool / math.max(1, power.supports)
+    return power
 end
 
 local valid = {}

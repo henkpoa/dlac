@@ -101,7 +101,7 @@ local handlers, grey, combos, ended, title = {}, 0, 0, 0, nil
 local texts, checkboxes, dots, selectables = {}, 0, 0, 0
 local pushedColours, pushedVars, failBody = 0, 0, false
 local clicked, released, current, pick = false, false
-local previews = {}
+local previews, tips, inks = {}, {}, {}
 -- uistyle builds its theme from these ids, so the stub binding needs a few.
 ImGuiCol_Text, ImGuiCol_WindowBg, ImGuiCol_Button = 0, 2, 21
 ashita = { events = { register = function(_, name, callback) handlers[name] = callback end } }
@@ -129,7 +129,7 @@ package.loaded.imgui = {
     IsMouseClicked = function() return clicked end,
     IsMouseReleased = function() return released end,
     IsMouseDragging = function() return false end,
-    SetTooltip = function() end,
+    SetTooltip = function(s) tips[#tips + 1] = string.format(s) end,
     Checkbox = function() checkboxes = checkboxes + 1 return false end,
     GetCursorScreenPos = function() return 0, 0 end,
     GetFontSize = function() return 14 end,
@@ -137,6 +137,7 @@ package.loaded.imgui = {
         AddLine = function() end, AddRectFilled = function() end, AddText = function(_, _, colour, text)
             if failBody then error('draw failed') end
             if text == 'Alliance' and colour[1] == .52 then grey = grey + 1 end
+            inks[text] = colour
             texts[#texts + 1] = text
         end } end,
     GetColorU32 = function(c) return c end,
@@ -246,9 +247,68 @@ package.loaded.imgui.InvisibleButton = function(id) return id == '##bardnext' en
 helper._render()
 assert(previews['##song123:1:789'] == 'Minuet' and client.page == 2)
 package.loaded.imgui.InvisibleButton = function() return false end
+-- Independent power readings. Singer 123 has 24 live units and the
+-- other is a party-only Bard at 105% with no active songs.
+local power = hex('45 01 07 00 12 02 00 7b 00 00 00 00 64 4b 60 09 c8 01 00 00 01 69 ff 00 00 00 00 00')
+assert(not wire.decodePower(power:sub(1, -2)))
+assert(not wire.decodePower(power:sub(1, 16) .. power:sub(8, 11) .. power:sub(21)))
+assert(not wire.decodePower(power:sub(1, 13) .. string.char(120) .. power:sub(15)))
+assert(not wire.decodePower(power:sub(1, -2) .. string.char(1)))
+client.receive(frame(wire.STATE, 0, power))
+client.receive(frame(wire.STATE, 0, power:sub(1, 2) .. string.char(6) .. power:sub(4)))
+assert(client.power.revision == 7 and client.power.singers[123].used == 24)
+client.plan, client.queue, client.page = wire.decodePlan(two), {}, 1
+local support, melee = client.plan.me, client.plan.singers[2]
+local function display()
+    texts, tips, inks = {}, {}, {}
+    helper._render()
+    return table.concat(tips, '\n')
+end
+for i = 1, 18 do
+    local id = i == 1 and 123 or i == 2 and 456 or i + 1000
+    client.plan.ids[i] = id
+    client.state.rows[i] = { id = id, name = 'Listener' .. i, eligible = true, first = 0, second = 0 }
+    support.picks[id] = { 198, i <= 6 and 198 or 0 }
+    melee.picks[id] = i <= 6 and { 198, 0 } or nil
+end
+local tip = display()
+assert(inks['24/18'][1] == 1 and inks['24/18'][2] > .75 and inks['105%'])
+assert(tip:find('75%%') and tip:find('Move 6') and tip:find('18/18') and tip:find('party only'))
+assert(tip:find('Live') and tip:find('weakest') and tip:find('No active songs'))
+client.enqueue(8, 1007, 123, 2, 198)
+assert(display():find('72%%') and inks['25/18'][2] < .75, 'optimistic pick crosses 75%')
+client.queue = {}
+for _, pair in pairs(support.picks) do pair[2] = 198 end
+assert(display():find('50%%') and inks['36/18'][2] < .75)
+local mixed = hex('45 01 08 00 12 02 06') .. power:sub(8)
+client.receive(frame(wire.STATE, 0, mixed))
+tip = display()
+assert(inks['36/24'] and tip:find('18 base %+ 6') and tip:find('Gives 6 slots'))
+local trio = hex('45 01 09 00 12 03 06') .. power:sub(8, 25) .. hex('15 03 00 00 00 64 ff 00 00 00 00')
+client.plan.singers[3] = { id = 789, active = false, picks = {} }
+client.receive(frame(wire.STATE, 0, trio))
+tip = display()
+assert(inks['36/21'] and tip:find('18 base %+ 3') and tip:find('6 split 2 ways'))
+local five = hex('45 01 0a 00 12 05 06') .. trio:sub(8, 34) ..
+    hex('16 03 00 00 00 64 ff 00 00 17 03 00 00 00 64 ff 00 00')
+client.plan.singers[4] = { id = 790, active = false, picks = {} }
+client.plan.singers[5] = { id = 791, active = false, picks = {} }
+client.receive(frame(wire.STATE, 0, five))
+tip = display()
+assert(inks['36/19.5'] and tip:find('18 base %+ 1.5') and tip:find('Move 17'))
+for _, pair in pairs(support.picks) do pair[2] = 0 end
+client.plan.singers = { support }
+client.power = wire.decodePower(hex('45 01 0b 00 12 01 00') .. power:sub(8, 16))
+assert(display():find('100%%') and inks['18/18'][1] < .6, 'solo budget is green at full strength')
+client.power.singers[123].active = true
+display()
+assert(not inks['18/18'], 'stale stance cannot show a meter')
 client.reset()
-assert(not client.plan and client.page == 1)
+assert(not client.plan and not client.power and client.page == 1)
 client.after = 0
+client.pump(true)
+assert(client.pending.command == 9)
+client.receive(string.char(0, 0, 0, 0, wire.REQUEST, client.pending.seq, 2, 0))
 client.pump(true)
 assert(client.pending.command == 7)
 client.receive(string.char(0, 0, 0, 0, wire.REQUEST, client.pending.seq, 2, 0))

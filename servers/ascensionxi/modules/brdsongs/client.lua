@@ -18,7 +18,7 @@ function c.shutdown()
 end
 
 function c.reset()
-    c.plan, c.legacy, c.page = nil, false, 1
+    c.plan, c.power, c.subscribe, c.page = nil, nil, 9, 1
     c.melodies = nil
     if c.pending then c._abandon(wire.REQUEST, c.pending.seq) end
     c.state, c.detail, c.pending, c.queue, c.ready, c.error = nil, nil, nil, {}, false, nil
@@ -68,7 +68,7 @@ function c.pump(wanted)
     if now < (c.after or 0) then return end
     if not c.pending then
         local request
-        if not c.ready then request = { c.legacy and 0 or 7 } else request = table.remove(c.queue, 1) end
+        if not c.ready then request = { c.subscribe or 9 } else request = table.remove(c.queue, 1) end
         if not request then return end
         c.sequence = c.sequence % 255 + 1
         c.pending = { seq = c.sequence, command = request[1], request = request,
@@ -98,8 +98,8 @@ function c.receive(data)
         planReply = c.pending.command == 8
         c.pending = nil
         if status ~= 0 then
-            if request and request[1] == 7 and status == 2 then
-                c.legacy = true
+            if request and (request[1] == 9 or request[1] == 7) and status == 2 then
+                c.subscribe = request[1] == 9 and 7 or 0
                 return true
             end
             -- A newer edit of this row may include the refused value.
@@ -117,6 +117,13 @@ function c.receive(data)
         if not c.ready then return true end
     end
     local payload = status == 0 and wire.payload(data) or nil
+    if op == wire.STATE and payload and payload:byte(1) == wire.POWER then
+        local power = wire.decodePower(payload)
+        if power and wire.newer(power.revision, c.power and c.power.revision) then
+            c.power = power
+        end
+        return true
+    end
     if planReply or (op == wire.STATE and payload and payload:byte(1) == wire.PLAN) then
         local plan = wire.decodePlan(payload)
         if plan and wire.newer(plan.revision, c.plan and c.plan.revision) then
