@@ -168,8 +168,11 @@ local function nativeParties()
     local party = AshitaCore:GetMemoryManager():GetParty()
     local numbers = {}
     for i = 0, 17 do
-        local id = party:GetMemberServerId(i)
-        if id and id > 0 then numbers[id] = party:GetMemberFlagMask(i) % 4 + 1 end
+        -- Inactive slots can retain an earlier party's ID and flags.
+        if party:GetMemberIsActive(i) == 1 then
+            local id = party:GetMemberServerId(i)
+            if id and id > 0 then numbers[id] = party:GetMemberFlagMask(i) % 4 + 1 end
+        end
     end
     return numbers
 end
@@ -307,8 +310,8 @@ local function powerTip(client, plan, singer, live, used, name)
     return table.concat(lines, '\n')
 end
 
--- Assign once in roster order, so paging never changes a singer's colour.
--- Keep the first party-only singer gold. The power dot has its own scale.
+-- Server ID order is identical for every viewer, page and stance.
+-- The power dot has its own scale.
 local palette = {
     { .44, .93, .78 }, { .78, .68, 1 }, { 1, .84, .51 }, { .52, .81, 1 },
     { 1, .62, .74 }, { .76, .9, .51 }, { 1, .67, .42 }, { .52, .92, .98 },
@@ -318,16 +321,10 @@ local palette = {
 }
 
 local function singerColours(p, plan)
-    local result, firstAfo = {}, nil
-    for _, singer in ipairs(plan.singers) do
-        if singer.active then firstAfo = singer break end
-    end
-    local index = 1
-    for _, singer in ipairs(plan.singers) do
-        if firstAfo and index == 3 then index = 4 end
-        local rgb = palette[singer == firstAfo and 3 or index]
+    local result = {}
+    for index, singer in ipairs(plan.singers) do
+        local rgb = palette[index]
         result[singer.id] = { bright = p.ink(rgb[1], rgb[2], rgb[3]), soft = p.ink(rgb[1], rgb[2], rgb[3], .76) }
-        if singer ~= firstAfo then index = index + 1 end
     end
     return result
 end

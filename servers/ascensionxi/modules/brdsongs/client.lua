@@ -108,6 +108,12 @@ function c.receive(data)
                     if matches(c.queue[i], request[1], request[2], request[3], request[4]) then table.remove(c.queue, i) end
                 end
             end
+            if planReply and status == 2 then
+                -- A concurrent claim or party move can invalidate one cell.
+                -- Re-read the plan without stalling unrelated queued edits.
+                table.insert(c.queue, 1, { c.subscribe or 9 })
+                return true
+            end
             c.error = 'Bard request refused (' .. status .. ').'
             c.after = c._clock() + 5
             return true

@@ -47,9 +47,12 @@ singer can mean two tiers. One Minuet from each of two singers counts
 once because they could sing the same tier. Check actual casts if the
 Bards coordinate different tiers, stats or elements across columns.
 
-In 2026.12.22f, party headings list local singers and their stances.
+In 2026.12.22g, party headings list local singers and their stances.
 Follow each singer's colour from the name to the dropdown arrows and
 reserved songs. A gold underline marks you. The dots still show power.
+Colours follow the server's ordered singer list across clients, pages
+and stance changes. A change in the list can reassign colours. Match
+only active native party rows. Inactive slots can retain an old ID.
 
 When Support gets the third pick, the three positions on each listener
 are shared. Aria choosing Minuet in the first two positions leaves
@@ -59,6 +62,10 @@ to None in that singer's column to free the position. All for One only
 uses positions one and two within the singer's party. Existing overlaps
 have a gold dot and stay editable. Clear one of the overlapping choices.
 One or two Bards and groups without Support keep independent pairs.
+If another editor takes a position or eligibility changes, status 2
+on command 8 drops that rejected edit. Repeat the current subscription
+through the send gate ahead of unrelated edits. The normal five-second
+error delay used to hold those edits too.
 
 In 2026.12.21b select **Settings → Gauges → BRD → Compact** or type
 `/dl gauge compact`. The 60–300% size slider changes the floating bar only.
@@ -179,7 +186,6 @@ The power test used two real singers and six queued edits. Matching
 Minuet IV casts cost the Support zero behind All for One. Minuet III
 on the same pair cost two. A private hover trigger and 16 simulated
 rows checked the warning colours and explanations in the game client.
-The later transfer and third slot were tested in Lua and on the server.
 The listener warning was tested in the Lua editor suite. To check it
 in game, group three Bards, set two to All for One and give a listener
 two Minuets from Support. Hover the **!** for 2/3. Add Madrigal on
@@ -191,8 +197,22 @@ at 1920×1080. The regular screen capture showed the two Support
 columns at 12/18 and 21/21 respectively. The Lua tests cover the
 other scenes, the loop clock, queued real edits, Scroll Lock and exit.
 The 18-person demo also showed all three party headings, mint Aria,
-lavender Lyra and gold Cadence with mirrored picks. Native grouping
-used a simulated roster with interleaved IDs and a party change.
+lavender Lyra and gold Cadence with mirrored picks.
+
+A separate private Local run used six muted clients. Start with three
+level 75 main Bards in one party. From one client set Minuet, Madrigal
+and March for a second singer on themselves. Cast Valor Minuet IV,
+Blade Madrigal and Victory March. All three effects coexisted. Losing
+the third Bard removed March. Form three parties of two, each led by
+one of the Bards, then join them in an alliance. All three planners
+restored the third pick and agreed on the headings despite different
+local member orders. With one party leader in All for One both Supports
+had 21 slots. With two, the remaining Support had 30. A third-position
+March reached five selected players across the three parties. Both
+All for One casts stayed local. A deliberately stale claim followed
+by an unrelated pick refreshed and finished within the 1.4 second check.
+Private commands opened the panel and drove the real queue. The selector
+callbacks were tested in Lua. The full 18-player case used simulation.
 
 After updating the client packs, restart the game fully. Check both
 instruments, interruption, a nearby listener, both sustained songs,

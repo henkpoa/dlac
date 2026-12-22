@@ -243,6 +243,18 @@ assert(#client.queue == 2 and previews[mine] == 'Minuet' and previews[theirs] ==
 client.receive(frame(wire.REQUEST, client.pending.seq, three))
 client.receive(frame(wire.STATE, 0, two))
 assert(client.plan.revision == 2 and #client.plan.singers == 3)
+-- Another planner wins a position while this client has a second row to send.
+client.pump(true)
+assert(client.pending.command == 8 and client.pending.request[3] == 123)
+client.receive(string.char(0, 0, 0, 0, wire.REQUEST, client.pending.seq, 2, 0))
+client.pump(true)
+assert(client.pending and client.pending.command == 9 and not client.error,
+    'refresh a refused shared position immediately without the five-second penalty')
+client.receive(frame(wire.REQUEST, client.pending.seq, served))
+client.pump(true)
+assert(client.pending.command == 8 and client.pending.request[3] == 456 and client.pending.request[4] == 2,
+    'keep the unrelated edit after refreshing')
+client.receive(frame(wire.REQUEST, client.pending.seq, three))
 combos = 0
 helper._render()
 assert(combos == 1, 'no stale selectors while the matching roster is in transit')
@@ -322,6 +334,7 @@ local native = {}
 local flags = { 6, 6, 2, 2, 2, 2, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1 }
 function native:GetMemberServerId(i) return client.plan.ids[i + 1] end
 function native:GetMemberFlagMask(i) return flags[i + 1] + 256 end
+function native:GetMemberIsActive(i) return 1 end
 AshitaCore.GetMemoryManager = function()
     local memory = oldMemory()
     memory.GetParty = function() return native end
@@ -336,6 +349,14 @@ flags[2] = 1
 display()
 assert(not inks['Party 1'] and not inks['Party 3'], 'withhold stale headings during a party move')
 flags[2] = 6
+-- Moving between parties can leave the same ID in a later inactive row.
+local last = table.remove(client.plan.ids)
+local lastRow = table.remove(client.state.rows)
+function native:GetMemberServerId(i) return client.plan.ids[i + 1] or 456 end
+function native:GetMemberIsActive(i) return i == 17 and 0 or 1 end
+display()
+assert(inks['Party 3'], 'ignore a stale copy of the singer from a former party')
+client.plan.ids[18], client.state.rows[18] = last, lastRow
 AshitaCore.GetMemoryManager = oldMemory
 client.plan.singers[3] = { id = 1003, active = false, picks = { [123] = {198, 198} } }
 client.receive(frame(wire.STATE, 0, readings(10, 6, 199)))
@@ -479,6 +500,7 @@ assert(previews[lead] == 'None' and previews[guest] == 'None' and warnings[1], '
 assert(demo('gap'):find('2/3 songs planned') and previews[guest] == 'None', 'replay resets the plan')
 assert(demo('power'):find('75%% per song') and inks['28/21'] and inks['14/21'] and not inks['!'])
 assert(demo('afo'):find('18 base %+ 12') and inks['30/30'] and inks['Outside party'] and not inks['!'])
+assert(inks['Party 2'][1] == .78 and inks['Party 3'][1] == 1, 'keep singer colours when stances change')
 assert(not previews[guest] and previews['##song7:2:7'] and not previews['##song7:3:7'])
 assert(not previews['##song7:1:1'] and not previews['##song7:2:1'] and previews['##song7:3:1'] == 'March')
 assert(demo('loop'):find('2/3 songs planned') and inks['20/21'])
