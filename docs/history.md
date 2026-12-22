@@ -12818,3 +12818,40 @@ extra stats on Choral and Bard's armour in totals and weighted builds.
 Sky gear and the ability picker follow the new server data.
 On Bard, use **Settings → Gauges → BRD → Compact** for a smaller lyre
 and Momentum bar. [Preview and commands](design/ascensionxi-bard.md).
+
+## 2026-12-22 · Shared AscensionXI Bard plans (2026.12.22a)
+
+The [lyre](design/ascensionxi-bard.md) shows two Bards side by side.
+Both can edit each singer's slots. All for One marks listeners outside
+that singer's party. Older servers keep the single-Bard view.
+
+## 2026-12-22 · Bard song power (2026.12.22b)
+
+The [Bard planner](design/ascensionxi-bard.md) shows each singer's
+budget. Hover over the heading to see planned potency, the current
+effects and how All for One splits six slots among Support Bards.
+
+## 2026-12-22 · Third Support pick (2026.12.22c)
+
+With three or more Bards in the group, every Support singer gets
+a third pick per listener. All for One keeps two. Hover over the
+heading for song power. A red dot warns of power below 50%.
+
+## 2026-12-22 · Bard listener warning (2026.12.22d)
+
+With three or more Bards and at least one Support, an amber **!**
+marks listeners short of three planned songs. Hover for the count.
+
+## 2026-12-22 · Bard recording presets (2026.12.22e)
+
+Try `/dl gauge demo alliance` for an editable 18-person plan, or
+`/dl gauge demo loop` to watch a missing March move to the Bard with
+room. [Recording commands](design/ascensionxi-bard.md#recording-the-planner)
+work with the HUD hidden. Use `/dl gauge demo off` to return.
+
+## 2026-12-22 · Shared Bard positions (2026.12.22f)
+
+The [Bard planner](design/ascensionxi-bard.md) groups listeners by
+party. With three or more Bards and a Support, each pick reserves
+that listener's position. Other columns show the song in its singer's
+colour. Your own name has a gold underline.

@@ -138,6 +138,19 @@ assert(render()('150/150') and height < shortHeight)
 gaugeCommand('scale 1')
 gaugeCommand('demo')
 assert(render()('Accel. 12s') and render()('125') and client.state.momentum == 150)
+hidden = true
+assert(not render()('Accel. 12s'), 'the regular demo respects Scroll Lock')
+gaugeCommand('demo party')
+assert(render()('Aria') and render()('Lyra'), 'recording scenes stay visible with Scroll Lock')
+gaugeCommand('demo off')
+assert(not render()('150/150'), 'restoring the live gauge restores HUD visibility')
+hidden = false
+gaugeCommand('demo party')
+job = 3
+assert(not render()('Aria'))
+job = 10
+assert(render()('150/150'), 'switching jobs cancels the demo')
+gaugeCommand('demo')
 gaugeCommand('demo')
 assert(render()('150/150'))
 gaugeCommand('hide')
@@ -284,8 +297,21 @@ render()
 assert(client.preview(6, 24)[3] == 0 and client.melodies[23] == 1)
 opened, which = false, nil
 assert(not render()('Default melody') and height == emptyHeight)
+local realEdit = client.preview(6, 24)
+gaugeCommand('demo party')
+which, pick = '##tune1', flute
+render('##bardmelodies')
+which, pick = nil, nil
+assert(render()(flute) and client.melodies[1] == 6 and not client.pending and client.preview(6, 24) == realEdit)
+which, pick = '##tune1', horn
+render()
+which, pick = nil, nil
+assert(render()(horn) and client.melodies[1] == 6 and #client.queue == 1 and client.queue[1] == realEdit,
+    'demo melodies leave the queued real edit alone')
+opened = false
 assert(#commands == 0, 'the editor never sends combat commands')
 handlers.dlac_axi_bard_packet({ id = 0x00B })
+assert(not render()('Aria'), 'zoning stops the demo')
 assert(not client.melodies)
 push(detail(3))
 assert(not client.detail and not client.ready and #client.queue == 0, 'zone clears both states and ignores late pushes')

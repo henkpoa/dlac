@@ -101,7 +101,7 @@ local handlers, grey, combos, ended, title = {}, 0, 0, 0, nil
 local texts, checkboxes, dots, selectables = {}, 0, 0, 0
 local pushedColours, pushedVars, failBody = 0, 0, false
 local clicked, released, current, pick = false, false
-local previews = {}
+local previews, tips, inks, mirrors = {}, {}, {}, {}
 -- uistyle builds its theme from these ids, so the stub binding needs a few.
 ImGuiCol_Text, ImGuiCol_WindowBg, ImGuiCol_Button = 0, 2, 21
 ashita = { events = { register = function(_, name, callback) handlers[name] = callback end } }
@@ -129,7 +129,7 @@ package.loaded.imgui = {
     IsMouseClicked = function() return clicked end,
     IsMouseReleased = function() return released end,
     IsMouseDragging = function() return false end,
-    SetTooltip = function() end,
+    SetTooltip = function(s) tips[#tips + 1] = string.format(s) end,
     Checkbox = function() checkboxes = checkboxes + 1 return false end,
     GetCursorScreenPos = function() return 0, 0 end,
     GetFontSize = function() return 14 end,
@@ -137,6 +137,11 @@ package.loaded.imgui = {
         AddLine = function() end, AddRectFilled = function() end, AddText = function(_, _, colour, text)
             if failBody then error('draw failed') end
             if text == 'Alliance' and colour[1] == .52 then grey = grey + 1 end
+            inks[text] = colour
+            if colour[4] == .76 then
+                mirrors[text] = mirrors[text] or {}
+                mirrors[text][colour[1]] = colour
+            end
             texts[#texts + 1] = text
         end } end,
     GetColorU32 = function(c) return c end,
@@ -204,12 +209,321 @@ assert(not client.pending and #client.queue == 0 and client.error:find('refused'
 helper._render()
 assert(previews[a] == 'Minuet' and previews[b] == 'None', 'failed edit restores server values')
 client.error = nil
--- Support strength and stance are intentionally absent in the expanded editor.
+-- Server bard_wire.plan output. Support singer 123 covers both listeners,
+-- All for One singer 456 covers only the second.
+local two = hex('44 01 01 00 02 7b 00 00 00 03 c8 01 00 00 02 a4 00 fa bf 10')
+local three = hex('44 01 02 00 03 7b 00 00 00 03 c8 01 00 00 02 15 03 00 00 01 a4 00 0a c0 ff 42 fc 4f 0a a0 00 00')
+assert(not wire.decodePlan(two:sub(1, -2)))
+assert(not wire.decodePlan(two:sub(1, 10) .. two:sub(6, 9) .. two:sub(15)), 'duplicate ID')
+assert(not wire.decodePlan(two:sub(1, 14) .. string.char(4) .. two:sub(16)), 'two own columns')
+assert(not wire.decodePlan(two:sub(1, 15) .. string.char(31) .. two:sub(17)), 'invalid family')
+client.receive(frame(wire.STATE, 0, two))
+assert(client.plan.me.id == 123 and client.plan.singers[2].active)
+assert(not client.plan.singers[2].picks[123] and client.plan.me.picks[456][2] == 214)
+local mine, theirs = '##song456:1:123', '##song456:1:456'
+combos, texts, previews, pick = 0, {}, {}, { theirs, 'March' }
+helper._render()
+assert(combos == 7 and previews[mine] == 'None' and previews[theirs] == 'Ballad')
+assert(not previews['##song123:1:456'] and table.concat(texts):find('Outside party'))
+assert(table.concat(texts):find('Support') and table.concat(texts):find('All for One'))
+assert(client.preview(8, 456, 456, 1)[5] == 214)
+client.after = 0
+client.pump(true)
+local bytes = client.pending.packet
+assert(bytes[10] == 8 and bytes[11] == 200 and bytes[12] == 1 and bytes[15] == 200 and
+    bytes[16] == 1 and bytes[19] == 1 and bytes[20] == 214)
+pick = { mine, 'Minuet' }
+helper._render()
+pick = { '##song456:2:456', 'Madrigal' }
+helper._render()
+pick = nil
+helper._render()
+assert(#client.queue == 2 and previews[mine] == 'Minuet' and previews[theirs] == 'March'
+    and previews['##song456:2:456'] == 'Madrigal', 'independent singer and slot previews')
+client.receive(frame(wire.REQUEST, client.pending.seq, three))
+client.receive(frame(wire.STATE, 0, two))
+assert(client.plan.revision == 2 and #client.plan.singers == 3)
+-- Another planner wins a position while this client has a second row to send.
+client.pump(true)
+assert(client.pending.command == 8 and client.pending.request[3] == 123)
+client.receive(string.char(0, 0, 0, 0, wire.REQUEST, client.pending.seq, 2, 0))
+client.pump(true)
+assert(client.pending and client.pending.command == 9 and not client.error,
+    'refresh a refused shared position immediately without the five-second penalty')
+client.receive(frame(wire.REQUEST, client.pending.seq, served))
+client.pump(true)
+assert(client.pending.command == 8 and client.pending.request[3] == 456 and client.pending.request[4] == 2,
+    'keep the unrelated edit after refreshing')
+client.receive(frame(wire.REQUEST, client.pending.seq, three))
+combos = 0
+helper._render()
+assert(combos == 1, 'no stale selectors while the matching roster is in transit')
+client.state.rows[3] = { id = 789, name = 'Third', eligible = true, first = 0, second = 0 }
+package.loaded.imgui.InvisibleButton = function(id) return id == '##bardnext' end
+helper._render()
+assert(previews['##song123:1:789'] == 'Minuet' and client.page == 2)
+package.loaded.imgui.InvisibleButton = function() return false end
+-- Independent power readings. Singer 123 has 24 live units and the
+-- other is a party-only Bard at 105% with no active songs.
+local power = hex('45 02 07 00 12 02 00 7b 00 00 00 00 64 4b 60 09 c8 01 00 00 01 69 ff 00 00 00 00 00')
+assert(not wire.decodePower(power:sub(1, -2)))
+assert(not wire.decodePower(power:sub(1, 16) .. power:sub(8, 11) .. power:sub(21)))
+assert(not wire.decodePower(power:sub(1, 13) .. string.char(120) .. power:sub(15)))
+assert(not wire.decodePower(power:sub(1, -2) .. string.char(1)))
+client.receive(frame(wire.STATE, 0, power))
+client.receive(frame(wire.STATE, 0, power:sub(1, 2) .. string.char(6) .. power:sub(4)))
+assert(client.power.revision == 7 and client.power.singers[123].used == 24)
+client.plan, client.queue, client.page = wire.decodePlan(two), {}, 1
+local support, melee = client.plan.me, client.plan.singers[2]
+local warnings, nextPage
+package.loaded.imgui.InvisibleButton = function(id)
+    local listener = id:match('^##bardcoverage(%d+)$')
+    if listener then warnings[tonumber(listener)] = true end
+    return nextPage and id == '##bardnext'
+end
+local function display()
+    texts, tips, inks, warnings, previews, mirrors = {}, {}, {}, {}, {}, {}
+    helper._render()
+    return table.concat(tips, '\n')
+end
+for i = 1, 18 do
+    local id = i == 1 and 123 or i == 2 and 456 or i + 1000
+    client.plan.ids[i] = id
+    client.state.rows[i] = { id = id, name = 'Listener' .. i, eligible = true, first = 0, second = 0 }
+    support.picks[id] = { 198, i <= 6 and 198 or 0 }
+    melee.picks[id] = i <= 6 and { 198, 0 } or nil
+end
+local function readings(revision, pool, third)
+    local parts = { string.char(0x45, 2, revision, 0, 18, 18, pool) }
+    local singers = client.plan.singers
+    for i, id in ipairs(client.plan.ids) do
+        parts[#parts + 1] = string.char(id % 256, math.floor(id / 256), 0, 0)
+        if not singers[i] then
+            parts[#parts + 1] = string.char(4)
+        elseif singers[i].active then
+            parts[#parts + 1] = string.char(1, 105, 255, 0, 0)
+        else
+            parts[#parts + 1] = string.char(0, 100, 75, 96, 9)
+        end
+    end
+    if #singers >= 3 then
+        for i, singer in ipairs(singers) do
+            if not singer.active then
+                parts[#parts + 1] = string.char(i == 3 and third or 0) .. string.rep('\0', 17)
+            end
+        end
+    end
+    return table.concat(parts)
+end
+client.receive(frame(wire.STATE, 0, readings(8, 0)))
+local tip = display()
+assert(inks['24/18'][1] == 1 and inks['24/18'][2] > .75 and inks['105%'])
+assert(tip:find('75%%') and tip:find('Move 6') and tip:find('18/18') and tip:find('party only'))
+assert(tip:find('Live') and tip:find('weakest') and tip:find('No active songs'))
+client.enqueue(8, 1007, 123, 2, 198)
+assert(display():find('72%%') and inks['25/18'][2] < .75, 'optimistic pick crosses 75%')
+client.queue = {}
+for _, pair in pairs(support.picks) do pair[2] = 198 end
+assert(display():find('50%%') and inks['36/18'][2] < .75)
+client.receive(frame(wire.STATE, 0, readings(9, 6)))
+tip = display()
+assert(inks['36/24'] and tip:find('18 base %+ 6') and tip:find('Gives 6 slots'))
+assert(not next(warnings) and not inks['!'], 'no coverage warning for two Bards')
+local oldMemory = AshitaCore.GetMemoryManager
+local native = {}
+local flags = { 6, 6, 2, 2, 2, 2, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1 }
+function native:GetMemberServerId(i) return client.plan.ids[i + 1] end
+function native:GetMemberFlagMask(i) return flags[i + 1] + 256 end
+function native:GetMemberIsActive(i) return 1 end
+AshitaCore.GetMemoryManager = function()
+    local memory = oldMemory()
+    memory.GetParty = function() return native end
+    return memory
+end
+display()
+local labels = table.concat(texts, '|')
+assert(labels:find('Party 1.*Listener7.*Party 2.*Listener9.*Party 3.*Listener2  /  All for One'),
+    'use native party flags even when the IDs are interleaved')
+assert(previews['##song123:1:123'] and previews['##song123:1:456'], 'two Bards keep independent pairs')
+flags[2] = 1
+display()
+assert(not inks['Party 1'] and not inks['Party 3'], 'withhold stale headings during a party move')
+flags[2] = 6
+-- Moving between parties can leave the same ID in a later inactive row.
+local last = table.remove(client.plan.ids)
+local lastRow = table.remove(client.state.rows)
+function native:GetMemberServerId(i) return client.plan.ids[i + 1] or 456 end
+function native:GetMemberIsActive(i) return i == 17 and 0 or 1 end
+display()
+assert(inks['Party 3'], 'ignore a stale copy of the singer from a former party')
+client.plan.ids[18], client.state.rows[18] = last, lastRow
+AshitaCore.GetMemoryManager = oldMemory
+client.plan.singers[3] = { id = 1003, active = false, picks = { [123] = {198, 198} } }
+client.receive(frame(wire.STATE, 0, readings(10, 6, 199)))
+tip = display()
+assert(inks['36/21'] and tip:find('18 base %+ 3') and tip:find('6 split 2 ways'))
+assert(not previews['##song123:3:123'] and not previews['##song123:3:456'], 'off-page third pick reserves that position')
+assert(inks['!'] and warnings[456] and tip:find('2/3 songs planned'), 'matching Minuets across singers overlap')
+assert(not warnings[123], 'two Minuet tiers and a third pick on the other page count')
+client.enqueue(8, 123, 1003, 3, 0)
+assert(display():find('overlap') and warnings[123], 'queued third pick removal on another page')
+assert(previews['##song123:3:123'] == 'None', 'queued clear frees the position')
+client.enqueue(8, 123, 1003, 3, 199)
+display()
+assert(not previews['##song123:3:123'], 'queued off-page reassign reserves the position again')
+assert(previews['##song123:1:123'] and previews['##song123:1:456'], 'old overlapping songs remain accessible to clear')
+client.queue = {}
+melee.picks[456] = { 199, 0 }
+client.enqueue(8, 1007, 456, 1, 199)
+display()
+assert(not warnings[456] and warnings[1007], 'only eligible party picks can complete a row')
+client.queue = {}
+melee.picks[456] = { 198, 0 }
+local remote = '##song123:3:1003'
+client.page, pick = 2, { remote, 'March' }
+display()
+assert(inks['3/21'] and previews[remote] == 'Madrigal' and client.preview(8,123,1003,3)[5] == 214)
+pick = nil
+client.pump(true)
+assert(client.pending.packet[19] == 3)
+client.receive(frame(wire.REQUEST, client.pending.seq, readings(11, 6, 214)))
+display()
+assert(not client.pending and not client.error and previews[remote] == 'March')
+client.receive(frame(wire.STATE, 0, readings(12, 6, 255)))
+assert(client.power.revision == 11, 'bad third pick rejected')
+client.page = 1
+client.plan.singers[4] = { id = 1004, active = false, picks = {} }
+client.plan.singers[5] = { id = 1005, active = false, picks = {} }
+client.receive(frame(wire.STATE, 0, readings(13, 6)))
+tip = display()
+assert(inks['36/19.5'] and tip:find('18 base %+ 1.5') and tip:find('Move 17'))
+for _, id in ipairs(client.plan.ids) do client.power.singers[123].third[id] = 199 end
+assert(display():find('36%%') and inks['54/19.5'][2] < .45)
+assert(not next(warnings) and not inks['!'], 'complete plans stay clear even when over budget')
+support.picks[1007] = { 198, 0 }
+assert(display():find('2/3 songs planned') and warnings[1007], 'larger groups still have a three-song goal')
+client.plan.singers = { support, melee, client.plan.singers[3] }
+melee.active = false
+display()
+assert(not next(warnings), 'suppress warnings until stances match')
+client.receive(frame(wire.STATE, 0, readings(14, 0)))
+support.picks[1007] = { 0, 0 }
+assert(display():find('0/3 songs planned') and warnings[1007], 'empty row with three Supports')
+support.picks[1007] = { 196, 196 }
+client.power.singers[123].third[1007] = 196
+display()
+assert(warnings[1007], 'only two Ballad tiers at level 75')
+support.picks[1007] = { 198, 198 }
+client.power.singers[123].third[1007] = 198
+display()
+assert(not warnings[1007], 'one Support can plan three Minuet tiers')
+for _, singer in ipairs(client.plan.singers) do singer.active = true end
+client.receive(frame(wire.STATE, 0, readings(15, 0)))
+display()
+assert(not next(warnings) and not inks['!'], 'three All for One singers have no three-song warnings')
+support.active = false
+client.receive(frame(wire.STATE, 0, readings(16, 12)))
+client.page = 2
+assert(display():find('2/3 songs planned') and warnings[1007], 'one off-page Support still enables warnings')
+client.enqueue(8, 1007, 123, 3, 199)
+display()
+assert(not warnings[1007], 'the lone Support can fill the third party alone')
+client.queue, client.page = {}, 1
+for _, pair in pairs(support.picks) do pair[2] = 0 end
+client.plan.singers = { support }
+client.receive(frame(wire.STATE, 0, readings(17, 0)))
+previews = {}
+assert(display():find('100%%') and inks['18/18'][1] < .6, 'solo budget is green at full strength')
+assert(not previews['##song123:3:123'], 'third slot hidden again')
+client.power.singers[123].active = true
+display()
+assert(not inks['18/18'], 'stale stance cannot show a meter')
+client.reset()
+assert(not client.plan and not client.power and client.page == 1)
+client.after = 0
+client.pump(true)
+assert(client.pending.command == 9)
+client.receive(string.char(0, 0, 0, 0, wire.REQUEST, client.pending.seq, 2, 0))
+client.pump(true)
+assert(client.pending.command == 7)
+client.receive(string.char(0, 0, 0, 0, wire.REQUEST, client.pending.seq, 2, 0))
+client.pump(true)
+assert(client.pending.command == 0, 'old server falls back to solo subscription')
+client.receive(packet(wire.REQUEST, client.pending.seq, 1))
+assert(client.ready and not client.plan)
+print('Shared Bard plans, blocked cells, simultaneous edits, paging and old server fallback passed')
+-- No extra headings when using a single Bard.
 texts = {}
 client.state = { active = false, momentum = 0, revision = 9, rows = {}, always = 0,
     strength = { { family = 198, percent = 50, people = 12 } } }
 helper._render()
 assert(#texts == 1 and texts[1] == 'Always overwrite', 'no empty tracking or strength header')
+
+-- Recording uses the ordinary editor, but none of its edits reach the live queue.
+local function demo(scene)
+    local event = { command = '/dl gauge demo ' .. scene }
+    handlers.dlac_axi_bard_command(event)
+    assert(event.blocked)
+    previews = {}
+    return display()
+end
+local live, queued = client.state, client.queue
+local clock = 100
+client._clock = function() return clock end
+assert(demo('party'):find('12/18') and inks.Aria and inks.Lyra and not inks['!'])
+assert(not previews['##song1:3:1'] and previews['##song6:2:2'])
+assert(demo('alliance'):find('6 split 2 ways') and inks['21/21'] and not inks['!'])
+assert(previews['##song18:3:7'] and not previews['##song18:1:13'])
+nextPage = true
+assert(display():find('Gives 6 slots') and previews['##song18:1:13'] == 'Ballad' and not previews['##song1:1:13'])
+nextPage = false
+local lead, guest = '##song1:3:1', '##song1:3:7'
+assert(demo('gap'):find('2/3 songs planned') and warnings[1] and inks['20/21'])
+assert(previews[guest] == 'None' and previews[lead] == 'None')
+assert(not previews['##song1:1:7'] and not previews['##song1:2:7'], 'Aria reserves the first two positions')
+assert(not previews['##song2:3:1'] and previews['##song2:3:7'] == 'March', 'positions are per listener')
+assert(not previews['##song13:1:1'] and not previews['##song13:2:7'], 'off-page AFO reserves both local picks')
+assert(inks['Party 1'] and inks['Party 2'] and inks['Party 3'] and table.concat(texts):find('Cadence  /  All for One'))
+assert(inks['Support in slot 3'] and display():find('Cadence  /  Minuet'))
+assert(mirrors.Minuet[.44] and mirrors.March[.78] and mirrors.Minuet[1] and table.concat(tips):find('Lyra  /  March'),
+    'reserved songs identify the Support or All for One singer even on another page')
+pick = {guest, 'March'}
+display()
+pick = nil
+display()
+assert(not next(warnings) and previews[guest] == 'March' and not previews[lead] and not inks['20/21'])
+pick = {guest, 'None'}
+display()
+pick = nil
+display()
+assert(previews[lead] == 'None' and previews[guest] == 'None' and warnings[1], 'clearing Lyra frees the third position')
+assert(demo('gap'):find('2/3 songs planned') and previews[guest] == 'None', 'replay resets the plan')
+assert(demo('power'):find('75%% per song') and inks['28/21'] and inks['14/21'] and not inks['!'])
+assert(demo('afo'):find('18 base %+ 12') and inks['30/30'] and inks['Outside party'] and not inks['!'])
+assert(inks['Party 2'][1] == .78 and inks['Party 3'][1] == 1, 'keep singer colours when stances change')
+assert(not previews[guest] and previews['##song7:2:7'] and not previews['##song7:3:7'])
+assert(not previews['##song7:1:1'] and not previews['##song7:2:1'] and previews['##song7:3:1'] == 'March')
+assert(demo('loop'):find('2/3 songs planned') and inks['20/21'])
+clock = 103
+assert(display():find('95%% per song') and previews[lead] == 'March' and inks['22/21'] and not inks['!'])
+clock = 106
+display()
+assert(warnings[1] and previews[lead] == 'None')
+clock = 107
+display()
+assert(not inks['!'] and not inks['20/21'] and previews[guest] == 'March')
+clock = 112
+display()
+assert(warnings[1] and previews[guest] == 'None')
+pick = {guest, 'Madrigal'}
+display()
+pick, clock = nil, 116
+display()
+assert(previews[guest] == 'Madrigal' and not inks['!'], 'editing takes over from the loop')
+demo('off')
+assert(not inks.Aria and not inks['Always overwrite'])
+assert(client.state == live and client.queue == queued and #queued == 0 and not client.plan and not client.power)
+print('Bard capture presets, loop, manual editing and live isolation passed')
 local malformed = { id = 0x1E0, data = string.rep('\0', 4) .. string.char(0xDC, 0, 0, 0) .. 'bad' }
 handlers.dlac_axi_bard_packet(malformed)
 assert(malformed.blocked)
