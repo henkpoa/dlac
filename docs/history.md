@@ -12848,3 +12848,10 @@ Try `/dl gauge demo alliance` for an editable 18-person plan, or
 `/dl gauge demo loop` to watch a missing March move to the Bard with
 room. [Recording commands](design/ascensionxi-bard.md#recording-the-planner)
 work with the HUD hidden. Use `/dl gauge demo off` to return.
+
+## 2026-12-22 · Shared Bard positions (2026.12.22f)
+
+The [Bard planner](design/ascensionxi-bard.md) groups listeners by
+party. With three or more Bards and a Support, each pick reserves
+that listener's position. Other columns show the song in its singer's
+colour. Your own name has a gold underline.

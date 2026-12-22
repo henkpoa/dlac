@@ -133,7 +133,7 @@ end
 -- One singer can plan several tiers. Across singers the same family
 -- may overlap, so use the largest count from any one singer.
 local function coverage(client, plan, id)
-    local best, count, overlap = {}, 0, false
+    local best, count, overlap, owners = {}, 0, false, {}
     for _, singer in ipairs(plan.singers) do
         local pair = singer.picks[id]
         if pair then
@@ -141,12 +141,17 @@ local function coverage(client, plan, id)
             for slot = 1, singer.active and 2 or 3 do
                 local family = selection(client, singer, id, pair, slot)
                 if family ~= 0 then
+                    local owner = owners[slot]
+                    if owner then
+                        owner.conflict = true
+                    else
+                        owners[slot] = { singer = singer, family = family }
+                    end
                     local n = (picks[family] or 0) + 1
                     picks[family] = n
                     if n > (best[family] or 0) and n <= (byId[family].variants or 1) then
                         best[family] = n
                         count = count + 1
-                        if count == 3 then return count end
                     else
                         overlap = true
                     end
@@ -154,7 +159,61 @@ local function coverage(client, plan, id)
             end
         end
     end
-    return count, overlap
+    return count, overlap, owners
+end
+
+-- The native roster carries PartyNo in the two low flag bits. Server
+-- plan order is by character ID, even for partially filled parties.
+local function nativeParties()
+    local party = AshitaCore:GetMemoryManager():GetParty()
+    local numbers = {}
+    for i = 0, 17 do
+        local id = party:GetMemberServerId(i)
+        if id and id > 0 then numbers[id] = party:GetMemberFlagMask(i) % 4 + 1 end
+    end
+    return numbers
+end
+
+local function partyRows(rows, plan)
+    local numbers = {}
+    if rows[1].party then
+        for _, row in ipairs(rows) do numbers[row.id] = row.party end
+    else
+        local ok, result = pcall(nativeParties)
+        if not ok then return rows end
+        numbers = result
+    end
+    local groups, total = {}, 0
+    for _, row in ipairs(rows) do
+        local n = numbers[row.id]
+        if not n or n > 3 then return rows end
+        if not groups[n] then
+            groups[n] = { number = n, rows = {}, bards = {} }
+            total = total + 1
+        end
+        local group = groups[n]
+        group.rows[#group.rows + 1] = row
+        for _, singer in ipairs(plan.singers) do
+            -- Do not label parties while the native roster and server
+            -- eligibility disagree during a party move.
+            if singer.active and (singer.picks[row.id] ~= nil) ~= (n == numbers[singer.id]) then return rows end
+            if singer.id == row.id then
+                group.bards[#group.bards + 1] = row.name .. (singer.active and '  /  All for One' or '  /  Support')
+                group.singerId = singer.id
+                if singer.active then group.afo = singer end
+            end
+        end
+    end
+    if total < 2 then return rows end
+    local list = {}
+    for i = 1, 3 do
+        local group = groups[i]
+        if group then
+            list[#list + 1] = group
+            for _, row in ipairs(group.rows) do list[#list + 1] = row end
+        end
+    end
+    return list
 end
 
 local function slots(client, singer)
@@ -248,6 +307,31 @@ local function powerTip(client, plan, singer, live, used, name)
     return table.concat(lines, '\n')
 end
 
+-- Assign once in roster order, so paging never changes a singer's colour.
+-- Keep the first party-only singer gold. The power dot has its own scale.
+local palette = {
+    { .44, .93, .78 }, { .78, .68, 1 }, { 1, .84, .51 }, { .52, .81, 1 },
+    { 1, .62, .74 }, { .76, .9, .51 }, { 1, .67, .42 }, { .52, .92, .98 },
+    { .91, .57, .96 }, { .98, .93, .55 }, { .63, .73, 1 }, { 1, .57, .51 },
+    { .48, .85, .55 }, { .97, .77, .87 }, { .75, .91, 1 }, { .93, .78, .63 },
+    { .75, .97, .8 }, { .89, .83, 1 },
+}
+
+local function singerColours(p, plan)
+    local result, firstAfo = {}, nil
+    for _, singer in ipairs(plan.singers) do
+        if singer.active then firstAfo = singer break end
+    end
+    local index = 1
+    for _, singer in ipairs(plan.singers) do
+        if firstAfo and index == 3 then index = 4 end
+        local rgb = palette[singer == firstAfo and 3 or index]
+        result[singer.id] = { bright = p.ink(rgb[1], rgb[2], rgb[3]), soft = p.ink(rgb[1], rgb[2], rgb[3], .76) }
+        if singer ~= firstAfo then index = index + 1 end
+    end
+    return result
+end
+
 local function draw(ui, client, scale, level)
     local state = client.state
     local detail = client.ready and level >= 20 and client.detail
@@ -284,11 +368,14 @@ local function draw(ui, client, scale, level)
     local stride = h + 5
     local dividerY = math.max(54, firstY + h/2 + 8)
     local rowY = dividerY + h/2 + 8 + (header and stride or 0)
-    local bottom = #rows > 0 and rowY + (#rows - 1) * stride or firstY
+    local displayRows = rows
+    if shared then displayRows = partyRows(rows, plan) end
+    local bottom = #rows > 0 and rowY + (#displayRows - 1) * stride or firstY
     local height = math.max(54, bottom + h/2 + 13) + (client.error and stride or 0)
     if not state then height = 54 end
     ui.Dummy({ w * scale, height * scale })
     local p = mini.frame(ui.GetWindowDrawList(), ui.GetColorU32, x, y, scale, ui.GetFontSize(), w, height)
+    local inks = shared and singerColours(p, plan)
     local muted = p.ink(.52, .66, .66)
     local function button(id, a, b, width, tall)
         ui.SetCursorScreenPos(p.pos(a, b))
@@ -347,7 +434,7 @@ local function draw(ui, client, scale, level)
 
     -- Keep native keyboard navigation and popup handling. Draw the same
     -- small gold chevron on every field, including the overwrite picker.
-    local function combo(id, preview, a, center, width, fill)
+    local function combo(id, preview, a, center, width, fill, accent)
         ui.SetCursorScreenPos(p.pos(a, center - h/2))
         ui.SetNextItemWidth(width * scale)
         local open = ui.BeginCombo(id, preview, ImGuiComboFlags_NoArrowButton)
@@ -358,8 +445,8 @@ local function draw(ui, client, scale, level)
         end
         local right = a + width - 14
         local tip = open and -2 or 2
-        p.line(right - 4, center - tip, right, center + tip, p.gold, 1.5)
-        p.line(right, center + tip, right + 4, center - tip, p.gold, 1.5)
+        p.line(right - 4, center - tip, right, center + tip, accent or p.gold, 1.5)
+        p.line(right, center + tip, right + 4, center - tip, accent or p.gold, 1.5)
     end
 
     local overwrite = client.preview(4)
@@ -393,9 +480,8 @@ local function draw(ui, client, scale, level)
         p.line(mid + 7, at, w - 14, at, rule)
         p.dot(mid, at, 2, p.gold)
     end
-    local columns = {}
+    local columns, namesById = {}, {}
     if header then
-        local namesById = {}
         for _, row in ipairs(rows) do namesById[row.id] = row.name end
         local pages = math.ceil(#plan.singers / 2)
         local page = math.min(client.page or 1, pages)
@@ -418,7 +504,10 @@ local function draw(ui, client, scale, level)
             local left = 14 + labelWidth + (n - 1) * (columnWidth + 18)
             local stance = singer.active and 'All for One' or 'Support'
             local name, right = namesById[singer.id], left + columnWidth
-            p.text(left, singer == plan.me and p.gold or p.pearl, name, center)
+            p.text(left, inks and inks[singer.id].bright or p.gold, name, center)
+            if shared and singer == plan.me then
+                p.line(left, center + h/2 - 1, left + widthOf(ui, name, scale), center + h/2 - 1, p.gold, 1.5)
+            end
             local live = power and power.singers[singer.id]
             if live then
                 local used, limit = slots(client, singer), client.power.limit
@@ -454,11 +543,46 @@ local function draw(ui, client, scale, level)
         columns[1] = plan and plan.me or {}
     end
 
-    for index, row in ipairs(rows) do
-        local center = rowY + (index - 1) * stride
+    local function drawParty(group, center)
+        local colour = #group.bards == 1 and inks[group.singerId].bright or group.afo and p.gold or p.jade
+        p.rect(10, center - h/2, w - 10, center + h/2, group.afo and p.ink(.19,.16,.11) or p.ink(.07,.14,.16), 4)
+        p.text(16, colour, 'Party ' .. group.number, center)
+        local label = #group.bards > 0 and table.concat(group.bards, '     ') or 'No local Bard'
+        if widthOf(ui, label, scale) > w - labelWidth - 36 then
+            button('##bardparty' .. group.number, 12, center - h/2, w - 24, h)
+            if ui.IsItemHovered() then ui.SetTooltip(table.concat(group.bards, '\n')) end
+            label = #group.bards .. ' Bards' .. (group.afo and '  /  All for One' or '')
+        end
+        p.text(14 + labelWidth, colour, label, center)
+        if expanded and group.afo then
+            local hint = 'Support in slot 3'
+            for _, row in ipairs(group.rows) do
+                local pair = group.afo.picks[row.id]
+                if selection(client, group.afo, row.id, pair, 1) == 0 or selection(client, group.afo, row.id, pair, 2) == 0 then
+                    hint = 'Party only'
+                    break
+                end
+            end
+            local x = w - 16 - widthOf(ui, hint, scale)
+            if x > 26 + labelWidth + widthOf(ui, label, scale) then p.text(x, p.pearl, hint, center) end
+        end
+    end
+    local function reserved(owner, id, a, center, width)
+        local singer, song = owner.singer, byId[owner.family].name
+        local middle = a + width / 2
+        local ink = inks[singer.id].soft
+        p.text(middle - widthOf(ui, song, scale) / 2, ink, song, center)
+        button(id .. ':reserved', a, center - h/2, width, h)
+        if ui.IsItemHovered() then
+            ui.SetTooltip(namesById[singer.id] .. '  /  ' .. song .. '\nClear that pick to free this position.')
+        end
+    end
+    local function drawListener(row, center)
         p.text(14, (shared or row.eligible) and p.pearl or muted, row.name, center)
+        local owners
         if expanded then
-            local count, overlap = coverage(client, plan, row.id)
+            local count, overlap
+            count, overlap, owners = coverage(client, plan, row.id)
             if count < 3 then
                 local left = 14 + labelWidth - warningWidth
                 p.text(left + 8, p.ink(1, .72, .29), '!', center)
@@ -480,26 +604,47 @@ local function draw(ui, client, scale, level)
                 local edit = client.preview(2, row.id)
                 pair = pair or { edit and edit[3] or row.first, edit and edit[4] or row.second }
                 local count = expanded and not singer.active and 3 or 2
-                local width = (columnWidth + 8) / count - 8
+                local width = (columnWidth + 8) / (expanded and 3 or 2) - 8
                 for slot = 1, count do
                     local selected = plan and selection(client, singer, row.id, pair, slot) or pair[slot]
                     local a = left + (slot - 1) * (width + 8)
                     local id = '##song' .. row.id .. ':' .. slot .. (plan and ':' .. singer.id or '')
-                    combo(id, (byId[selected] or byId[0]).name, a, center, width, function()
-                        for _, family in ipairs(families) do
-                            if ui.Selectable(family.name, family.id == selected) and family.id ~= selected then
-                                if plan then
-                                    client.enqueue(8, row.id, singer.id, slot, family.id)
-                                else
-                                    client.enqueue(2, row.id, slot == 1 and family.id or pair[1],
-                                        slot == 2 and family.id or pair[2])
+                    local owner = owners and owners[slot]
+                    if owner and selected == 0 then
+                        reserved(owner, id, a, center, width)
+                    else
+                        combo(id, (byId[selected] or byId[0]).name, a, center, width, function()
+                            for _, family in ipairs(families) do
+                                if ui.Selectable(family.name, family.id == selected) and family.id ~= selected then
+                                    if plan then
+                                        client.enqueue(8, row.id, singer.id, slot, family.id)
+                                    else
+                                        client.enqueue(2, row.id, slot == 1 and family.id or pair[1],
+                                            slot == 2 and family.id or pair[2])
+                                    end
                                 end
                             end
+                        end, inks and inks[singer.id].bright)
+                        if owner and owner.conflict then
+                            p.dot(a + width - 27, center, 3, p.gold)
+                            if ui.IsItemHovered() then ui.SetTooltip('Shared by existing picks. Clear one to free this position.') end
                         end
-                    end)
+                    end
+                end
+                if expanded and singer.active then
+                    local a = left + 2 * (width + 8)
+                    if owners[3] then
+                        reserved(owners[3], '##afo' .. row.id .. ':' .. singer.id, a, center, width)
+                    else
+                        p.text(a + 5, muted, 'Support', center)
+                    end
                 end
             end
         end
+    end
+    for index, row in ipairs(displayRows) do
+        local center = rowY + (index - 1) * stride
+        if row.number then drawParty(row, center) else drawListener(row, center) end
     end
     if client.error then p.text(14, p.ink(1, .52, .41), client.error, bottom + stride) end
     return collapse

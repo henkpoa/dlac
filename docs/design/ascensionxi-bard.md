@@ -14,7 +14,7 @@ Piper's Call. Click it again to return to the nearest match. The editor
 never casts or pulls. Use the game menus or macros for those actions.
 
 From 2026.12.22a, when two or more Bards are present, each name heads
-two slots per listener. Your name is gold. Edit any singer's picks.
+two slots per listener. Edit any singer's picks.
 The picks are saved on that singer for player listeners. Use the arrows
 to see more Bards. All for One only accepts listeners in that singer's
 party. Switching back to Support reveals the saved alliance picks.
@@ -47,6 +47,19 @@ singer can mean two tiers. One Minuet from each of two singers counts
 once because they could sing the same tier. Check actual casts if the
 Bards coordinate different tiers, stats or elements across columns.
 
+In 2026.12.22f, party headings list local singers and their stances.
+Follow each singer's colour from the name to the dropdown arrows and
+reserved songs. A gold underline marks you. The dots still show power.
+
+When Support gets the third pick, the three positions on each listener
+are shared. Aria choosing Minuet in the first two positions leaves
+position three for Lyra. A reserved song appears as coloured text in
+the other columns, even across pages. Hover to find its singer. Set it
+to None in that singer's column to free the position. All for One only
+uses positions one and two within the singer's party. Existing overlaps
+have a gold dot and stay editable. Clear one of the overlapping choices.
+One or two Bards and groups without Support keep independent pairs.
+
 In 2026.12.21b select **Settings → Gauges → BRD → Compact** or type
 `/dl gauge compact`. The 60–300% size slider changes the floating bar only.
 Click to edit songs at the usual size. Collapse to return to the selected
@@ -74,7 +87,7 @@ Press Scroll Lock to hide the game HUD and record the window. Ashita's
 |---|---|
 | `party` | Six listeners, two Support Bards and two picks per singer |
 | `alliance` | Two Supports at 21/21, one All for One on page two, three songs per person |
-| `gap` | One warning. Give Aria March in Lyra's first slot to clear it |
+| `gap` | One warning. Give Aria March in Lyra's third slot to clear it |
 | `power` | Aria at 28/21 and 75% power. Hover the heading to see why |
 | `afo` | Two All for One Bards in different parties and one Support at 30/30 |
 | `loop` | A 12-second repeat. Aria lacks March, takes it at 22/21, clears it and Lyra supplies it at 21/21 |
@@ -95,6 +108,11 @@ In 2026.12.22e init.lua passes demo.lua's private roster and edit
 callbacks to the normal editor. Only the real client handles packets.
 The two have separate ImGui window IDs. Keep this separation when
 adding editor controls.
+Group the display rows using the native party roster by server ID and
+the low two bits of GetMemberFlagMask. Demo rows supply their own
+party numbers. The wire order is unchanged. Hide headings until
+the roster and the server's All for One eligibility agree. Evaluate
+reservations against all eligible picks, including queued edits.
 For the warning, editor.lua takes the largest pick count per family
 from one singer. Keep families.lua variants in sync with level 75
 spells and the server's bard_support.identity, capped at three.
@@ -172,6 +190,9 @@ The party and alliance presets rendered in a separate Local client
 at 1920×1080. The regular screen capture showed the two Support
 columns at 12/18 and 21/21 respectively. The Lua tests cover the
 other scenes, the loop clock, queued real edits, Scroll Lock and exit.
+The 18-person demo also showed all three party headings, mint Aria,
+lavender Lyra and gold Cadence with mirrored picks. Native grouping
+used a simulated roster with interleaved IDs and a party change.
 
 After updating the client packs, restart the game fully. Check both
 instruments, interruption, a nearby listener, both sustained songs,

@@ -101,7 +101,7 @@ local handlers, grey, combos, ended, title = {}, 0, 0, 0, nil
 local texts, checkboxes, dots, selectables = {}, 0, 0, 0
 local pushedColours, pushedVars, failBody = 0, 0, false
 local clicked, released, current, pick = false, false
-local previews, tips, inks = {}, {}, {}
+local previews, tips, inks, mirrors = {}, {}, {}, {}
 -- uistyle builds its theme from these ids, so the stub binding needs a few.
 ImGuiCol_Text, ImGuiCol_WindowBg, ImGuiCol_Button = 0, 2, 21
 ashita = { events = { register = function(_, name, callback) handlers[name] = callback end } }
@@ -138,6 +138,10 @@ package.loaded.imgui = {
             if failBody then error('draw failed') end
             if text == 'Alliance' and colour[1] == .52 then grey = grey + 1 end
             inks[text] = colour
+            if colour[4] == .76 then
+                mirrors[text] = mirrors[text] or {}
+                mirrors[text][colour[1]] = colour
+            end
             texts[#texts + 1] = text
         end } end,
     GetColorU32 = function(c) return c end,
@@ -266,7 +270,7 @@ package.loaded.imgui.InvisibleButton = function(id)
     return nextPage and id == '##bardnext'
 end
 local function display()
-    texts, tips, inks, warnings = {}, {}, {}, {}
+    texts, tips, inks, warnings, previews, mirrors = {}, {}, {}, {}, {}, {}
     helper._render()
     return table.concat(tips, '\n')
 end
@@ -313,15 +317,40 @@ client.receive(frame(wire.STATE, 0, readings(9, 6)))
 tip = display()
 assert(inks['36/24'] and tip:find('18 base %+ 6') and tip:find('Gives 6 slots'))
 assert(not next(warnings) and not inks['!'], 'no coverage warning for two Bards')
+local oldMemory = AshitaCore.GetMemoryManager
+local native = {}
+local flags = { 6, 6, 2, 2, 2, 2, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1 }
+function native:GetMemberServerId(i) return client.plan.ids[i + 1] end
+function native:GetMemberFlagMask(i) return flags[i + 1] + 256 end
+AshitaCore.GetMemoryManager = function()
+    local memory = oldMemory()
+    memory.GetParty = function() return native end
+    return memory
+end
+display()
+local labels = table.concat(texts, '|')
+assert(labels:find('Party 1.*Listener7.*Party 2.*Listener9.*Party 3.*Listener2  /  All for One'),
+    'use native party flags even when the IDs are interleaved')
+assert(previews['##song123:1:123'] and previews['##song123:1:456'], 'two Bards keep independent pairs')
+flags[2] = 1
+display()
+assert(not inks['Party 1'] and not inks['Party 3'], 'withhold stale headings during a party move')
+flags[2] = 6
+AshitaCore.GetMemoryManager = oldMemory
 client.plan.singers[3] = { id = 1003, active = false, picks = { [123] = {198, 198} } }
 client.receive(frame(wire.STATE, 0, readings(10, 6, 199)))
 tip = display()
 assert(inks['36/21'] and tip:find('18 base %+ 3') and tip:find('6 split 2 ways'))
-assert(previews['##song123:3:123'] == 'None' and not previews['##song123:3:456'])
+assert(not previews['##song123:3:123'] and not previews['##song123:3:456'], 'off-page third pick reserves that position')
 assert(inks['!'] and warnings[456] and tip:find('2/3 songs planned'), 'matching Minuets across singers overlap')
 assert(not warnings[123], 'two Minuet tiers and a third pick on the other page count')
 client.enqueue(8, 123, 1003, 3, 0)
 assert(display():find('overlap') and warnings[123], 'queued third pick removal on another page')
+assert(previews['##song123:3:123'] == 'None', 'queued clear frees the position')
+client.enqueue(8, 123, 1003, 3, 199)
+display()
+assert(not previews['##song123:3:123'], 'queued off-page reassign reserves the position again')
+assert(previews['##song123:1:123'] and previews['##song123:1:456'], 'old overlapping songs remain accessible to clear')
 client.queue = {}
 melee.picks[456] = { 199, 0 }
 client.enqueue(8, 1007, 456, 1, 199)
@@ -427,18 +456,31 @@ assert(previews['##song18:3:7'] and not previews['##song18:1:13'])
 nextPage = true
 assert(display():find('Gives 6 slots') and previews['##song18:1:13'] == 'Ballad' and not previews['##song1:1:13'])
 nextPage = false
-local lead, guest = '##song1:3:1', '##song1:1:7'
+local lead, guest = '##song1:3:1', '##song1:3:7'
 assert(demo('gap'):find('2/3 songs planned') and warnings[1] and inks['20/21'])
 assert(previews[guest] == 'None' and previews[lead] == 'None')
+assert(not previews['##song1:1:7'] and not previews['##song1:2:7'], 'Aria reserves the first two positions')
+assert(not previews['##song2:3:1'] and previews['##song2:3:7'] == 'March', 'positions are per listener')
+assert(not previews['##song13:1:1'] and not previews['##song13:2:7'], 'off-page AFO reserves both local picks')
+assert(inks['Party 1'] and inks['Party 2'] and inks['Party 3'] and table.concat(texts):find('Cadence  /  All for One'))
+assert(inks['Support in slot 3'] and display():find('Cadence  /  Minuet'))
+assert(mirrors.Minuet[.44] and mirrors.March[.78] and mirrors.Minuet[1] and table.concat(tips):find('Lyra  /  March'),
+    'reserved songs identify the Support or All for One singer even on another page')
 pick = {guest, 'March'}
 display()
 pick = nil
 display()
-assert(not next(warnings) and previews[guest] == 'March' and not inks['20/21'])
+assert(not next(warnings) and previews[guest] == 'March' and not previews[lead] and not inks['20/21'])
+pick = {guest, 'None'}
+display()
+pick = nil
+display()
+assert(previews[lead] == 'None' and previews[guest] == 'None' and warnings[1], 'clearing Lyra frees the third position')
 assert(demo('gap'):find('2/3 songs planned') and previews[guest] == 'None', 'replay resets the plan')
 assert(demo('power'):find('75%% per song') and inks['28/21'] and inks['14/21'] and not inks['!'])
 assert(demo('afo'):find('18 base %+ 12') and inks['30/30'] and inks['Outside party'] and not inks['!'])
 assert(not previews[guest] and previews['##song7:2:7'] and not previews['##song7:3:7'])
+assert(not previews['##song7:1:1'] and not previews['##song7:2:1'] and previews['##song7:3:1'] == 'March')
 assert(demo('loop'):find('2/3 songs planned') and inks['20/21'])
 clock = 103
 assert(display():find('95%% per song') and previews[lead] == 'March' and inks['22/21'] and not inks['!'])

@@ -41,38 +41,39 @@ function M.make(scene, now)
         local a, b, c = minuet, seat <= 2 and minuet or madrigal, march
         if seat >= 5 then a, b, c = ballad, ballad, etude end
         plan.ids[id] = id
-        state.rows[id] = { id = id, name = party and id == 2 and 'Lyra' or names[id], eligible = true }
+        state.rows[id] = { id = id, name = party and id == 2 and 'Lyra' or names[id],
+            party = math.ceil(id / 6), eligible = true }
         if party then
             assign(aria, id, a, b)
             assign(lyra, id, c, minne)
         elseif twoLocal then
-            assign(aria, id, c, id <= 6 and a, id <= 6 and b)
+            assign(aria, id, id <= 6 and a, id <= 6 and b, c)
             if id > 6 then assign(id <= 12 and lyra or cadence, id, a, b) end
         elseif id <= 6 then
             local move = scene == 'power'
             assign(aria, id, a, b, move and c)
-            assign(lyra, id, not move and c)
+            assign(lyra, id, 0, 0, not move and c)
         elseif id <= 12 then
             -- Move a Madrigal so each double Minuet stays with one singer.
             local move = scene == 'power' and seat == 3
-            assign(aria, id, c, move and b)
+            assign(aria, id, 0, move and b, c)
             assign(lyra, id, a, not move and b)
         else
-            assign(aria, id, id <= 15 and c)
-            assign(lyra, id, id > 15 and c)
+            assign(aria, id, 0, 0, id <= 15 and c)
+            assign(lyra, id, 0, 0, id > 15 and c)
             assign(cadence, id, a, b)
         end
     end
     local demo = { state = state, plan = plan, power = power, page = 1, ready = true,
         detail = state.active and { playing = 4, phrase = 12 } or nil, melodies = { 7 } }
     for i = 2, #wire.songbook do demo.melodies[i] = 0 end
-    if scene == 'gap' then lyra.picks[1][1] = 0 end
+    if scene == 'gap' then power.singers[7].third[1] = 0 end
     if scene == 'loop' then
         -- Show the missing song, the over-budget pick, then its correction.
         function demo.advance(time)
             local t = (time - now) % 12
             power.singers[1].third[1] = t >= 3 and t < 6 and march or 0
-            lyra.picks[1][1] = t >= 7 and march or 0
+            power.singers[7].third[1] = t >= 7 and march or 0
         end
         demo.advance(now)
     end
