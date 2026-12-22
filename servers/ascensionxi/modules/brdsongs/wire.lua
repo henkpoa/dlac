@@ -6,6 +6,7 @@ local w = { REQUEST = 0xD4, STATE = 0xDC, VERSION = 2, MASK_BASE = 195, STRENGTH
 -- Keep the optional action snapshot separate. A full roster already
 -- needs almost the entire packet. Version 2 replies stay byte-identical.
 w.DETAIL = 0x42
+w.PLAN = 0x44
 -- Command 6 reads the songbook (row zero) or changes one choice.
 -- Match the server's bard_melodies.lua v1 row order.
 w.songbook = {
@@ -36,13 +37,66 @@ end
 local function u16(n) return string.char(n % 256, math.floor(n / 256) % 256) end
 local function read16(s, p) return s:byte(p) + s:byte(p + 1) * 256 end
 
-function w.request(seq, command, target, first, second)
+function w.request(seq, command, target, first, second, family)
     target, first, second = target or 0, first or 0, second or 0
     -- Request the extended songbook. A zero here selects the legacy 22 rows.
     if command == 6 then second = #w.songbook end
     local s = string.rep('\0', 4) .. string.char(w.REQUEST, seq, 0, 0, w.VERSION, command) ..
-        u16(target % 65536) .. u16(math.floor(target / 65536)) .. u16(first) .. u16(second) .. '\0\0'
+        u16(target % 65536) .. u16(math.floor(target / 65536))
+    if command == 8 then
+        s = s .. u16(first) .. u16(math.floor(first / 65536)) .. string.char(second, family)
+    else
+        s = s .. u16(first) .. u16(second) .. '\0\0'
+    end
     return { s:byte(1, #s) }
+end
+
+local valid = {}
+for _, family in ipairs(require('dlac\\servers\\ascensionxi\\modules\\brdsongs\\families')) do
+    valid[family.id] = true
+end
+
+-- Each listener has a full ID and a role. Each singer follows in that
+-- same order, with two five-bit family codes per listener (31/31 blocked).
+function w.decodePlan(s)
+    if type(s) ~= 'string' or #s < 5 or s:byte(1) ~= w.PLAN or s:byte(2) ~= 1 then return end
+    local count = s:byte(5)
+    if count < 1 or count > 18 or #s < 5 + count * 5 then return end
+    local plan = { revision = read16(s, 3), ids = {}, singers = {} }
+    local seen, pos = {}, 6
+    for i = 1, count do
+        local id, role = read16(s, pos) + read16(s, pos + 2) * 65536, s:byte(pos + 4)
+        if id == 0 or seen[id] or role > 4 then return end
+        plan.ids[i], seen[id], pos = id, true, pos + 5
+        if role > 0 then
+            local singer = { id = id, active = role % 2 == 0, picks = {} }
+            plan.singers[#plan.singers + 1] = singer
+            if role > 2 then
+                if plan.me then return end
+                plan.me = singer
+            end
+        end
+    end
+    local length = pos - 1 + math.ceil(count * #plan.singers * 10 / 8)
+    if not plan.me or #s ~= length + (-length) % 4 or s:sub(length + 1):find('[^%z]') then return end
+    local buffer, bits = 0, 0
+    for _, singer in ipairs(plan.singers) do
+        for _, id in ipairs(plan.ids) do
+            while bits < 10 do
+                buffer, bits, pos = buffer + s:byte(pos) * 2 ^ bits, bits + 8, pos + 1
+            end
+            local pair = buffer % 1024
+            buffer, bits = math.floor(buffer / 1024), bits - 10
+            if pair ~= 1023 then
+                local a, b = pair % 32, math.floor(pair / 32)
+                a, b = a == 0 and 0 or a + 194, b == 0 and 0 or b + 194
+                if not valid[a] or not valid[b] then return end
+                singer.picks[id] = { a, b }
+            end
+        end
+    end
+    if buffer ~= 0 then return end
+    return plan
 end
 
 -- This frame's payload. Ashita's packet buffer runs past the packet, so only

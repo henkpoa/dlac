@@ -13,6 +13,13 @@ families always overwrite and click a remembered monster name to focus
 Piper's Call. Click it again to return to the nearest match. The editor
 never casts or pulls. Use the game menus or macros for those actions.
 
+From 2026.12.22a, when two or more Bards are present, each name heads
+two slots per listener. Your name is gold. Edit any singer's picks.
+The picks are saved on that singer for player listeners. Use the arrows
+to see more Bards. All for One only accepts listeners in that singer's
+party. Switching back to Support reveals the saved alliance picks.
+Always overwrite, melodies, stance and pull focus remain personal.
+
 In 2026.12.21b select **Settings → Gauges → BRD → Compact** or type
 `/dl gauge compact`. The 60–300% size slider changes the floating bar only.
 Click to edit songs at the usual size. Collapse to return to the selected
@@ -43,6 +50,17 @@ mask and strength rows. Detail tag 0x42 version 1 carries a separate
 revision, availability, performance, beat or timer, focus, eight u16
 recasts and two count/name pairs. Command 5 selects focus.
 
+Subscribe with command 7. A refusal with status 2 retries command 0 for
+older servers. The existing roster supplies names. Match its ordered IDs
+against the separate 0x44 version 1 plan before drawing any shared picks.
+After a u16 revision and u8 count each row has a u32 ID and a role byte
+(0 listener, 1 Support, 2 All for One, add 2 for self). In row order
+each singer has a 10-bit pair for every listener, low slot first, packed
+least significant bits first. Codes are 0 empty, family ID minus 194,
+or 31 in both slots for an unavailable pair. Command 8 carries listener
+and singer IDs (u32), slot (1 or 2) and family ID (u8, zero clears).
+It returns the updated plan. Newer edits to the same slot win.
+
 Command 6 reads row zero or sets one row. Send 24 in the second field.
 Match wire.songbook to bard_melodies.lua in order. The reply tag is
 0x43, version 1, count 24 and one byte per choice plus alignment.
@@ -61,7 +79,17 @@ Run lua tests/ascensionxi_bard_actions.lua and lua tests/ascensionxi_brdsongs.lu
 from the repository root. Also run lua tests/pack_lint.lua ascensionxi,
 lua tests/server_pack_isolation.lua, lua tests/run_tests.lua and
 lua tests/smoke_ui.lua. Run python tests/cexi_release_test.py after
-committing because it builds HEAD. No live client acceptance yet.
+committing because it builds HEAD.
+
+On December 22 two silent Local clients on a private shard showed
+the same named pairs, separate stances and picks edited in both
+directions through the real request queue. Leaving hid the second
+pair and rejoining restored both. To repeat, party two main Bards,
+open both lyres and pick March under the other singer. Check it
+appears on both. Toggle All for One and check the heading updates.
+The live test used a temporary command for opening and queuing picks.
+The Lua UI test drives the selectors, paging and blocked alliance cells.
+
 After updating the client packs, restart the game fully. Check both
 instruments, interruption, a nearby listener, both sustained songs,
 the stance meter and switching away from Bard.

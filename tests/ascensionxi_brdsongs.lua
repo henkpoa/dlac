@@ -204,7 +204,60 @@ assert(not client.pending and #client.queue == 0 and client.error:find('refused'
 helper._render()
 assert(previews[a] == 'Minuet' and previews[b] == 'None', 'failed edit restores server values')
 client.error = nil
--- Support strength and stance are intentionally absent in the expanded editor.
+-- Server bard_wire.plan output. Support singer 123 covers both listeners,
+-- All for One singer 456 covers only the second.
+local two = hex('44 01 01 00 02 7b 00 00 00 03 c8 01 00 00 02 a4 00 fa bf 10')
+local three = hex('44 01 02 00 03 7b 00 00 00 03 c8 01 00 00 02 15 03 00 00 01 a4 00 0a c0 ff 42 fc 4f 0a a0 00 00')
+assert(not wire.decodePlan(two:sub(1, -2)))
+assert(not wire.decodePlan(two:sub(1, 10) .. two:sub(6, 9) .. two:sub(15)), 'duplicate ID')
+assert(not wire.decodePlan(two:sub(1, 14) .. string.char(4) .. two:sub(16)), 'two own columns')
+assert(not wire.decodePlan(two:sub(1, 15) .. string.char(31) .. two:sub(17)), 'invalid family')
+client.receive(frame(wire.STATE, 0, two))
+assert(client.plan.me.id == 123 and client.plan.singers[2].active)
+assert(not client.plan.singers[2].picks[123] and client.plan.me.picks[456][2] == 214)
+local mine, theirs = '##song456:1:123', '##song456:1:456'
+combos, texts, previews, pick = 0, {}, {}, { theirs, 'March' }
+helper._render()
+assert(combos == 7 and previews[mine] == 'None' and previews[theirs] == 'Ballad')
+assert(not previews['##song123:1:456'] and table.concat(texts):find('Outside party'))
+assert(table.concat(texts):find('Support') and table.concat(texts):find('All for One'))
+assert(client.preview(8, 456, 456, 1)[5] == 214)
+client.after = 0
+client.pump(true)
+local bytes = client.pending.packet
+assert(bytes[10] == 8 and bytes[11] == 200 and bytes[12] == 1 and bytes[15] == 200 and
+    bytes[16] == 1 and bytes[19] == 1 and bytes[20] == 214)
+pick = { mine, 'Minuet' }
+helper._render()
+pick = { '##song456:2:456', 'Madrigal' }
+helper._render()
+pick = nil
+helper._render()
+assert(#client.queue == 2 and previews[mine] == 'Minuet' and previews[theirs] == 'March'
+    and previews['##song456:2:456'] == 'Madrigal', 'independent singer and slot previews')
+client.receive(frame(wire.REQUEST, client.pending.seq, three))
+client.receive(frame(wire.STATE, 0, two))
+assert(client.plan.revision == 2 and #client.plan.singers == 3)
+combos = 0
+helper._render()
+assert(combos == 1, 'no stale selectors while the matching roster is in transit')
+client.state.rows[3] = { id = 789, name = 'Third', eligible = true, first = 0, second = 0 }
+package.loaded.imgui.InvisibleButton = function(id) return id == '##bardnext' end
+helper._render()
+assert(previews['##song123:1:789'] == 'Minuet' and client.page == 2)
+package.loaded.imgui.InvisibleButton = function() return false end
+client.reset()
+assert(not client.plan and client.page == 1)
+client.after = 0
+client.pump(true)
+assert(client.pending.command == 7)
+client.receive(string.char(0, 0, 0, 0, wire.REQUEST, client.pending.seq, 2, 0))
+client.pump(true)
+assert(client.pending.command == 0, 'old server falls back to solo subscription')
+client.receive(packet(wire.REQUEST, client.pending.seq, 1))
+assert(client.ready and not client.plan)
+print('Shared Bard plans, blocked cells, simultaneous edits, paging and old server fallback passed')
+-- No extra headings when using a single Bard.
 texts = {}
 client.state = { active = false, momentum = 0, revision = 9, rows = {}, always = 0,
     strength = { { family = 198, percent = 50, people = 12 } } }

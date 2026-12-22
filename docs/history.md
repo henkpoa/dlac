@@ -12818,3 +12818,9 @@ extra stats on Choral and Bard's armour in totals and weighted builds.
 Sky gear and the ability picker follow the new server data.
 On Bard, use **Settings → Gauges → BRD → Compact** for a smaller lyre
 and Momentum bar. [Preview and commands](design/ascensionxi-bard.md).
+
+## 2026-12-22 · Shared AscensionXI Bard plans (2026.12.22a)
+
+The [lyre](design/ascensionxi-bard.md) shows two Bards side by side.
+Both can edit each singer's slots. All for One marks listeners outside
+that singer's party. Older servers keep the single-Bard view.

@@ -101,6 +101,16 @@ local function songbook(ui, client, scale)
     ui.TextColored({ .51, .80, .73, 1 }, 'Applies on your next cast.')
 end
 
+local function sharedPlan(client, rows)
+    local plan = client.plan
+    if not plan or #plan.ids ~= #rows then return end
+    -- Roster names and the plan arrive in separate frames.
+    for i, row in ipairs(rows) do
+        if row.id ~= plan.ids[i] then return end
+    end
+    return plan
+end
+
 local function draw(ui, client, scale, level)
     local state = client.state
     local detail = client.ready and level >= 20 and client.detail
@@ -117,14 +127,17 @@ local function draw(ui, client, scale, level)
     local label = 'Always overwrite'
     local labelWidth = math.max(174, widthOf(ui, label, scale) + 12)
     local field = math.max(128, widthOf(ui, 'Capriccio', scale) + 34)
-    local w = 28 + labelWidth + field * 2 + 8
+    local rows = state and state.rows or {}
+    local plan = sharedPlan(client, rows)
+    local shared = plan and #plan.singers > 1
+    local pairWidth = field * 2 + 8
+    local w = 28 + labelWidth + pairWidth + (shared and pairWidth + 18 or 0)
     local span = w - 132
     local stacked = #tracked == 2 and tracked[1].width + tracked[2].width > span
     local firstY = #tracked == 0 and 27 or (stacked and 83 or 69)
-    local rows = state and state.rows or {}
     local stride = h + 5
     local dividerY = math.max(54, firstY + h/2 + 8)
-    local rowY = dividerY + h/2 + 8
+    local rowY = dividerY + h/2 + 8 + (shared and stride or 0)
     local bottom = #rows > 0 and rowY + (#rows - 1) * stride or firstY
     local height = math.max(54, bottom + h/2 + 13) + (client.error and stride or 0)
     if not state then height = 54 end
@@ -234,22 +247,70 @@ local function draw(ui, client, scale, level)
         p.line(mid + 7, at, w - 14, at, rule)
         p.dot(mid, at, 2, p.gold)
     end
+    local columns = {}
+    if shared then
+        local namesById = {}
+        for _, row in ipairs(rows) do namesById[row.id] = row.name end
+        local pages = math.ceil(#plan.singers / 2)
+        local page = math.min(client.page or 1, pages)
+        local center = rowY - stride
+        if pages > 1 then
+            if button('##bardprev', 10, center - h/2, 30, h) then page = (page - 2) % pages + 1 end
+            if button('##bardnext', 132, center - h/2, 30, h) then page = page % pages + 1 end
+            p.text(19, p.gold, '<', center)
+            p.text(51, p.pearl, page .. ' / ' .. pages, center)
+            p.text(141, p.gold, '>', center)
+        else
+            p.text(14, muted, 'Listener', center)
+        end
+        client.page = page
+        local offset = math.min((page - 1) * 2, #plan.singers - 2)
+        for n = 1, 2 do
+            local singer = plan.singers[offset + n]
+            columns[n] = singer
+            local left = 14 + labelWidth + (n - 1) * (pairWidth + 18)
+            local stance = singer.active and 'All for One' or 'Support'
+            p.text(left, singer == plan.me and p.gold or p.pearl, namesById[singer.id], center)
+            p.text(left + pairWidth - widthOf(ui, stance, scale), singer.active and p.gold or p.jade, stance, center)
+        end
+        local separator = 14 + labelWidth + pairWidth + 9
+        p.line(separator, dividerY + 6, separator, bottom + h/2, p.ink(.46, .36, .22, .72))
+    else
+        columns[1] = plan and plan.me or {}
+    end
+
     for index, row in ipairs(rows) do
         local center = rowY + (index - 1) * stride
-        p.text(14, row.eligible and p.pearl or muted, row.name, center)
-        for slot = 1, 2 do
-            local pick = client.preview(2, row.id)
-            local first, second = pick and pick[3] or row.first, pick and pick[4] or row.second
-            local selected = slot == 1 and first or second
-            local a = 14 + labelWidth + (slot - 1) * (field + 8)
-            combo('##song' .. row.id .. ':' .. slot, names[selected] or 'None', a, center, field, function()
-                for _, family in ipairs(families) do
-                    if ui.Selectable(family.name, family.id == selected) and family.id ~= selected then
-                        client.enqueue(2, row.id, slot == 1 and family.id or first,
-                            slot == 2 and family.id or second)
-                    end
+        p.text(14, (shared or row.eligible) and p.pearl or muted, row.name, center)
+        for n, singer in ipairs(columns) do
+            local left = 14 + labelWidth + (n - 1) * (pairWidth + 18)
+            local pair = singer.picks and singer.picks[row.id]
+            if client.plan and not plan then
+                p.text(left, muted, 'Updating...', center)
+            elseif plan and not pair then
+                p.text(left, muted, 'Outside party', center)
+            else
+                local edit = client.preview(2, row.id)
+                pair = pair or { edit and edit[3] or row.first, edit and edit[4] or row.second }
+                for slot = 1, 2 do
+                    local pick = plan and client.preview(8, row.id, singer.id, slot)
+                    local selected = pick and pick[5] or pair[slot]
+                    local a = left + (slot - 1) * (field + 8)
+                    local id = '##song' .. row.id .. ':' .. slot .. (plan and ':' .. singer.id or '')
+                    combo(id, names[selected] or 'None', a, center, field, function()
+                        for _, family in ipairs(families) do
+                            if ui.Selectable(family.name, family.id == selected) and family.id ~= selected then
+                                if plan then
+                                    client.enqueue(8, row.id, singer.id, slot, family.id)
+                                else
+                                    client.enqueue(2, row.id, slot == 1 and family.id or pair[1],
+                                        slot == 2 and family.id or pair[2])
+                                end
+                            end
+                        end
+                    end)
                 end
-            end)
+            end
         end
     end
     if client.error then p.text(14, p.ink(1, .52, .41), client.error, bottom + stride) end
