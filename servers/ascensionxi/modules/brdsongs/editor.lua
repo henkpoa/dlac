@@ -4,7 +4,7 @@ local mini = require(base .. 'mini')
 local wire = require(base .. 'wire')
 local families = require(base .. 'families')
 local M = {}
-local names = {}
+local byId = {}
 local familyIndex = 2
 local takes = {
     [0] = 'Use default',
@@ -14,7 +14,7 @@ local takes = {
 }
 local defaultOptions = { 7, 1, 6 }
 local overrideOptions = { 0, 7, 1, 6 }
-for _, family in ipairs(families) do names[family.id] = family.name end
+for _, family in ipairs(families) do byId[family.id] = family end
 
 local colours = {
     Text = { .88, .96, .91, 1 },
@@ -130,6 +130,33 @@ local function selection(client, singer, id, pair, slot)
     return pair[slot]
 end
 
+-- One singer can plan several tiers. Across singers the same family
+-- may overlap, so use the largest count from any one singer.
+local function coverage(client, plan, id)
+    local best, count, overlap = {}, 0, false
+    for _, singer in ipairs(plan.singers) do
+        local pair = singer.picks[id]
+        if pair then
+            local picks = {}
+            for slot = 1, singer.active and 2 or 3 do
+                local family = selection(client, singer, id, pair, slot)
+                if family ~= 0 then
+                    local n = (picks[family] or 0) + 1
+                    picks[family] = n
+                    if n > (best[family] or 0) and n <= (byId[family].variants or 1) then
+                        best[family] = n
+                        count = count + 1
+                        if count == 3 then return count end
+                    else
+                        overlap = true
+                    end
+                end
+            end
+        end
+    end
+    return count, overlap
+end
+
 local function slots(client, singer)
     local used = 0
     for id, pair in pairs(singer.picks) do
@@ -242,6 +269,12 @@ local function draw(ui, client, scale, level)
     local power = powerForPlan(plan, client.power)
     local header = shared or power
     local expanded = power and power.supports > 0 and #plan.singers >= 3
+    local warningWidth = expanded and widthOf(ui, '!', scale) + 16
+    if expanded then
+        for _, row in ipairs(rows) do
+            labelWidth = math.max(labelWidth, widthOf(ui, row.name, scale) + warningWidth)
+        end
+    end
     local field = math.max(expanded and 112 or 128, widthOf(ui, 'Capriccio', scale) + 34)
     local columnWidth = expanded and field * 3 + 16 or field * 2 + 8
     local w = 28 + labelWidth + columnWidth + (shared and columnWidth + 18 or 0)
@@ -424,6 +457,18 @@ local function draw(ui, client, scale, level)
     for index, row in ipairs(rows) do
         local center = rowY + (index - 1) * stride
         p.text(14, (shared or row.eligible) and p.pearl or muted, row.name, center)
+        if expanded then
+            local count, overlap = coverage(client, plan, row.id)
+            if count < 3 then
+                local left = 14 + labelWidth - warningWidth
+                p.text(left + 8, p.ink(1, .72, .29), '!', center)
+                button('##bardcoverage' .. row.id, left, center - h/2, warningWidth, h)
+                if ui.IsItemHovered() then
+                    local hint = overlap and '\nRepeated picks may overlap. Check tiers, stats or elements.' or ''
+                    ui.SetTooltip(count .. '/3 songs planned' .. hint)
+                end
+            end
+        end
         for n, singer in ipairs(columns) do
             local left = 14 + labelWidth + (n - 1) * (columnWidth + 18)
             local pair = singer.picks and singer.picks[row.id]
@@ -440,7 +485,7 @@ local function draw(ui, client, scale, level)
                     local selected = plan and selection(client, singer, row.id, pair, slot) or pair[slot]
                     local a = left + (slot - 1) * (width + 8)
                     local id = '##song' .. row.id .. ':' .. slot .. (plan and ':' .. singer.id or '')
-                    combo(id, names[selected] or 'None', a, center, width, function()
+                    combo(id, (byId[selected] or byId[0]).name, a, center, width, function()
                         for _, family in ipairs(families) do
                             if ui.Selectable(family.name, family.id == selected) and family.id ~= selected then
                                 if plan then

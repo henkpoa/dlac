@@ -259,8 +259,14 @@ client.receive(frame(wire.STATE, 0, power:sub(1, 2) .. string.char(6) .. power:s
 assert(client.power.revision == 7 and client.power.singers[123].used == 24)
 client.plan, client.queue, client.page = wire.decodePlan(two), {}, 1
 local support, melee = client.plan.me, client.plan.singers[2]
+local warnings
+package.loaded.imgui.InvisibleButton = function(id)
+    local listener = id:match('^##bardcoverage(%d+)$')
+    if listener then warnings[tonumber(listener)] = true end
+    return false
+end
 local function display()
-    texts, tips, inks = {}, {}, {}
+    texts, tips, inks, warnings = {}, {}, {}, {}
     helper._render()
     return table.concat(tips, '\n')
 end
@@ -306,11 +312,23 @@ assert(display():find('50%%') and inks['36/18'][2] < .75)
 client.receive(frame(wire.STATE, 0, readings(9, 6)))
 tip = display()
 assert(inks['36/24'] and tip:find('18 base %+ 6') and tip:find('Gives 6 slots'))
+assert(not next(warnings) and not inks['!'], 'no coverage warning for two Bards')
 client.plan.singers[3] = { id = 1003, active = false, picks = { [123] = {198, 198} } }
 client.receive(frame(wire.STATE, 0, readings(10, 6, 199)))
 tip = display()
 assert(inks['36/21'] and tip:find('18 base %+ 3') and tip:find('6 split 2 ways'))
 assert(previews['##song123:3:123'] == 'None' and not previews['##song123:3:456'])
+assert(inks['!'] and warnings[456] and tip:find('2/3 songs planned'), 'matching Minuets across singers overlap')
+assert(not warnings[123], 'two Minuet tiers and a third pick on the other page count')
+client.enqueue(8, 123, 1003, 3, 0)
+assert(display():find('overlap') and warnings[123], 'queued third pick removal on another page')
+client.queue = {}
+melee.picks[456] = { 199, 0 }
+client.enqueue(8, 1007, 456, 1, 199)
+display()
+assert(not warnings[456] and warnings[1007], 'only eligible party picks can complete a row')
+client.queue = {}
+melee.picks[456] = { 198, 0 }
 local remote = '##song123:3:1003'
 client.page, pick = 2, { remote, 'March' }
 display()
@@ -331,9 +349,39 @@ tip = display()
 assert(inks['36/19.5'] and tip:find('18 base %+ 1.5') and tip:find('Move 17'))
 for _, id in ipairs(client.plan.ids) do client.power.singers[123].third[id] = 199 end
 assert(display():find('36%%') and inks['54/19.5'][2] < .45)
+assert(not next(warnings) and not inks['!'], 'complete plans stay clear even when over budget')
+support.picks[1007] = { 198, 0 }
+assert(display():find('2/3 songs planned') and warnings[1007], 'larger groups still have a three-song goal')
+client.plan.singers = { support, melee, client.plan.singers[3] }
+melee.active = false
+display()
+assert(not next(warnings), 'suppress warnings until stances match')
+client.receive(frame(wire.STATE, 0, readings(14, 0)))
+support.picks[1007] = { 0, 0 }
+assert(display():find('0/3 songs planned') and warnings[1007], 'empty row with three Supports')
+support.picks[1007] = { 196, 196 }
+client.power.singers[123].third[1007] = 196
+display()
+assert(warnings[1007], 'only two Ballad tiers at level 75')
+support.picks[1007] = { 198, 198 }
+client.power.singers[123].third[1007] = 198
+display()
+assert(not warnings[1007], 'one Support can plan three Minuet tiers')
+for _, singer in ipairs(client.plan.singers) do singer.active = true end
+client.receive(frame(wire.STATE, 0, readings(15, 0)))
+display()
+assert(not next(warnings) and not inks['!'], 'three All for One singers have no three-song warnings')
+support.active = false
+client.receive(frame(wire.STATE, 0, readings(16, 12)))
+client.page = 2
+assert(display():find('2/3 songs planned') and warnings[1007], 'one off-page Support still enables warnings')
+client.enqueue(8, 1007, 123, 3, 199)
+display()
+assert(not warnings[1007], 'the lone Support can fill the third party alone')
+client.queue, client.page = {}, 1
 for _, pair in pairs(support.picks) do pair[2] = 0 end
 client.plan.singers = { support }
-client.receive(frame(wire.STATE, 0, readings(14, 0)))
+client.receive(frame(wire.STATE, 0, readings(17, 0)))
 previews = {}
 assert(display():find('100%%') and inks['18/18'][1] < .6, 'solo budget is green at full strength')
 assert(not previews['##song123:3:123'], 'third slot hidden again')

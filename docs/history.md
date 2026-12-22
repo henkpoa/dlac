@@ -12836,3 +12836,8 @@ effects and how All for One splits six slots among Support Bards.
 With three or more Bards in the group, every Support singer gets
 a third pick per listener. All for One keeps two. Hover over the
 heading for song power. A red dot warns of power below 50%.
+
+## 2026-12-22 · Bard listener warning (2026.12.22d)
+
+With three or more Bards and at least one Support, an amber **!**
+marks listeners short of three planned songs. Hover for the count.

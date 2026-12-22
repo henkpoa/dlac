@@ -39,6 +39,14 @@ Recast it when it reappears. Two All for One Bards in different parties
 let one Support cover those 12 with one each and the other six with
 three each, using all 30 slots.
 
+From 2026.12.22d a small amber **!** beside a listener appears only
+when the third Support slot is available and the plan falls short of
+three songs. Hover to see how many songs are planned. The count includes
+eligible singers on every page and pending edits. Two Minuets from one
+singer can mean two tiers. One Minuet from each of two singers counts
+once because they could sing the same tier. Check actual casts if the
+Bards coordinate different tiers, stats or elements across columns.
+
 In 2026.12.21b select **Settings → Gauges → BRD → Compact** or type
 `/dl gauge compact`. The 60–300% size slider changes the floating bar only.
 Click to edit songs at the usual size. Collapse to return to the selected
@@ -61,6 +69,9 @@ Only servers/ascensionxi/modules.lua mounts brdsongs. The pack provides
 mainMP for main Bard after a valid detail snapshot. gear/nativemp.lua
 keeps ordinary grades when a pack supplies no override. The editor,
 mini meter, request queue and codec live under modules/brdsongs.
+For the warning, editor.lua takes the largest pick count per family
+from one singer. Keep families.lua variants in sync with level 75
+spells and the server's bard_support.identity, capped at three.
 
 Transport slot 4 owns 0xD4 requests and replies and 0xDC pushes on
 0x1E0. See the server's bard_wire.lua and bard_party.lua. Roster version
@@ -125,6 +136,11 @@ Minuet IV casts cost the Support zero behind All for One. Minuet III
 on the same pair cost two. A private hover trigger and 16 simulated
 rows checked the warning colours and explanations in the game client.
 The later transfer and third slot were tested in Lua and on the server.
+The listener warning was tested in the Lua editor suite. To check it
+in game, group three Bards, set two to All for One and give a listener
+two Minuets from Support. Hover the **!** for 2/3. Add Madrigal on
+another page and check the warning clears. Remove it, then switch the
+last Support to All for One and check all warnings disappear.
 
 After updating the client packs, restart the game fully. Check both
 instruments, interruption, a nearby listener, both sustained songs,
