@@ -278,6 +278,17 @@ render()
 assert(client.preview(6, 2)[3] == 0 and client.melodies[1] == 6)
 client.pump(true)
 push(choices(6, 0), client.pending.seq)
+local tips, originalTip = {}, ui.SetTooltip
+ui.SetTooltip = function(s)
+    originalTip(s)
+    tips[#tips + 1] = s
+end
+which, pick = '##tunefamily', 'Interludes'
+render()
+ui.SetTooltip = originalTip
+local tip = table.concat(tips, '\n')
+assert(tip:find("Minstrel's Round", 1, true) and tip:find('Swan Song', 1, true))
+assert(not tip:find('Reprise') and not tip:find('Fermata'), 'wards have no melody override')
 which, pick = '##tunefamily', 'Battle Hymn'
 render()
 which, pick = '##tune23', horn
@@ -319,9 +330,9 @@ assert(nativeMP.get(1, 10, 75) == 0, 'no Bard override carried across zones')
 print('Bard editor, tracking, MP, level sync and zoning passed')
 
 local abilities = { ['All for One'] = 1, ['Take Note'] = 20, ["Piper's Call"] = 20,
-    Cadenza = 30, Accelerando = 45, ['Grand Finale'] = 60 }
-local spells = { ["Minstrel's Round"] = 15, ['Battle Hymn'] = 25, Reprise = 35,
-    Fermata = 45, ['Symphony of Life'] = 55, ['Swan Song'] = 65 }
+    Cadenza = 30, Reprise = 35, Accelerando = 45, Fermata = 45, ['Grand Finale'] = 60 }
+local spells = { ["Minstrel's Round"] = 15, ['Battle Hymn'] = 25,
+    ['Symphony of Life'] = 55, ['Swan Song'] = 65 }
 for _, row in ipairs(dofile('servers/ascensionxi/data/abilities.lua')) do
     if abilities[row.Name] then
         assert(row.MainOnly and row.Jobs.BRD == abilities[row.Name], row.Name)
@@ -329,6 +340,7 @@ for _, row in ipairs(dofile('servers/ascensionxi/data/abilities.lua')) do
     end
 end
 for _, row in ipairs(dofile('servers/ascensionxi/data/spells.lua')) do
+    assert(row.Name ~= 'Reprise' and row.Name ~= 'Fermata', row.Name .. ' still listed as a spell')
     if spells[row.Name] then
         assert(row.MagicType == 'Bard Song' and row.Jobs.BRD == spells[row.Name], row.Name)
         spells[row.Name] = nil

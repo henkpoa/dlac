@@ -80,7 +80,8 @@ Offline preview from the Lua draw calls with a simulated game font.
 Click the gold note. Original instrument is the default. Choose Une vie
 à t'aimer on horn or flute for all instrument casts or override one
 family. Battle Hymn and Symphony of Life have individual rows. Interludes
-covers the other four. Use default removes an override. Check the star
+covers Minstrel's Round and Swan Song. Reprise and Fermata are instant
+job abilities with their own sound. Use default removes an override. Check the star
 disappears and the next cast follows the default, including after zoning.
 
 ## Recording the planner
@@ -161,10 +162,12 @@ Keep 0 for inheritance, 7 for original, 1 for horn and 6 for flute.
 Reject retired 2 through 5. The paired server treats stale saves as
 unset. Roll back the helper, server and packs together.
 
-The six Bard abilities and six Interludes come from build_abilities
-and build_spells in AscensionXI tools/dlac-pack/gen_pack.py at
-978c3995746. This change takes only Bard rows and the matching counts.
-Keep the hand-maintained module list when refreshing the pack.
+In 2026.12.22h the eight custom Bard abilities and four Interlude spells
+come from build_abilities and build_spells in AscensionXI
+tools/dlac-pack/gen_pack.py at 277539291019. Reprise (35) and Fermata
+(45) require Bard main. Use the ability picker for both. Replace any old
+spell bindings. Their recast slots and the songbook wire format stay the
+same. Keep the hand-maintained module list when refreshing the pack.
 
 ## Verification
 

@@ -4,6 +4,24 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI Bard abilities, December 22, 2026
+
+Version 2026.12.22h follows AscensionXI `277539291019`. Run the pack
+generator as described in the release routine. The only picker changes
+move Reprise and Fermata from spells to main Bard abilities at levels
+35 and 45, leaving 551 spells and 583 abilities. The Interludes melody
+override applies to Minstrel's Round and Swan Song. Battle Hymn and
+Symphony of Life retain their individual choices.
+
+Run `lua tests/ascensionxi_bard_actions.lua` to check the levels,
+main-job flags, absence of the old spells and the hover text. The old
+tooltip and spell rows each failed before the update. The two Bard
+suites, pack lint, core tests and UI smoke checks passed. Check the
+ability picker on Bard main and hover Interludes under the gold note
+after updating. The server release pin delivers this version separately.
+
+---
+
 # AscensionXI Bard gear and Sky, December 21, 2026
 
 Version 2026.12.21b uses AscensionXI main `724939f27e2` and the paired
