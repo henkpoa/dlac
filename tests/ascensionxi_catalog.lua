@@ -31,6 +31,24 @@ for i, level in ipairs({10, 10, 20, 30, 40, 50}) do
         assert(piece.Jobs[1] == 'BRD' and #piece.Jobs == 1 and piece.Level == level and icons[piece.Id]);
     end
 end
+for _, id in ipairs({16140, 14580, 15004, 16311, 15748}) do
+    assert(item(id).Level == 50, 'Scholar AF at level 50: ' .. id);
+end
+for i, level in ipairs({10, 10, 20, 30, 40, 50}) do
+    local staff = item(20091 + i);
+    assert(staff.Type == 'Staff' and staff.Jobs[1] == 'SCH' and #staff.Jobs == 1);
+    assert(staff.Level == level and icons[staff.Id]);
+    if i > 1 then
+        local stats = staff.Stats;
+        assert(stats.INT == i and stats.MND == i and stats.LightArtsSkill == i and stats.DarkArtsSkill == i);
+    end
+end
+local abilities = {};
+for _, ability in ipairs(dofile('servers/ascensionxi/data/abilities.lua')) do
+    abilities[ability.Name] = ability;
+end
+assert(abilities.Immanence.Jobs.SCH == 75 and abilities.Perpetuance.Jobs.SCH == 75);
+assert(abilities["Piper's Parade"].Jobs.BRD == 30 and abilities["Piper's Parade"].MainOnly);
 local hornStats, poleStats = item(20085).Stats, item(20091).Stats;
 assert(hornStats.SingingSkill == 6 and hornStats.WindInstrumentSkill == 6
     and hornStats.SongDurationBonus == 10 and hornStats.SongCastTime == 5);
