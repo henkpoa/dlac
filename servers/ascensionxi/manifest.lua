@@ -34,7 +34,7 @@ return {
     files = {
         'catalog', 'spells', 'abilities', 'zones',
         'gearsets', 'latentstats', 'levelscaling', 'digdata', 'itemscripts', 'fishdb',
-        'petmods', 'hqpairs',
+        'petmods', 'hqpairs', 'racemasks',
     },
 
     counts = {
@@ -49,6 +49,7 @@ return {
         itemscripts  = 62,
         fishdb       = 142,
         petmods      = 514,
+        racemasks    = 423,
         hqpairs      = 1627,
     },
 };

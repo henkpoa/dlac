@@ -799,6 +799,7 @@ local function candidatesForSlot(gearSlotKey, job, level, all)
     -- same question and must never be served for one another.
     local gen = (type(owned.generation) == 'function') and owned.generation() or 0;
     local key = tostring(job) .. '|' .. tostring(level) .. '|' .. tostring(all == true) .. '|' .. tostring(gen);
+    key = key .. '|' .. tostring(gearOracle.currentRace());
     if candCache.key ~= key then candCache.key = key; candCache.data = {}; end
     if candCache.data[gearSlotKey] ~= nil then return candCache.data[gearSlotKey]; end
 

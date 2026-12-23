@@ -1279,7 +1279,7 @@ local function isEligible(entry, job, level)
     if type(entry.Stats) ~= 'table' then return false; end
     if type(entry.Level) ~= 'number' then return false; end
     if entry.Level > (level or 0) then return false; end
-    if job == nil or job == '' then return true; end     -- unknown job -> level only
+    if job == nil or job == '' then return oracle.raceAllowed(entry); end
     return oracle.canWear(entry, job, level);
 end
 
