@@ -49,6 +49,9 @@ for _, ability in ipairs(dofile('servers/ascensionxi/data/abilities.lua')) do
 end
 assert(abilities.Immanence.Jobs.SCH == 75 and abilities.Perpetuance.Jobs.SCH == 75);
 assert(abilities["Piper's Parade"].Jobs.BRD == 30 and abilities["Piper's Parade"].MainOnly);
+for _, name in ipairs({"Reverse Flourish", "Flourishes II"}) do
+    assert(abilities[name].Jobs.DNC == 30 and abilities[name].MainOnly);
+end
 local hornStats, poleStats = item(20085).Stats, item(20091).Stats;
 assert(hornStats.SingingSkill == 6 and hornStats.WindInstrumentSkill == 6
     and hornStats.SongDurationBonus == 10 and hornStats.SongCastTime == 5);
