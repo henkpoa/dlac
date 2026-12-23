@@ -52865,6 +52865,24 @@ return {
                     Delay = 402,
                 }
             },
+            AwakenedCrosier = {
+                Name = "Awakened Crosier",
+                Level = 40,
+                Id = 20096,
+                Model = 720,
+                Jobs = {"SCH"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 47,
+                    Delay = 366,
+                    INT = 5,
+                    MND = 5,
+                    HMP = 5,
+                    DarkArtsSkill = 5,
+                    LightArtsSkill = 5,
+                }
+            },
             AwakenedPole = {
                 Name = "Awakened Pole",
                 Level = 40,
@@ -52912,6 +52930,24 @@ return {
                     Delay = 366,
                     HMP = 5,
                     SummoningMagicSkill = 5,
+                }
+            },
+            AwkCrosier_1 = {
+                Name = "Awk. Crosier +1",
+                Level = 50,
+                Id = 20097,
+                Model = 720,
+                Jobs = {"SCH"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 54,
+                    Delay = 366,
+                    INT = 6,
+                    MND = 6,
+                    HMP = 10,
+                    DarkArtsSkill = 6,
+                    LightArtsSkill = 6,
                 }
             },
             AwkStaff_1 = {
@@ -54255,6 +54291,19 @@ return {
                     INT = 6,
                     MND = 6,
                     MagicAttackBonus = 9,
+                }
+            },
+            ForsakenCrosier = {
+                Name = "Forsaken Crosier",
+                Level = 10,
+                Id = 20092,
+                Model = 295,
+                Jobs = {"SCH"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 10,
+                    Delay = 366,
                 }
             },
             ForsakenPole = {
@@ -57112,6 +57161,23 @@ return {
                     WindResistance = 20,
                 }
             },
+            RekindledCrosier = {
+                Name = "Rekindled Crosier",
+                Level = 10,
+                Id = 20093,
+                Model = 305,
+                Jobs = {"SCH"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 22,
+                    Delay = 366,
+                    INT = 2,
+                    MND = 2,
+                    DarkArtsSkill = 2,
+                    LightArtsSkill = 2,
+                }
+            },
             RekindledPole = {
                 Name = "Rekindled Pole",
                 Level = 10,
@@ -57229,6 +57295,40 @@ return {
                     Delay = 366,
                     HP = 9,
                     MP = 9,
+                }
+            },
+            RkndlCrosier_1 = {
+                Name = "Rkndl. Crosier +1",
+                Level = 20,
+                Id = 20094,
+                Model = 305,
+                Jobs = {"SCH"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 30,
+                    Delay = 366,
+                    INT = 3,
+                    MND = 3,
+                    DarkArtsSkill = 3,
+                    LightArtsSkill = 3,
+                }
+            },
+            RkndlCrosier_2 = {
+                Name = "Rkndl. Crosier +2",
+                Level = 30,
+                Id = 20095,
+                Model = 305,
+                Jobs = {"SCH"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 40,
+                    Delay = 366,
+                    INT = 4,
+                    MND = 4,
+                    DarkArtsSkill = 4,
+                    LightArtsSkill = 4,
                 }
             },
             RkndlStaff_1 = {
@@ -101528,7 +101628,7 @@ return {
         },
         ScholarsMBoard = {
             Name = "Scholar's M.board",
-            Level = 60,
+            Level = 50,
             Id = 16140,
             Model = 214,
             Jobs = {"SCH"},
@@ -140467,7 +140567,7 @@ return {
         },
         ScholarsGown = {
             Name = "Scholar's Gown",
-            Level = 58,
+            Level = 50,
             Id = 14580,
             Model = 214,
             Jobs = {"SCH"},
@@ -163419,7 +163519,7 @@ return {
         },
         ScholarsBracers = {
             Name = "Scholar's Bracers",
-            Level = 52,
+            Level = 50,
             Id = 15004,
             Model = 214,
             Jobs = {"SCH"},
@@ -203577,7 +203677,7 @@ return {
         },
         ScholarsPants = {
             Name = "Scholar's Pants",
-            Level = 56,
+            Level = 50,
             Id = 16311,
             Model = 214,
             Jobs = {"SCH"},
@@ -225901,7 +226001,7 @@ return {
         },
         ScholarsLoafers = {
             Name = "Scholar's Loafers",
-            Level = 54,
+            Level = 50,
             Id = 15748,
             Model = 214,
             Jobs = {"SCH"},

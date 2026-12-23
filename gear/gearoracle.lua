@@ -254,7 +254,30 @@ end
 -- rule lives once, in the engine module's addon-visible surface (dispatch.canWear:
 -- main job only -- sub NEVER widens, field-verified on CatsEyeXI -- level gated on the
 -- main level). The oracle is the only door modules ask; the inline fallbacks are gone.
+-- The optional pack table is keyed by item ID. Resolve it through the
+-- mounted namespace so pre-init calls and pack changes cannot latch a mask.
+local maskPath = 'dlac\\data\\racemasks';
+function M.currentRace()
+    if not package.preload[maskPath] and not package.loaded[maskPath] then return nil; end
+    local mp = require('dlac\\gear\\nativemp');
+    local idx = mp.selfIndex();
+    return idx and mp.readRace(idx) or nil;
+end
+
+function M.raceAllowed(rec)
+    if type(rec) ~= 'table' then return false; end
+    local masks = package.loaded[maskPath] or (package.preload[maskPath] and require(maskPath));
+    local mask = masks and masks[tonumber(rec.Id)];
+    if not mask or mask <= 0 then return true; end
+    -- The eight look IDs encode both race and gender. During zoning an
+    -- unknown look must not turn a restricted item into a recommendation.
+    local race = M.currentRace();
+    return type(race) == 'number' and race >= 1 and race <= 8
+       and math.floor(mask / 2 ^ (race - 1)) % 2 == 1;
+end
+
 function M.canWear(rec, job, level)
+    if not M.raceAllowed(rec) then return false; end
     local d = dispatchMod();
     if d == nil or type(d.canWear) ~= 'function' then return false; end
     return d.canWear(rec, job, level);
