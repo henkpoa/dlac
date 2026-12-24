@@ -23,14 +23,9 @@
 -- (client/sources/rdm-abilities), Afflatus Solace 417, Afflatus Misery 418,
 -- Divine Guard 654, Divine Fury 655 (client/sources/pld-divine-guard),
 -- Hasso 353, Seigan 354.
--- Trial server only. A shared install can also connect to ordinary servers.
-local function localTrial()
-    local ok, cmd = pcall(function()
-        return AshitaCore:GetConfigurationManager():GetString('boot', 'ashita.boot', 'command');
-    end);
-    return ok and type(cmd) == 'string' and (' ' .. cmd .. ' '):find('%s%-%-server%s+127%.0%.0%.1%s') ~= nil;
-end
-
+--
+-- The AscensionXI server accepts size 1 shields on a two-handed main
+-- during main-job WAR Defender (modules/custom/cpp/war_buckler.h).
 -- item_equipment: WAR bit, level <= 75, Sub slot, shield size 1.
 -- The catalog calls both grips and shields Sub and omits shield size.
 local smallShields = {
@@ -167,7 +162,7 @@ return {
     },
     WAR = {
         gates = { 'Defender', 'Berserk' },
-        twoHandShield = localTrial() and { gate = 'Defender', ids = smallShields } or nil,
+        twoHandShield = { gate = 'Defender', ids = smallShields },
         stance = { -- Berserk (status-effect latent 13, effect 56)
             label = 'Berserk',
             [16678] = { Attack = 10 }, -- Razor Axe
