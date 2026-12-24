@@ -47,7 +47,8 @@ M._loadStamp = M._loadStamp or string.format('%d:%.3f', os.time(), os.clock());
 -- against the addon-state copy and shows "Reload LAC" when LAC is running stale
 -- code. From v32 the engine self-swaps when the seeded file's version moves, so
 -- the banner should only persist when a swap FAILED (or pre-v32 code is live).
-M.VERSION = 181;  -- 181: Incoming Protection on Default, supplied by the AscensionXI pack.
+M.VERSION = 182;  -- 182: Fishing yields Feet to the player's movement boots while running.
+                  -- 181: Incoming Protection on Default, supplied by the AscensionXI pack.
                   -- 180: Arcane Resonance on Default, supplied by the AscensionXI pack.
                   -- 179: WHAT A READY MOVE DOES (2026-11-22, AXI-155, TheMunimai: "Could we get a function in triggers under pet action for Ready Physical / Magical like BP Rage"). readyType = Physical / Magic / Breath / Effect / Buff / Heal on PetAction, tier 30 beside rageType. The client knows nothing of the kind, and unlike the pacts the moves are one server's own, so no table lives here: the engine asks the server pack service 'petMoveTypes' as the pet readies the move and files the answer on the action (MoveType). MobSkill actions only; with no pack, or a move the pack does not list, it matches nothing.
                   -- 178: SUB JOB (2026-11-20, Henrik: "add condition to player cascading menu for subjob and all available jobs to choose. Sometimes you want to match on subjob"). subJob = 'NIN' holds while that job is your sub job: the abbreviation ctx.player.SubJob already carries (gData.GetPlayer, LAC's or nativedata's), compared case-blind. No sub job, or an unread one, matches no value. Tier 95 with the other Player gates, so a sub-job rule overlays the rule it refines whatever that rule's tier; the GUI offers it in the Player cascade of every handler as a dropdown of the 22 jobs. No server data: the same on every server.
@@ -3054,6 +3055,13 @@ local function parseAccMarker(mk)
 end
 M._parseAccMarker = parseAccMarker;   -- headless tests
 
+function M._accEntry(v)
+    local p = string.find(v, '|', 1, true);
+    if not p then return parseAccMarker(v); end
+    local prio, acc, name = parseAccMarker(string.sub(v, 1, p - 1));
+    return prio, acc, name, string.sub(v, p + 1);
+end
+
 M._accRemoved = {};    -- lower(name) -> baked ACC of every piece currently RELEASED
 local _accSeq = nil;   -- last accstate.seq folded into the budget
 local _accBudget = 0;  -- the all-worn surplus, frozen once per measurement
@@ -3157,10 +3165,7 @@ local function accResolveSet(s, ctx)
     local cands = nil;
     for slot, v in pairs(s) do
         if type(v) == 'string' and M.locks[string.lower(tostring(slot))] ~= true then
-            local marker, fallback = v, nil;
-            local p = string.find(v, '|', 1, true);
-            if p ~= nil then marker, fallback = string.sub(v, 1, p - 1), string.sub(v, p + 1); end
-            local prio, acc, name = parseAccMarker(marker);
+            local prio, acc, name, fallback = M._accEntry(v);
             if name ~= nil then
                 cands = cands or {};
                 cands[#cands + 1] = { slot = slot, prio = prio or 1, acc = acc or 0,
@@ -5214,7 +5219,7 @@ local function fishStateActive(fs)
 end
 M._fishStateActive = fishStateActive;   -- test seam
 
-local function fishOverlayFor(fs, ctx)
+local function fishOverlayFor(fs, ctx, hits)
     if not fishStateActive(fs) then return nil; end
     -- Same idle law as HELM (v61): Default runs every frame, so Engaged or
     -- Dead stand aside. The fishing animations themselves (56-62) never
@@ -5246,7 +5251,9 @@ local function fishOverlayFor(fs, ctx)
     local inner = { player = (type(ctx) == 'table') and ctx.player or nil };
     for _, slot in ipairs(FISH_LADDER_SLOTS) do
         local nm = resolveVirtual('dlac:AutoFish', inner, slot);
-        if type(nm) == 'string' then equip = equip or {}; equip[slot] = nm; end
+        if type(nm) == 'string' and not (slot == 'Feet' and M._fishYieldsFeet(hits, ctx)) then
+            equip = equip or {}; equip[slot] = nm;
+        end
     end
     return equip;
 end
@@ -5986,27 +5993,49 @@ function M.resolveAmmoPlan(cfg, f)
     return nil;   -- Precast/Midcast/Item/PetAction: never ours
 end
 
--- What did this dispatch's matched rules plan for Ammo? Read-only walk of the
--- SORTED hits (last writer wins, the overlay law). A 'dlac:' marker counts as
+-- The last writer in the sorted trigger plan. This reads the same flattened
+-- sets as the equip pass, including the player's job, mode and level choices.
+function M._plannedByHits(hits, slot)
+    for i = #(hits or {}), 1, -1 do
+        local r = hits[i];
+        if r.equip ~= nil and r.equip[slot] ~= nil then return r.equip[slot], r; end
+        for j = #(r.sets or {}), 1, -1 do
+            local set = M.flattenedSet(r.sets[j]);
+            if set and set[slot] ~= nil then return set[slot], r; end
+        end
+    end
+end
+
+-- A speed bonus in Idle alone is not a request to change fishing boots.
+-- Leave Feet to the trigger only if its rule needs movement, the manifest
+-- knows a positive bonus and the pair is still in an equippable bag.
+function M._fishYieldsFeet(hits, ctx)
+    if not (ctx and ctx.player and ctx.player.IsMoving == true) then return false; end
+    local plan, rule = M._plannedByHits(hits, 'Feet');
+    if not plan then return false; end
+    local name = entryName(plan);
+    if type(plan) == 'string' and M._accNotEngaged(ctx) then
+        local _, _, tagged, fallback = M._accEntry(plan);
+        if tagged then name = fallback or tagged; end
+    end
+    local auto = ensureAutoLoaded();
+    if not (auto and type(auto.mv) == 'table' and (tonumber(auto.mv[string.lower(name)]) or 0) > 0) then return false; end
+    if rule.cases or rule.whenAny then
+        -- Reuse the matcher for compound triggers, without changing this frame.
+        local still = setmetatable({ IsMoving = false }, { __index = ctx.player });
+        if matches(rule, setmetatable({ player = still }, { __index = ctx })) then return false; end
+    elseif not (rule.when and rule.when.moving == true) then
+        return false;
+    end
+    return haveEquippable(name) ~= false;
+end
+
+-- What did this dispatch's matched rules plan for Ammo? A 'dlac:' marker counts as
 -- planned (another automation owns the slot); a plain name/table counts only
 -- if the player actually stocks it -- a planned-but-unowned ammo is LAC's
 -- silent no-op, i.e. exactly the hole AutoAmmo exists to fill.
 local function ammoPlannedByHits(hits)
-    local plan = nil;
-    for _, r in ipairs(hits or {}) do
-        if r.equip ~= nil and r.equip.Ammo ~= nil then
-            plan = r.equip.Ammo;
-        elseif r.sets ~= nil then
-            for _, sn in ipairs(r.sets) do
-                pcall(function()
-                    local sets = M._nativeSets;   -- the one sets store
-                    if type(sets) == 'table' and type(sets[sn]) == 'table' and sets[sn].Ammo ~= nil then
-                        plan = sets[sn].Ammo;
-                    end
-                end);
-            end
-        end
-    end
+    local plan = M._plannedByHits(hits, 'Ammo');
     if plan == nil then return false; end
     local nm = nil;
     if type(plan) == 'table' then nm = plan.Name;
@@ -6765,7 +6794,7 @@ local CLAIMANTS = {
       ensure = function(ev) return (ev == 'Default') and ensureFishState() or nil; end,
       active = fishStateActive,
       bail1 = true, bail2 = true,
-      claim = function(st, on, env) return on and fishOverlayFor(st, env.ctx) or nil; end,
+      claim = function(st, on, env) return on and fishOverlayFor(st, env.ctx, env.hits) or nil; end,
       -- (Rod/bait are statefile picks, not chain resolves -- the ladder
       --  covers the armor chain only, which is all a fall could ever ask.)
       rladder = function(slot, st, ctx) return chainLadder('dlac:AutoFish', ctx, slot); end,

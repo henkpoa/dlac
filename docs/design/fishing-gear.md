@@ -289,7 +289,12 @@ Panel layout, top to bottom:
   never reach LAC as a status, so no extra case needed). `FISH_OVERLAY_SLOTS = { Main,
   Range, Ammo, Head, Neck, Body, Hands, Ring1, Ring2, Waist, Legs, Feet }` — Range/Ammo
   carry rod/bait straight from fishstate; armor (and Main) resolve `dlac:AutoFish`
-  through the manifest `fish` ladders. **The rod always brings an Ammo claim (v91)**:
+  through the manifest `fish` ladders. From v182 Fishing leaves Feet unclaimed
+  while running if the final movement rule already supplies an available
+  pair with a positive speed bonus. The sorted trigger plan determines
+  the winner, including the idle fallback of an AutoAcc piece. See
+  [the movement checks](../reference/ascensionxi-fishing.md#fishers-rope-and-movement-boots-axi-402).
+  **The rod always brings an Ammo claim (v91)**:
   no bait resolved → `Ammo = 'remove'` (LAC's native unequip). Left unclaimed, an idle
   set's stat-stick trinket (Cinderstone etc.) re-plans into Ammo every Default frame
   beside the rod and the server strips the rod (ADR 0010) — the overlay applies above

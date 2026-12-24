@@ -778,7 +778,7 @@ local function panelChrome()
     local cbok, craftbar = pcall(require, 'dlac\\ui\\craftbar');
     if cbok and type(craftbar) == 'table' and type(craftbar.onOffSwitch) == 'function' then
         if craftbar.onOffSwitch(pillOn, 'fishpanel',
-            'Fishing idle set is ON -- rod, bait and fishing gear stay on while idle. Click to turn off.',
+            'Fishing is on. While running, your movement set can supply speed boots.\nFishing boots return when you stop. Click to turn fishing off.',
             'Set Fish Idle: wears your best fishing kit whenever idle, until turned off.\nRod and bait follow the target fish.')
         then fw.setEnabled(not pillOn); end
     elseif imgui.Button((pillOn and 'ON' or 'OFF') .. '##fishpanelonoff', { 46, 22 }) then
