@@ -2161,6 +2161,7 @@ end)();
         -- Range/Ammo deliberately OUT (rod and bait are fishstate picks).
         { Name = 'Fishermans Tunica', Id = 90040, Level = 1,  Slot = 'Body',  Jobs = { 'All' },
           Stats = { FishingSkill = 1 } },
+        { Name = "Fisher's Rope",     Id = 11768, Level = 1,  Slot = 'Waist', Jobs = { 'All' }, Stats = {} },
         { Name = 'Halieutica',        Id = 90041, Level = 49, Slot = 'Main',  Jobs = { 'All' },
           Stats = { FishingSkill = 2 } },
         { Name = 'Halcyon Rod',       Id = 90042, Level = 1,  Slot = 'Range', Jobs = { 'All' },
@@ -2212,7 +2213,11 @@ end)();
         [21924] = { { stat = 'CookingSkill', add = 3, cond = 'EQUIPPED_IN_SLOT', param = 0 } },
     } });
     package.loaded['dlac\\gear\\geareffects'] = gfx;
+    local fc = require('dlac\\feature\\fishcalc');
+    local previousFish = fc.db();
+    fc._setDb(dofile('servers/ascensionxi/data/fishdb.lua'));
     aui.rescanAutogear();
+    fc._setDb(previousFish);
     package.loaded['dlac\\gear\\geareffects'] = savedGfx;
 
     local mpath = root .. 'dlac\\autogear.lua';
@@ -2295,6 +2300,18 @@ end)();
     check('S177 fish ladder is FishingSkill-major (x1000)',
         m.fish and m.fish.body and m.fish.body[1].name .. '/' .. m.fish.body[1].score,
         'Fishermans Tunica/1000');
+    check('S177b bite-time gear reaches the waist ladder without fishing skill',
+        m.fish.waist and m.fish.waist[1].name, "Fisher's Rope");
+    local dispatch = require('dlac\\dispatch');
+    local oldManifest = dispatch._autoOverride;
+    dispatch._autoOverride = m;
+    local function outfit(enabled, status)
+        return dispatch._fishOverlayFor({ enabled = enabled }, { player = { MainJobSync = 1, Status = status } });
+    end
+    check('S177c a level 1 fisher wears the rope while idle', (outfit(true, 'Idle') or {}).Waist, "Fisher's Rope");
+    check('S177d fishing releases the waist in combat', outfit(true, 'Engaged'), nil);
+    check('S177e fishing releases the waist when off', outfit(false, 'Idle'), nil);
+    dispatch._autoOverride = oldManifest;
     check('S178 fishing WEAPONS ride the Main fish ladder',
         m.fish.main and m.fish.main[1].name, 'Halieutica');
     check('S179 rods stay OUT of the fish ladders (fishstate owns rod+bait)', m.fish.range, nil);
