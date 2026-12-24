@@ -432,7 +432,9 @@ end
 function M.gearScore(fishStat, bonus)
     local s = (tonumber(fishStat) or 0) * 1000;
     if type(bonus) == 'table' then
-        s = s + (bonus.cx4 or 0) * 2 + (bonus.cx5 or 0);
+        -- Fisher's Rope shortens bite time without adding Fishing skill.
+        local faster = math.max(0, -(tonumber(bonus.biteSeconds) or 0));
+        s = s + (bonus.cx4 or 0) * 2 + (bonus.cx5 or 0) + faster;
     end
     return s;
 end

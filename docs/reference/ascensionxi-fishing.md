@@ -47,6 +47,21 @@ Mariners venture gear, Crooked Jones).
   FishingSkill, so the engine's `fish` ladder takes the Head slot like any
   other piece (Fisherman's +1, Angler's +2).
 
+## Fisher's Rope (AXI-402)
+
+While Fishing is on, an equippable Fisher's Rope in your bags can fill Waist.
+Each bite arrives one second sooner. This adds no Fishing skill. The normal
+fishing boots and ring choices are unchanged.
+
+The pack already records item 11768 with a one-second reduction in
+`gearBonus`. The gear score counts time saved below Fishing skill.
+Manifest version 20 refreshes the old waist list. To check a saved
+outfit, start with a version 19 manifest, rescan or reopen Gear Helpers,
+and check the new waist entry under Fishing. Toggle Fishing, enter combat
+and take the rope out of the bags. Verify each change releases the slot.
+Run `lua tests/ascensionxi_fishing.lua` and `lua tests/smoke_ui.lua` for the
+pack score and the actual manifest writer.
+
 ## Pieces
 
 | File | Role |
