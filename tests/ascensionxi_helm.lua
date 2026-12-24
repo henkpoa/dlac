@@ -107,8 +107,10 @@ if arg and arg[1] then
     -- void_storage.lua's other requires play no part in the HELM route.
     env.require = function(name)
         if name == 'modules/custom/lua/helm_status' then return endpoint; end
+        if name == 'modules/custom/lua/celestial_sigils' then return { points = function() return 5; end }; end
+        if name == 'modules/custom/data/dynamis_void_items' then return loadServer(name .. '.lua'); end
         assert(name == 'modules/custom/lua/ascension_status' or name == 'modules/custom/lua/storage_transfer_effects'
-            or name == 'modules/custom/lua/job_gauge_wire', name);
+            or name == 'modules/custom/lua/job_gauge_wire' or name == 'modules/custom/lua/hq_caps', name);
         return {};
     end;
     -- Enough enum for the data files void_storage.lua reads at load.
@@ -150,7 +152,8 @@ if arg and arg[1] then
     env.xi.onslaught = { getOnslaughtPoints = function() return 7; end };
     loadServer('modules/custom/commands/points.lua');
     command.onTrigger({ printToPlayer = function(_, line) output[#output + 1] = line; end });
-    assert(#output == 3 and output[1] == 'HELM points: 758.'
-        and output[2] == 'Fishing points: 42.' and output[3] == 'Onslaught Points: 7.');
+    assert(#output == 4 and output[1] == 'HELM points: 758.'
+        and output[2] == 'Fishing points: 42.' and output[3] == 'Onslaught Points: 7.'
+        and output[4] == 'Celestial Sigils: 5.');
 end
 print('OK -- HELM silent packets, server routing, polling, skills and progression');
