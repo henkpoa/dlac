@@ -4,7 +4,7 @@ Set building never gates on current game state. The Sub-slot picker offers every
 weapon the job (main OR support) can ever wield, regardless of whether Dual Wield is up
 right now; the ordered slot list carries both the weapon and the shield/grip. At equip
 time `utils.subSlotAllowed` resolves legality: H2H main → nothing pairs (the server
-knocks even a grip off, unlike 2H — see the 2026-07-22 addendum); 2H main → grip only;
+knocks even a grip off, unlike 2H — see the 2026-07-22 addendum); 2H main → grip or a pack-authorized shield (below);
 1H main → shield always, a 1H weapon only when the Dual Wield trait bit
 (`HasAbility(1554)`, live memory, authoritative both ways) is set. `utils.classifySub` distinguishes grips from shields by
 name ("* Grip"/"* Strap") because the catalog collapses both into `Type="Sub"`.
@@ -165,3 +165,24 @@ RSlot: a missing flag backfills the healed value and the previously propagated
 catalog still carries `OneHanded = true` for H2H until the next apicrawl run
 (tools/ is gitignored — the generator fix lives only on the dev machine); that is
 harmless everywhere: readers key on Type, writers heal on contact.
+
+## AscensionXI Warrior with Defender (AXI-401)
+
+The AscensionXI pack allows main-job Warrior to pair a size 1 shield with
+a two-handed melee weapon under Defender. The server rule in
+`modules/custom/cpp/war_buckler.h` now applies across AscensionXI. The old
+loopback check prevented the same set from working away from Local.
+
+Check `servers/ascensionxi/stances.lua` when the server changes shield
+eligibility. Select WAR-compatible Sub items of shield size 1 up to level
+75 from the server's item_equipment data, including its custom SQL.
+`gear/stancestats.lua` and `utils.subSlotAllowed` check the active pack,
+job, weapon class, item ID and buff at equip time.
+
+Run `lua tests/stance_sets.lua` and `lua tests/server_pack_isolation.lua`.
+For a client check, restart the client and log in as a level 75 WAR. Add a
+Great Axe to Main and a Tenax Strap and Buckler to the same set's Sub list.
+In Behaviour, set the Buckler's Stance Gate to Defender. Leave the grip
+ungated. Expect grip, Buckler, grip as Defender turns on and off, in either
+list order. A larger shield must never replace the grip. Other packs keep
+their own rules.

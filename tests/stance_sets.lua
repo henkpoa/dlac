@@ -5,11 +5,7 @@ end)
 local sp = require('dlac\\gear\\serverpack')
 sp._configLoader = function() return {server='ascensionxi'} end
 sp.init()
--- The pack reads the boot command once when loaded. No network or game needed.
-local cmd = '--server 127.0.0.1 --local'
-AshitaCore = { GetConfigurationManager = function()
-    return { GetString = function() return cmd end }
-end }
+-- The server pack, not a localhost boot command, supplies the WAR rule.
 local hat = {Id=12513, Name="Warlock's Chapeau", Level=50, Jobs={'RDM'}, Stats={Accuracy=1}}
 local other = {Id=99999, Name='Ordinary hat', Level=50, Jobs={'RDM'}, Stats={Accuracy=5}}
 package.loaded['dlac\\gear'] = {Head={hat,other}, NameToObject={}}
@@ -327,6 +323,18 @@ end
 checkSub('Buckler')
 buffChange({berserk=true})
 checkSub('Tenax Strap')
+buffChange({defender=true})
+checkSub('Buckler')
+buffChange({})
+checkSub('Tenax Strap')
+-- The reverse ordering and a higher-level grip must not defeat a stance.
+sets.Dynamic.Tank.Sub={{gear=small,stance='Defender'},grip}
+u.BuildDynamicSets(sets)
+assert(sets.Tank.Sub == 'Tenax Strap')
+buffChange({defender=true})
+checkSub('Buckler')
+buffChange({})
+checkSub('Tenax Strap')
 sets.Dynamic.Tank.Sub={small}
 u.BuildDynamicSets(sets)
 assert(u._stanceWatch.defender and not sets.Tank.Sub, 'implicit gate stays watched')
@@ -339,11 +347,6 @@ checkSub('Buckler')
 buffChange(nil)
 checkSub(nil)
 buffChange({defender=true})
-for _,boot in ipairs({'','--server 127.0.0.10','--server other'}) do
-    cmd = boot
-    local pack = dofile('servers/ascensionxi/stances.lua')
-    assert(not pack.WAR.twoHandShield, 'Local only')
-end
 sp.active = function() return 'cexi' end
 assert(not allowed(), 'no paired shields off AXI')
 assert(stance.apply(hat,hat.Stats,ctx)==hat.Stats, 'AXI only')
