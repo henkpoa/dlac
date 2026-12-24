@@ -183,6 +183,12 @@ magic type or element, the day and weather, your HP, MP and TP, your buffs, your
 your modes, joined with **and** and **or**. A change to a rule works on your very next
 action, with no reload.
 
+On AscensionXI, add **Incoming Protect / Shell** under **Default** and choose
+a set with **Brachyura Earring**. It triggers when Protect or Shell targets you,
+or when you or a party member within **10 yalms** starts Protectra or Shellra.
+Default waits for action gear. Include your usual earring in your normal set
+so it goes back on afterward.
+
 ### Modes
 
 A mode is a switch you flip with a button, a key or a macro (`/dl mode TH`).

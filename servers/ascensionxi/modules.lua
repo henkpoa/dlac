@@ -28,4 +28,4 @@
     `rdmgauge` (2026-12-09) draws the Red Mage blade gauge, slot 5 of the job
     gauge partition (0xD5, 0xDD) (docs/design/rdm-blade-gauge.md).
 ]]--
-return { 'gearvault', 'helm', 'digging', 'ascension', 'restocknotice', 'telemetry', 'whmgauge', 'dncstatus', 'fishing', 'pldgauge', 'stable', 'rnggauge', 'brdsongs', 'rdmgauge', 'resonance' };
+return { 'gearvault', 'helm', 'digging', 'ascension', 'restocknotice', 'telemetry', 'whmgauge', 'dncstatus', 'fishing', 'pldgauge', 'stable', 'rnggauge', 'brdsongs', 'rdmgauge', 'resonance', 'protection' };
