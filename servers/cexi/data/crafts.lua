@@ -1,6 +1,7 @@
 -- crafts.lua -- synthesis recipe -> craft skill, generated from the server's
 -- own synth_recipes.sql (github.com/CatsAndBoats/catseyexi). Do not hand-edit;
 -- rebuild with: python tools/gen_craftdb.py  (maintainer only, ships with updates)
+-- Includes the Beryllium Bolt recipe from the 2026-12-10 CatsEyeXI notes.
 return {
   ["4096:1155,1155,1155,1155,2549"] = { skill = "Smithing", lv = 56, r = 652 },
   ["4096:1165,1165"] = { skill = "Alchemy", lv = 60, r = 931 },
@@ -2193,6 +2194,7 @@ return {
   ["4099:4080,4081,26031"] = { skill = "Bonecraft", lv = 117, skills = { Bonecraft = 117, Goldsmithing = 70, Woodworking = 70 }, r = 26032 },
   ["4099:4080,4081,9250,17073"] = { skill = "Woodworking", lv = 255, skills = { Goldsmithing = 255, Woodworking = 255 }, r = 22021 },
   ["4099:4081,4082,9251"] = { skill = "Goldsmithing", lv = 255, skills = { Clothcraft = 255, Goldsmithing = 255 }, r = 26036 },
+  ["4099:4085,8726"] = { skill = "Woodworking", lv = 94, r = 22285 },
   ["4099:4216,10875"] = { skill = "Alchemy", lv = 1, r = 26728 },
   ["4099:4279,4408,4408,5299"] = { skill = "Cooking", lv = 81, r = 5174 },
   ["4099:506,12699"] = { skill = "Leathercraft", lv = 88, r = 12703 },
@@ -6928,6 +6930,7 @@ return {
   ["4241:4080,4081,26031"] = { skill = "Bonecraft", lv = 117, skills = { Bonecraft = 117, Goldsmithing = 70, Woodworking = 70 }, r = 26032 },
   ["4241:4080,4081,9250,17073"] = { skill = "Woodworking", lv = 255, skills = { Goldsmithing = 255, Woodworking = 255 }, r = 22021 },
   ["4241:4081,4082,9251"] = { skill = "Goldsmithing", lv = 255, skills = { Clothcraft = 255, Goldsmithing = 255 }, r = 26036 },
+  ["4241:4085,8726"] = { skill = "Woodworking", lv = 94, r = 22285 },
   ["4241:4216,10875"] = { skill = "Alchemy", lv = 1, r = 26728 },
   ["4241:4279,4408,4408,5299"] = { skill = "Cooking", lv = 81, r = 5174 },
   ["4241:506,12699"] = { skill = "Leathercraft", lv = 88, r = 12703 },

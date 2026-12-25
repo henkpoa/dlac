@@ -1,5 +1,6 @@
--- catalog.lua -- full CatsEyeXI equipment reference (crawled from the live API).
--- Rebuild/extend with: python tools/apicrawl.py
+-- catalog.lua -- CatsEyeXI equipment reference from the live API.
+-- DatOnly marks provisional client stats until the API returns equipment for that ID.
+-- Rebuild with python tools/cexi_export_items.py --update-catalog
 return {
     Main = {
         HandToHand = {
@@ -501,7 +502,7 @@ return {
                 Type = "HandToHand",
                 Stats = {
                     DMG = 18,
-                    Delay = 576,
+                    Delay = 540,
                     STR = 7,
                     VIT = 7,
                     Accuracy = 10,
@@ -517,7 +518,7 @@ return {
                 Type = "HandToHand",
                 Stats = {
                     DMG = 19,
-                    Delay = 571,
+                    Delay = 535,
                     STR = 8,
                     VIT = 8,
                     Accuracy = 12,
@@ -1602,6 +1603,19 @@ return {
                     Evasion = 27,
                     StoreTP = 6,
                     CurePotencyReceived = 8,
+                }
+            },
+            EtherealFists = {
+                Name = "Ethereal Fists",
+                Level = 1,
+                Id = 21520,
+                Model = 473,
+                Jobs = {"All"},
+                OneHanded = false,
+                Type = "HandToHand",
+                Stats = {
+                    DMG = 1,
+                    Delay = 576,
                 }
             },
             Exocets = {
@@ -6181,6 +6195,20 @@ return {
                     MagicAccuracy = 20,
                 }
             },
+            Alphard = {
+                Name = "Alphard",
+                Level = 75,
+                Id = 47301,
+                Model = 3001,
+                Jobs = {"THF", "RNG", "NIN", "COR", "DNC"},
+                OneHanded = true,
+                Type = "Dagger",
+                Stats = {
+                    DMG = 30,
+                    Delay = 190,
+                    Accuracy = 5,
+                }
+            },
             AluhJambiya = {
                 Name = "Aluh Jambiya",
                 Level = 99,
@@ -6671,12 +6699,12 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 39,
+                    DMG = 44,
                     Delay = 192,
                     MP = 25,
                     STR = 6,
                     DEX = 6,
-                    Accuracy = 10,
+                    Accuracy = 8,
                     DaggerSkill = 10,
                 }
             },
@@ -6694,7 +6722,7 @@ return {
                     MP = 30,
                     STR = 8,
                     DEX = 8,
-                    Accuracy = 15,
+                    Accuracy = 12,
                     DaggerSkill = 15,
                 }
             },
@@ -8049,6 +8077,19 @@ return {
                 Level = 1,
                 Id = 20569,
                 Model = 804,
+                Jobs = {"All"},
+                OneHanded = true,
+                Type = "Dagger",
+                Stats = {
+                    DMG = 1,
+                    Delay = 180,
+                }
+            },
+            EtherealDagger = {
+                Name = "Ethereal Dagger",
+                Level = 1,
+                Id = 21571,
+                Model = 929,
                 Jobs = {"All"},
                 OneHanded = true,
                 Type = "Dagger",
@@ -9909,7 +9950,7 @@ return {
                 OneHanded = true,
                 Type = "Dagger",
                 Stats = {
-                    DMG = 38,
+                    DMG = 27,
                     Delay = 150,
                     AGI = 6,
                     CriticalHitDamage = 3,
@@ -18614,6 +18655,23 @@ return {
                     MagicAttackBonus = 8,
                 }
             },
+            Venomfang = {
+                Name = "Venomfang",
+                Level = 75,
+                Id = 47323,
+                Model = 3004,
+                Jobs = {"WAR", "PLD", "DRK", "RUN"},
+                OneHanded = true,
+                Type = "Sword",
+                Stats = {
+                    DMG = 54,
+                    Delay = 264,
+                    HP = -75,
+                    STR = 5,
+                    Attack = 12,
+                    CriticalHitRate = 3,
+                }
+            },
             Verdun = {
                 Name = "Verdun",
                 Level = 73,
@@ -22316,6 +22374,21 @@ return {
                     Delay = 444,
                 }
             },
+            Venomtongue = {
+                Name = "Venomtongue",
+                Level = 75,
+                Id = 47320,
+                Model = 3003,
+                Jobs = {"WAR", "PLD", "DRK", "RUN"},
+                OneHanded = false,
+                Type = "GreatSword",
+                Stats = {
+                    DMG = 84,
+                    Delay = 480,
+                    STR = 6,
+                    Accuracy = 6,
+                }
+            },
             VoaySword = {
                 Name = "Voay Sword",
                 Level = 99,
@@ -23720,6 +23793,19 @@ return {
                     Delay = 288,
                 }
             },
+            EtherealAxe = {
+                Name = "Ethereal Axe",
+                Level = 1,
+                Id = 21713,
+                Model = 931,
+                Jobs = {"All"},
+                OneHanded = true,
+                Type = "Axe",
+                Stats = {
+                    DMG = 1,
+                    Delay = 288,
+                }
+            },
             Faizzeer = {
                 Name = "Faizzeer",
                 Level = 99,
@@ -23764,7 +23850,7 @@ return {
                 Level = 75,
                 Id = 19401,
                 Model = 468,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -23777,7 +23863,7 @@ return {
                 Level = 75,
                 Id = 19460,
                 Model = 468,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -23792,7 +23878,7 @@ return {
                 Level = 75,
                 Id = 19538,
                 Model = 468,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -23807,7 +23893,7 @@ return {
                 Level = 95,
                 Id = 19636,
                 Model = 468,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -23822,7 +23908,7 @@ return {
                 Level = 99,
                 Id = 19809,
                 Model = 468,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -23837,7 +23923,7 @@ return {
                 Level = 99,
                 Id = 19857,
                 Model = 574,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -23852,7 +23938,7 @@ return {
                 Level = 99,
                 Id = 20794,
                 Model = 468,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -23867,7 +23953,7 @@ return {
                 Level = 99,
                 Id = 20795,
                 Model = 574,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -23882,7 +23968,7 @@ return {
                 Level = 99,
                 Id = 21752,
                 Model = 574,
-                Jobs = {"MNK", "BRD"},
+                Jobs = {"WAR", "BST"},
                 OneHanded = true,
                 Type = "Axe",
                 Stats = {
@@ -28227,6 +28313,20 @@ return {
                     Delay = 489,
                 }
             },
+            Procyon = {
+                Name = "Procyon",
+                Level = 75,
+                Id = 47300,
+                Model = 3000,
+                Jobs = {"WAR", "DRK"},
+                OneHanded = false,
+                Type = "GreatAxe",
+                Stats = {
+                    DMG = 92,
+                    Delay = 504,
+                    Attack = 10,
+                }
+            },
             ProminenceAxe = {
                 Name = "Prominence Axe",
                 Level = 8,
@@ -30124,6 +30224,19 @@ return {
                     Evasion = -6,
                 }
             },
+            EtherealScythe = {
+                Name = "Ethereal Scythe",
+                Level = 1,
+                Id = 21838,
+                Model = 934,
+                Jobs = {"All"},
+                OneHanded = false,
+                Type = "Scythe",
+                Stats = {
+                    DMG = 1,
+                    Delay = 480,
+                }
+            },
             Falcastra = {
                 Name = "Falcastra",
                 Level = 47,
@@ -30937,8 +31050,8 @@ return {
                 Stats = {
                     DMG = 92,
                     Delay = 501,
-                    STR = 10,
-                    MND = 10,
+                    STR = 8,
+                    MND = 8,
                     Accuracy = 10,
                     StoreTP = 5,
                     ScytheSkill = 10,
@@ -33416,6 +33529,19 @@ return {
                     Delay = 396,
                 }
             },
+            EtherealSpear = {
+                Name = "Ethereal Spear",
+                Level = 1,
+                Id = 21873,
+                Model = 933,
+                Jobs = {"All"},
+                OneHanded = false,
+                Type = "Polearm",
+                Stats = {
+                    DMG = 1,
+                    Delay = 480,
+                }
+            },
             ExaltedSpear = {
                 Name = "Exalted Spear",
                 Level = 72,
@@ -35129,7 +35255,8 @@ return {
                 Stats = {
                     DMG = 99,
                     Delay = 492,
-                    VIT = 5,
+                    STR = 3,
+                    VIT = 3,
                 }
             },
             Rhongomiant_3 = {
@@ -35143,7 +35270,8 @@ return {
                 Stats = {
                     DMG = 102,
                     Delay = 492,
-                    VIT = 10,
+                    STR = 7,
+                    VIT = 7,
                 }
             },
             Rhongomiant_4 = {
@@ -37364,7 +37492,8 @@ return {
                 Stats = {
                     DMG = 42,
                     Delay = 210,
-                    AGI = 5,
+                    DEX = 3,
+                    AGI = 3,
                 }
             },
             Kannagi_3 = {
@@ -37378,7 +37507,8 @@ return {
                 Stats = {
                     DMG = 43,
                     Delay = 210,
-                    AGI = 10,
+                    DEX = 7,
+                    AGI = 7,
                 }
             },
             Kannagi_4 = {
@@ -38195,7 +38325,7 @@ return {
                 OneHanded = true,
                 Type = "Katana",
                 Stats = {
-                    DMG = 27,
+                    DMG = 38,
                     Delay = 222,
                     Enmity = 3,
                     SubtleBlow = 5,
@@ -40048,6 +40178,19 @@ return {
                     Accuracy = 30,
                     Attack = 20,
                     MagicAccuracy = 30,
+                }
+            },
+            EtherealTachi = {
+                Name = "Ethereal Tachi",
+                Level = 1,
+                Id = 21962,
+                Model = 936,
+                Jobs = {"All"},
+                OneHanded = false,
+                Type = "GreatKatana",
+                Stats = {
+                    DMG = 1,
+                    Delay = 450,
                 }
             },
             Fusenaikyo = {
@@ -43420,6 +43563,21 @@ return {
                     Delay = 310,
                 }
             },
+            Capella = {
+                Name = "Capella",
+                Level = 75,
+                Id = 47302,
+                Model = 3002,
+                Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "PUP", "SCH", "GEO"},
+                OneHanded = true,
+                Type = "Club",
+                Stats = {
+                    DMG = 33,
+                    Delay = 216,
+                    MP = 30,
+                    MagicAttackBonus = 5,
+                }
+            },
             CastingWand = {
                 Name = "Casting Wand",
                 Level = 40,
@@ -44134,6 +44292,21 @@ return {
                     MND = 3,
                     Accuracy = 15,
                     MagicAttackBonus = 5,
+                }
+            },
+            Forgefather = {
+                Name = "Forgefather",
+                Level = 75,
+                Id = 47321,
+                Model = 3005,
+                Jobs = {"WAR", "WHM", "PLD", "BST", "BLU", "RUN"},
+                OneHanded = true,
+                Type = "Club",
+                Stats = {
+                    DMG = 36,
+                    Delay = 288,
+                    VIT = 5,
+                    Enmity = 4,
                 }
             },
             FourthMace = {
@@ -47098,6 +47271,7 @@ return {
                     STR = 6,
                     MND = 6,
                     Attack = 15,
+                    MagicAttackBonus = 3,
                 }
             },
             Stenz = {
@@ -49965,6 +50139,22 @@ return {
                     Accuracy = 40,
                     MagicAccuracy = 40,
                     MDMG = 294,
+                }
+            },
+            GorgonsCoil = {
+                Name = "Gorgons Coil",
+                Level = 75,
+                Id = 47322,
+                Model = 3006,
+                Jobs = {"WHM", "BLM", "RDM", "SMN", "SCH", "GEO"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 48,
+                    Delay = 366,
+                    MP = 15,
+                    INT = 5,
+                    MagicAttackBonus = 6,
                 }
             },
             GozukiMezuki = {
@@ -56011,6 +56201,22 @@ return {
                 RDT = -2,
             }
         },
+        Eldbrand = {
+            Name = "Eldbrand",
+            Level = 75,
+            Id = 47222,
+            DatOnly = true,
+            Jobs = {"WAR", "DRK", "BST"},
+            Type = "Sub",
+            Stats = {
+                DEF = 36,
+                HP = 50,
+                VIT = 5,
+                Haste = 2,
+                Enmity = 5,
+                ShieldSkill = 10,
+            }
+        },
         EldersGrip = {
             Name = "Elders Grip",
             Level = 99,
@@ -56038,6 +56244,19 @@ return {
                 MagicAccuracy = 4,
                 MagicAttackBonus = 4,
                 Enmity = -2,
+            }
+        },
+        EldingarGrip = {
+            Name = "Eldingar Grip",
+            Level = 75,
+            Id = 47223,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Sub",
+            Stats = {
+                DMG = 1,
+                Delay = 999,
+                DoubleAttack = 3,
             }
         },
         ElegantShield = {
@@ -57487,6 +57706,7 @@ return {
             Jobs = {"GEO"},
             Type = "Sub",
             Stats = {
+                DEF = 3,
                 HP = 5,
                 MP = 5,
             }
@@ -59718,6 +59938,7 @@ return {
             Jobs = {"GEO"},
             Type = "Sub",
             Stats = {
+                DEF = 18,
                 HP = 25,
                 DT = -10,
                 GeomancySkill = 5,
@@ -66640,19 +66861,34 @@ return {
             },
             FlamedancerGlaive = {
                 Name = "Flamedancer Glaive",
-                Level = 30,
+                Level = 75,
                 Id = 21026,
                 Model = 89,
                 Jobs = {"DNC"},
                 Type = "Throwing",
                 Pair = "27:0",
                 Stats = {
-                    DMG = 16,
+                    DMG = 30,
                     Delay = 286,
                     CHR = 5,
                     FireResistance = 15,
                     StepAccuracy = 10,
                     SambaDuration = 15,
+                }
+            },
+            Frostbite = {
+                Name = "Frostbite",
+                Level = 75,
+                Id = 47224,
+                DatOnly = true,
+                Jobs = {"WAR", "THF", "RNG", "NIN", "COR", "DNC"},
+                Type = "Throwing",
+                Stats = {
+                    DMG = 27,
+                    Delay = 286,
+                    DEX = 5,
+                    RangedAccuracy = 5,
+                    RangedAttack = 5,
                 }
             },
             Grudge = {
@@ -69740,16 +69976,16 @@ return {
         },
         BerylliumBolt = {
             Name = "Beryllium Bolt",
-            Level = 99,
+            Level = 72,
             Id = 22285,
             Jobs = {"WAR", "THF", "DRK", "RNG"},
             Type = "Ammo",
             AmmoType = "Marksmanship",
             Pair = "26:0",
             Stats = {
-                DMG = 108,
+                DMG = 55,
                 Delay = 192,
-                RangedAttack = 12,
+                RangedAttack = 7,
             }
         },
         BibikiSeashell = {
@@ -75566,7 +75802,7 @@ return {
             Pair = "26:0",
             Stats = {
                 DMG = 45,
-                Delay = 102,
+                Delay = 192,
                 DEX = 5,
             }
         },
@@ -79385,6 +79621,19 @@ return {
                 ResistStun = 2,
             }
         },
+        BrambleHairpin = {
+            Name = "Bramble Hairpin",
+            Level = 12,
+            Id = 39261,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Head",
+            Stats = {
+                MP = 10,
+                INT = 1,
+                DarkResistance = 2,
+            }
+        },
         BrassCap = {
             Name = "Brass Cap",
             Level = 11,
@@ -80848,6 +81097,20 @@ return {
             Stats = {
                 DEF = 4,
                 Evasion = 5,
+            }
+        },
+        CobaltMask = {
+            Name = "Cobalt Mask",
+            Level = 20,
+            Id = 39268,
+            DatOnly = true,
+            Jobs = {"WAR", "MNK", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "SAM", "NIN", "DRG", "BLU", "COR", "DNC", "RUN"},
+            Type = "Head",
+            Stats = {
+                DEF = 10,
+                HP = 15,
+                VIT = 2,
+                Enmity = 1,
             }
         },
         CobraCap = {
@@ -84710,6 +84973,7 @@ return {
                 MP = 25,
                 INT = 5,
                 ElementalMagicSkill = 15,
+                CardinalChantBonus = 25,
             }
         },
         GiltArmet = {
@@ -86216,7 +86480,7 @@ return {
             Level = 75,
             Id = 15240,
             Model = 159,
-            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "RUN"},
+            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "DNC", "RUN"},
             Type = "Head",
             Stats = {
                 DEF = 26,
@@ -87287,6 +87551,44 @@ return {
                 DEF = 50,
             }
         },
+        JuhappanHachimaki = {
+            Name = "Juhappan Hachimaki",
+            Level = 72,
+            Id = 39225,
+            Model = 216,
+            Jobs = {"All"},
+            Type = "Head",
+            Stats = {
+                DEF = 12,
+                Accuracy = 5,
+                RangedAccuracy = 5,
+                Evasion = 5,
+                FireResistance = 10,
+                IceResistance = 10,
+                WindResistance = 10,
+                EarthResistance = 10,
+                ThunderResistance = 10,
+                WaterResistance = 10,
+                LightResistance = 10,
+                DarkResistance = 10,
+                HandToHandSkill = 5,
+                DaggerSkill = 5,
+                SwordSkill = 5,
+                GreatSwordSkill = 5,
+                AxeSkill = 5,
+                GreatAxeSkill = 5,
+                ScytheSkill = 5,
+                PolearmSkill = 5,
+                KatanaSkill = 5,
+                GreatKatanaSkill = 5,
+                ClubSkill = 5,
+                StaffSkill = 5,
+                ArcherySkill = 5,
+                MarksmanshipSkill = 5,
+                ThrowingSkill = 5,
+                ConserveTP = 5,
+            }
+        },
         JumalikHelm = {
             Name = "Jumalik Helm",
             Level = 75,
@@ -87810,7 +88112,7 @@ return {
             Jobs = {"WHM", "BLM", "RDM", "BRD", "SMN", "SCH", "GEO"},
             Type = "Head",
             Stats = {
-                DEF = 23,
+                DEF = 24,
                 Attack = 14,
                 MagicDefenseBonus = 4,
                 Haste = 4,
@@ -90364,7 +90666,7 @@ return {
             Level = 75,
             Id = 15241,
             Model = 160,
-            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "SCH", "GEO"},
             Type = "Head",
             Stats = {
                 DEF = 19,
@@ -93705,7 +94007,7 @@ return {
             Name = "Sages Hat",
             Level = 73,
             Id = 10414,
-            Model = 261,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Head",
             Stats = {
@@ -93721,7 +94023,7 @@ return {
             Name = "Sages Hat +1",
             Level = 73,
             Id = 10415,
-            Model = 262,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Head",
             Stats = {
@@ -99253,6 +99555,18 @@ return {
             Stats = {
             }
         },
+        AzimuthCharm = {
+            Name = "Azimuth Charm",
+            Level = 75,
+            Id = 39227,
+            Jobs = {"GEO"},
+            Type = "Neck",
+            Stats = {
+                MP = 10,
+                ConserveMP = 3,
+                HandbellSkill = 8,
+            }
+        },
         BacklashTorque = {
             Name = "Backlash Torque",
             Level = 75,
@@ -99474,6 +99788,45 @@ return {
             Stats = {
                 Accuracy = 15,
                 MagicAccuracy = 15,
+            }
+        },
+        BedrockTorque = {
+            Name = "Bedrock Torque",
+            Level = 20,
+            Id = 39239,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                DEF = 5,
+                HP = 10,
+                VIT = 1,
+            }
+        },
+        BedrockTorque_1 = {
+            Name = "Bedrock Torque +1",
+            Level = 40,
+            Id = 39240,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                DEF = 10,
+                HP = 20,
+                VIT = 2,
+            }
+        },
+        BedrockTorque_2 = {
+            Name = "Bedrock Torque +2",
+            Level = 60,
+            Id = 39241,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                DEF = 15,
+                HP = 30,
+                VIT = 3,
             }
         },
         BeetleGorget = {
@@ -100346,6 +100699,42 @@ return {
                 DEF = 6,
             }
         },
+        DawnTorque = {
+            Name = "Dawn Torque",
+            Level = 20,
+            Id = 39248,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                HP = 10,
+                CHR = 1,
+            }
+        },
+        DawnTorque_1 = {
+            Name = "Dawn Torque +1",
+            Level = 40,
+            Id = 39249,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                HP = 20,
+                CHR = 2,
+            }
+        },
+        DawnTorque_2 = {
+            Name = "Dawn Torque +2",
+            Level = 60,
+            Id = 39250,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                HP = 30,
+                CHR = 3,
+            }
+        },
         DebilisMedallion = {
             Name = "Debilis Medallion",
             Level = 96,
@@ -100590,6 +100979,42 @@ return {
             Type = "Neck",
             Stats = {
                 MagicAccuracy = 20,
+            }
+        },
+        DuskTorque = {
+            Name = "Dusk Torque",
+            Level = 20,
+            Id = 39251,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                INT = 1,
+                Attack = 3,
+            }
+        },
+        DuskTorque_1 = {
+            Name = "Dusk Torque +1",
+            Level = 40,
+            Id = 39252,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                INT = 2,
+                Attack = 6,
+            }
+        },
+        DuskTorque_2 = {
+            Name = "Dusk Torque +2",
+            Level = 60,
+            Id = 39253,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                INT = 3,
+                Attack = 9,
             }
         },
         EddyNecklace = {
@@ -101154,6 +101579,42 @@ return {
                 HP = 12,
                 Enmity = -2,
                 CurePotency = 3,
+            }
+        },
+        GaleTorque = {
+            Name = "Gale Torque",
+            Level = 20,
+            Id = 39236,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                AGI = 1,
+                Accuracy = 3,
+            }
+        },
+        GaleTorque_1 = {
+            Name = "Gale Torque +1",
+            Level = 40,
+            Id = 39237,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                AGI = 2,
+                Accuracy = 6,
+            }
+        },
+        GaleTorque_2 = {
+            Name = "Gale Torque +2",
+            Level = 60,
+            Id = 39238,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                AGI = 3,
+                Accuracy = 9,
             }
         },
         GallantTorque = {
@@ -102023,6 +102484,18 @@ return {
                 Regen = 1,
             }
         },
+        LividrootTorque = {
+            Name = "Lividroot Torque",
+            Level = 75,
+            Id = 39466,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                DEF = 3,
+                HP = 10,
+                MND = 3,
+            }
+        },
         LleusCharm = {
             Name = "Lleus Charm",
             Level = 69,
@@ -102528,6 +103001,7 @@ return {
             Jobs = {"BST", "PUP"},
             Type = "Neck",
             Stats = {
+                DEF = 5,
                 Accuracy = 7,
                 HandToHandSkill = 3,
                 AxeSkill = 3,
@@ -103173,6 +103647,42 @@ return {
                 MND = 4,
             }
         },
+        PyreTorque = {
+            Name = "Pyre Torque",
+            Level = 20,
+            Id = 39230,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                STR = 1,
+                Attack = 4,
+            }
+        },
+        PyreTorque_1 = {
+            Name = "Pyre Torque +1",
+            Level = 40,
+            Id = 39231,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                STR = 2,
+                Attack = 8,
+            }
+        },
+        PyreTorque_2 = {
+            Name = "Pyre Torque +2",
+            Level = 60,
+            Id = 39232,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                STR = 3,
+                Attack = 12,
+            }
+        },
         QiqirnCollar = {
             Name = "Qiqirn Collar",
             Level = 74,
@@ -103255,6 +103765,17 @@ return {
             Stats = {
                 STR = 3,
                 DoubleAttack = 2,
+            }
+        },
+        ReactonCollar = {
+            Name = "Reacton Collar",
+            Level = 75,
+            Id = 39470,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                HP = 10,
+                Attack = 5,
             }
         },
         RedChoker = {
@@ -103416,6 +103937,42 @@ return {
                 VIT = 4,
                 Attack = 5,
                 StoreTP = 3,
+            }
+        },
+        RimeTorque = {
+            Name = "Rime Torque",
+            Level = 20,
+            Id = 39233,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                INT = 1,
+                MagicAccuracy = 2,
+            }
+        },
+        RimeTorque_1 = {
+            Name = "Rime Torque +1",
+            Level = 40,
+            Id = 39234,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                INT = 2,
+                MagicAccuracy = 4,
+            }
+        },
+        RimeTorque_2 = {
+            Name = "Rime Torque +2",
+            Level = 60,
+            Id = 39235,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                INT = 3,
+                MagicAccuracy = 6,
             }
         },
         RiotersCollar = {
@@ -104044,6 +104601,42 @@ return {
                 DEF = 1,
             }
         },
+        StormTorque_1 = {
+            Name = "Storm Torque +1",
+            Level = 40,
+            Id = 39243,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                DEX = 2,
+                StoreTP = 2,
+            }
+        },
+        StormTorque_2 = {
+            Name = "Storm Torque",
+            Level = 20,
+            Id = 39242,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                DEX = 1,
+                StoreTP = 1,
+            }
+        },
+        StormTorque_2_2 = {
+            Name = "Storm Torque +2",
+            Level = 60,
+            Id = 39244,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                DEX = 3,
+                StoreTP = 3,
+            }
+        },
         StringTorque = {
             Name = "String Torque",
             Level = 65,
@@ -104205,6 +104798,45 @@ return {
             Type = "Neck",
             Stats = {
                 ThunderWSBonus = 25,
+            }
+        },
+        TideTorque = {
+            Name = "Tide Torque",
+            Level = 20,
+            Id = 39245,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                MP = 10,
+                MND = 1,
+                CurePotency = 3,
+            }
+        },
+        TideTorque_1 = {
+            Name = "Tide Torque +1",
+            Level = 40,
+            Id = 39246,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                MP = 20,
+                MND = 2,
+                CurePotency = 5,
+            }
+        },
+        TideTorque_2 = {
+            Name = "Tide Torque +2",
+            Level = 60,
+            Id = 39247,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Neck",
+            Stats = {
+                MP = 30,
+                MND = 3,
+                CurePotency = 8,
             }
         },
         TiercelNecklace = {
@@ -104842,6 +105474,17 @@ return {
                 Accuracy = 2,
             }
         },
+        AchamothEarring = {
+            Name = "Achamoth Earring",
+            Level = 75,
+            Id = 39469,
+            Jobs = {"All"},
+            Type = "Ear",
+            Stats = {
+                STR = 1,
+                Accuracy = 3,
+            }
+        },
         AdeptsEarring = {
             Name = "Adepts Earring",
             Level = 60,
@@ -105312,6 +105955,18 @@ return {
                 ResistBind = 2,
                 ResistGravity = 2,
                 ResistStun = 2,
+            }
+        },
+        AshfangEarring = {
+            Name = "Ashfang Earring",
+            Level = 16,
+            Id = 39255,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ear",
+            Stats = {
+                DEX = 1,
+                Attack = 2,
             }
         },
         AshigaruEarring = {
@@ -106125,6 +106780,17 @@ return {
                 Evasion = -5,
             }
         },
+        ChamroshEarring = {
+            Name = "Chamrosh Earring",
+            Level = 75,
+            Id = 39467,
+            Jobs = {"All"},
+            Type = "Ear",
+            Stats = {
+                MP = 10,
+                INT = 2,
+            }
+        },
         ChaoticEarring = {
             Name = "Chaotic Earring",
             Level = 69,
@@ -106515,7 +107181,7 @@ return {
             Jobs = {"All"},
             Type = "Ear",
             Stats = {
-                MP = 25,
+                MP = 15,
                 Enmity = 2,
                 HMP = 2,
                 DarkResistance = 15,
@@ -106804,6 +107470,19 @@ return {
             Stats = {
                 Attack = 8,
                 SubtleBlow = 1,
+            }
+        },
+        DuskwingEarring = {
+            Name = "Duskwing Earring",
+            Level = 15,
+            Id = 39262,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ear",
+            Stats = {
+                MP = 8,
+                MND = 2,
+                HMP = 1,
             }
         },
         EabaniEarring = {
@@ -107964,6 +108643,18 @@ return {
                 HP = 5,
             }
         },
+        HeraldsEarring = {
+            Name = "Herald's Earring",
+            Level = 20,
+            Id = 39272,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ear",
+            Stats = {
+                Accuracy = 2,
+                Attack = 3,
+            }
+        },
         HermeticEarring = {
             Name = "Hermetic Earring",
             Level = 99,
@@ -108091,6 +108782,18 @@ return {
             Jobs = {"All"},
             Type = "Ear",
             Stats = {
+            }
+        },
+        HushedEarring = {
+            Name = "Hushed Earring",
+            Level = 15,
+            Id = 39265,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ear",
+            Stats = {
+                Evasion = 2,
+                SubtleBlow = 3,
             }
         },
         HvnEarring_1 = {
@@ -111127,6 +111830,18 @@ return {
             Stats = {
                 MP = 20,
                 WaterStaffBonus = 1,
+            }
+        },
+        TideEarring = {
+            Name = "Tide Earring",
+            Level = 16,
+            Id = 39259,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ear",
+            Stats = {
+                HP = 15,
+                VIT = 1,
             }
         },
         TitanisEarring = {
@@ -116261,6 +116976,19 @@ return {
                 CHR = 10,
                 Enmity = -3,
                 StringInstrumentSkill = 6,
+            }
+        },
+        ChmBreastplate = {
+            Name = "Chm. Breastplate",
+            Level = 75,
+            Id = 39463,
+            Model = 182,
+            Jobs = {"WAR", "PLD", "DRK", "RUN"},
+            Type = "Body",
+            Stats = {
+                DEF = 52,
+                HP = 30,
+                VIT = 6,
             }
         },
         ChocJackCoat = {
@@ -122342,7 +123070,7 @@ return {
             Level = 75,
             Id = 14488,
             Model = 159,
-            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "RUN"},
+            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "DNC", "RUN"},
             Type = "Body",
             Stats = {
                 DEF = 49,
@@ -126887,7 +127615,7 @@ return {
             Level = 75,
             Id = 14489,
             Model = 160,
-            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "SCH", "GEO"},
             Type = "Body",
             Stats = {
                 DEF = 41,
@@ -127641,6 +128369,20 @@ return {
                 MagicAccuracy = 6,
                 MagicAttackBonus = 6,
                 HMP = 6,
+            }
+        },
+        OraclesRobe_2 = {
+            Name = "Oracle's Robe",
+            Level = 20,
+            Id = 39270,
+            DatOnly = true,
+            Jobs = {"MNK", "WHM", "BLM", "RDM", "PLD", "BRD", "RNG", "SMN", "BLU", "PUP", "SCH", "GEO", "RUN"},
+            Type = "Body",
+            Stats = {
+                DEF = 13,
+                MP = 20,
+                INT = 2,
+                MND = 2,
             }
         },
         OrangeRaceSilks = {
@@ -129347,6 +130089,20 @@ return {
                 TripleAttack = 2,
             }
         },
+        QuarryHarness = {
+            Name = "Quarry Harness",
+            Level = 15,
+            Id = 39257,
+            DatOnly = true,
+            Jobs = {"WAR", "MNK", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "SAM", "NIN", "DRG", "BLU", "COR", "DNC", "RUN"},
+            Type = "Body",
+            Stats = {
+                DEF = 13,
+                HP = 15,
+                VIT = 2,
+                Enmity = 1,
+            }
+        },
         RKCloak_1 = {
             Name = "R.K. Cloak +1",
             Level = 52,
@@ -130700,7 +131456,7 @@ return {
             Name = "Sages Coat",
             Level = 73,
             Id = 10498,
-            Model = 261,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Body",
             Stats = {
@@ -130717,7 +131473,7 @@ return {
             Name = "Sages Coat +1",
             Level = 73,
             Id = 10499,
-            Model = 262,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Body",
             Stats = {
@@ -133568,6 +134324,19 @@ return {
                 DoubleAttack = 3,
             }
         },
+        TombokHarness = {
+            Name = "Tombok Harness",
+            Level = 75,
+            Id = 39461,
+            Model = 56,
+            Jobs = {"WAR", "MNK", "THF", "SAM", "NIN", "DRG", "DNC"},
+            Type = "Body",
+            Stats = {
+                DEF = 44,
+                STR = 6,
+                Attack = 10,
+            }
+        },
         ToramaJerkin = {
             Name = "Torama Jerkin",
             Level = 70,
@@ -135065,6 +135834,19 @@ return {
                 MagicEvasion = 75,
                 MagicDefenseBonus = 6,
                 Haste = 3,
+            }
+        },
+        WchKhazagand = {
+            Name = "Wch. Khazagand",
+            Level = 75,
+            Id = 39465,
+            Model = 175,
+            Jobs = {"THF", "RNG", "NIN", "COR"},
+            Type = "Body",
+            Stats = {
+                DEF = 38,
+                AGI = 5,
+                RangedAccuracy = 8,
             }
         },
         WeatherRobe_1 = {
@@ -139039,6 +139821,19 @@ return {
             Type = "Hands",
             Stats = {
                 DEF = 9,
+            }
+        },
+        BrandGauntlets = {
+            Name = "Brand Gauntlets",
+            Level = 14,
+            Id = 39254,
+            DatOnly = true,
+            Jobs = {"MNK", "WHM", "RDM", "THF", "PLD", "BST", "BRD", "DRG", "SMN", "BLU", "COR", "PUP", "DNC", "GEO", "RUN"},
+            Type = "Hands",
+            Stats = {
+                DEF = 5,
+                Accuracy = 4,
+                Attack = 3,
             }
         },
         BrassFngGnt = {
@@ -144940,7 +145735,7 @@ return {
             Level = 75,
             Id = 14905,
             Model = 159,
-            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "RUN"},
+            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "DNC", "RUN"},
             Type = "Hands",
             Stats = {
                 DEF = 20,
@@ -148714,7 +149509,7 @@ return {
             Level = 75,
             Id = 14906,
             Model = 160,
-            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "SCH", "GEO"},
             Type = "Hands",
             Stats = {
                 DEF = 18,
@@ -151675,7 +152470,7 @@ return {
             Name = "Sages Cuffs",
             Level = 73,
             Id = 10548,
-            Model = 261,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Hands",
             Stats = {
@@ -151691,7 +152486,7 @@ return {
             Name = "Sages Cuffs +1",
             Level = 73,
             Id = 10549,
-            Model = 262,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Hands",
             Stats = {
@@ -151845,6 +152640,7 @@ return {
             Jobs = {"WAR", "PLD", "DRK", "DRG"},
             Type = "Hands",
             Stats = {
+                DEF = 20,
                 MND = 7,
                 Accuracy = 5,
                 CureCastTime = 10,
@@ -157532,6 +158328,20 @@ return {
                 WaterResistance = 11,
             }
         },
+        ColossusRing = {
+            Name = "Colossus Ring",
+            Level = 20,
+            Id = 39275,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ring",
+            Stats = {
+                DEF = 5,
+                HP = 25,
+                VIT = 3,
+                DT = -1,
+            }
+        },
         CommunionRing = {
             Name = "Communion Ring",
             Level = 72,
@@ -158431,6 +159241,20 @@ return {
                 STR = 1,
             }
         },
+        FeatherbrandRing = {
+            Name = "Featherbrand Ring",
+            Level = 14,
+            Id = 39260,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ring",
+            Stats = {
+                MP = 10,
+                INT = 2,
+                MND = 1,
+                DarkResistance = 3,
+            }
+        },
         FencersRing = {
             Name = "Fencers Ring",
             Level = 50,
@@ -158768,6 +159592,18 @@ return {
             Jobs = {"All"},
             Type = "Ring",
             Stats = {
+            }
+        },
+        GlimmerRing = {
+            Name = "Glimmer Ring",
+            Level = 12,
+            Id = 39264,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ring",
+            Stats = {
+                AGI = 1,
+                RangedAccuracy = 4,
             }
         },
         GndKgtRing = {
@@ -159140,6 +159976,20 @@ return {
                 INT = 5,
                 FastCast = 2,
                 IceResistance = 15,
+            }
+        },
+        HierarchsRing = {
+            Name = "Hierarch's Ring",
+            Level = 20,
+            Id = 39276,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ring",
+            Stats = {
+                MP = 20,
+                INT = 3,
+                MND = 3,
+                HMP = 2,
             }
         },
         HieraticRing = {
@@ -159985,6 +160835,17 @@ return {
                 RollRange = 8,
             }
         },
+        MahishasuraRing = {
+            Name = "Mahishasura Ring",
+            Level = 75,
+            Id = 39468,
+            Jobs = {"All"},
+            Type = "Ring",
+            Stats = {
+                DEF = 5,
+                VIT = 4,
+            }
+        },
         MaldustRing = {
             Name = "Maldust Ring",
             Level = 36,
@@ -160730,6 +161591,17 @@ return {
             Jobs = {"All"},
             Type = "Ring",
             Stats = {
+            }
+        },
+        NuhnRing = {
+            Name = "Nuhn Ring",
+            Level = 75,
+            Id = 39472,
+            Jobs = {"All"},
+            Type = "Ring",
+            Stats = {
+                AGI = 2,
+                RangedAccuracy = 6,
             }
         },
         OdiumRing = {
@@ -162885,6 +163757,19 @@ return {
                 StoreTP = 4,
             }
         },
+        TyrantsRing_2 = {
+            Name = "Tyrant's Ring",
+            Level = 20,
+            Id = 39274,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Ring",
+            Stats = {
+                STR = 3,
+                Attack = 5,
+                DoubleAttack = 1,
+            }
+        },
         UlthalamsRing = {
             Name = "Ulthalams Ring",
             Level = 50,
@@ -163500,6 +164385,7 @@ return {
                 HP = 18,
                 Accuracy = 5,
                 RangedAccuracy = 14,
+                Enmity = -2,
             }
         },
         YhoatRing = {
@@ -164959,6 +165845,19 @@ return {
             Type = "Back",
             Stats = {
                 DEF = 1,
+            }
+        },
+        DuskCape = {
+            Name = "Dusk Cape",
+            Level = 18,
+            Id = 39273,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Back",
+            Stats = {
+                AGI = 2,
+                Evasion = 3,
+                CriticalHitRate = 1,
             }
         },
         EarthMantle = {
@@ -167124,6 +168023,19 @@ return {
                 RangedAttack = 12,
             }
         },
+        PyreMantle = {
+            Name = "Pyre Mantle",
+            Level = 20,
+            Id = 39266,
+            DatOnly = true,
+            Jobs = {"WAR", "MNK", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "RNG", "SAM", "NIN", "DRG", "BLU", "COR", "DNC", "RUN"},
+            Type = "Back",
+            Stats = {
+                DEF = 3,
+                STR = 2,
+                Attack = 5,
+            }
+        },
         QuarrelMantle = {
             Name = "Quarrel Mantle",
             Level = 99,
@@ -167374,6 +168286,19 @@ return {
                 MagicAccuracy = 13,
                 MagicDefenseBonus = 5,
                 WindInstrumentSkill = 8,
+            }
+        },
+        RimehornMantle = {
+            Name = "Rimehorn Mantle",
+            Level = 14,
+            Id = 39258,
+            DatOnly = true,
+            Jobs = {"WAR", "MNK", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "RNG", "SAM", "NIN", "DRG", "BLU", "COR", "DNC", "RUN"},
+            Type = "Back",
+            Stats = {
+                DEF = 4,
+                HP = 10,
+                VIT = 1,
             }
         },
         RomanusCape = {
@@ -168423,6 +169348,18 @@ return {
                 FastCast = 1,
             }
         },
+        VelionisMantle = {
+            Name = "Velionis Mantle",
+            Level = 75,
+            Id = 39473,
+            Jobs = {"All"},
+            Type = "Back",
+            Stats = {
+                DEF = 6,
+                MP = 15,
+                INT = 3,
+            }
+        },
         VellMantle_1 = {
             Name = "Vell. Mantle +1",
             Level = 99,
@@ -169301,6 +170238,20 @@ return {
             Stats = {
             }
         },
+        BorealObi = {
+            Name = "Boreal Obi",
+            Level = 75,
+            Id = 39138,
+            DatOnly = true,
+            Jobs = {"WHM", "GEO"},
+            Type = "Waist",
+            Stats = {
+                DEF = 6,
+                MND = 4,
+                IceResistance = 15,
+                HandbellSkill = 2,
+            }
+        },
         BougoniaRope = {
             Name = "Bougonia Rope",
             Level = 99,
@@ -169698,6 +170649,19 @@ return {
             Stats = {
             }
         },
+        CobaltBelt = {
+            Name = "Cobalt Belt",
+            Level = 18,
+            Id = 39269,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Waist",
+            Stats = {
+                DEF = 3,
+                HP = 10,
+                PDT = -2,
+            }
+        },
         CognitionBelt = {
             Name = "Cognition Belt",
             Level = 75,
@@ -170050,6 +171014,17 @@ return {
             Stats = {
             }
         },
+        DextroseSash = {
+            Name = "Dextrose Sash",
+            Level = 75,
+            Id = 39471,
+            Jobs = {"All"},
+            Type = "Waist",
+            Stats = {
+                HP = 25,
+                VIT = 4,
+            }
+        },
         DiabolossRope = {
             Name = "Diaboloss Rope",
             Level = 72,
@@ -170254,6 +171229,19 @@ return {
             Jobs = {"RNG"},
             Type = "Waist",
             Stats = {
+            }
+        },
+        ErilazBelt = {
+            Name = "Erilaz Belt",
+            Level = 75,
+            Id = 39226,
+            Jobs = {"RUN"},
+            Type = "Waist",
+            Stats = {
+                DEF = 8,
+                MP = 25,
+                Enmity = 5,
+                PhalanxReceived = 2,
             }
         },
         EschanStone = {
@@ -171164,6 +172152,19 @@ return {
                 Steal = 1,
             }
         },
+        KilnSash = {
+            Name = "Kiln Sash",
+            Level = 12,
+            Id = 39256,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Waist",
+            Stats = {
+                HP = 10,
+                STR = 1,
+                Accuracy = 2,
+            }
+        },
         KlouskapSash = {
             Name = "Klouskap Sash",
             Level = 99,
@@ -172002,6 +173003,18 @@ return {
                 DEF = 3,
                 MP = 7,
                 MND = 1,
+            }
+        },
+        OraclesBelt_2 = {
+            Name = "Oracle's Belt",
+            Level = 18,
+            Id = 39271,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Waist",
+            Stats = {
+                MP = 10,
+                FastCast = 2,
             }
         },
         OrcBelt = {
@@ -172949,6 +173962,7 @@ return {
             Jobs = {"All"},
             Type = "Waist",
             Stats = {
+                DEF = 8,
                 MP = 20,
                 HELM = 1,
             }
@@ -173837,6 +174851,19 @@ return {
                 MND = -5,
             }
         },
+        WarlordBelt = {
+            Name = "Warlord Belt",
+            Level = 18,
+            Id = 39267,
+            DatOnly = true,
+            Jobs = {"All"},
+            Type = "Waist",
+            Stats = {
+                STR = 2,
+                DEX = 1,
+                StoreTP = 2,
+            }
+        },
         WarriorsBelt = {
             Name = "Warriors Belt",
             Level = 15,
@@ -174051,6 +175078,17 @@ return {
             Jobs = {"RNG", "SAM"},
             Type = "Waist",
             Stats = {
+            }
+        },
+        ZareehklRope = {
+            Name = "Zareehkl Rope",
+            Level = 75,
+            Id = 39474,
+            Jobs = {"All"},
+            Type = "Waist",
+            Stats = {
+                AGI = 3,
+                Evasion = 5,
             }
         },
         ZetaSash = {
@@ -176367,6 +177405,20 @@ return {
                 Accuracy = 12,
                 Evasion = -4,
                 Haste = -10,
+            }
+        },
+        BakoolSubligar = {
+            Name = "Bakool Subligar",
+            Level = 75,
+            Id = 39460,
+            Model = 56,
+            Jobs = {"WAR", "MNK", "THF", "SAM", "NIN", "DRG", "DNC"},
+            Type = "Legs",
+            Stats = {
+                DEF = 28,
+                STR = 4,
+                DEX = 4,
+                Accuracy = 5,
             }
         },
         BaleFlanchard = {
@@ -183120,7 +184172,7 @@ return {
             Level = 75,
             Id = 15576,
             Model = 159,
-            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "RUN"},
+            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "DNC", "RUN"},
             Type = "Legs",
             Stats = {
                 DEF = 35,
@@ -187014,7 +188066,7 @@ return {
             Level = 75,
             Id = 15577,
             Model = 160,
-            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "SCH", "GEO"},
             Type = "Legs",
             Stats = {
                 DEF = 30,
@@ -187143,6 +188195,7 @@ return {
             Jobs = {"WAR", "PLD", "DRK", "DRG"},
             Type = "Legs",
             Stats = {
+                DEF = 38,
                 HP = -30,
                 STR = 5,
                 Attack = 10,
@@ -189006,6 +190059,20 @@ return {
                 SubtleBlow = 5,
             }
         },
+        QueensSeraweels = {
+            Name = "Queens Seraweels",
+            Level = 75,
+            Id = 39464,
+            Model = 175,
+            Jobs = {"WHM", "BLM", "RDM", "SMN", "SCH", "GEO"},
+            Type = "Legs",
+            Stats = {
+                DEF = 22,
+                MP = 25,
+                INT = 4,
+                MND = 4,
+            }
+        },
         QuerkeningBrais = {
             Name = "Querkening Brais",
             Level = 99,
@@ -189869,7 +190936,7 @@ return {
             Name = "Sages Pants",
             Level = 73,
             Id = 10579,
-            Model = 261,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Legs",
             Stats = {
@@ -189885,7 +190952,7 @@ return {
             Name = "Sages Pants +1",
             Level = 73,
             Id = 10580,
-            Model = 262,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Legs",
             Stats = {
@@ -193552,6 +194619,20 @@ return {
                 ShieldSkill = 10,
                 HealingMagicSkill = 12,
                 EnhancingMagicSkill = 17,
+            }
+        },
+        WarlordsFlanchard = {
+            Name = "Warlords Flanchard",
+            Level = 75,
+            Id = 39462,
+            Model = 182,
+            Jobs = {"WAR", "PLD", "DRK", "RUN"},
+            Type = "Legs",
+            Stats = {
+                DEF = 34,
+                HP = 25,
+                VIT = 5,
+                Enmity = 3,
             }
         },
         WarriorsCuisses = {
@@ -201970,6 +203051,20 @@ return {
                 FastCast = 3,
             }
         },
+        GloomstepBoots = {
+            Name = "Gloomstep Boots",
+            Level = 14,
+            Id = 39263,
+            DatOnly = true,
+            Jobs = {"WAR", "RDM", "THF", "PLD", "DRK", "BST", "BRD", "RNG", "SAM", "NIN", "DRG", "BLU", "COR", "DNC", "RUN"},
+            Type = "Feet",
+            Stats = {
+                DEF = 4,
+                DEX = 3,
+                AGI = 3,
+                Accuracy = 2,
+            }
+        },
         GltLeggings_1 = {
             Name = "Glt. Leggings +1",
             Level = 74,
@@ -203269,7 +204364,7 @@ return {
             Level = 75,
             Id = 15661,
             Model = 159,
-            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "RUN"},
+            Jobs = {"THF", "PLD", "DRK", "DRG", "BLU", "DNC", "RUN"},
             Type = "Feet",
             Stats = {
                 DEF = 16,
@@ -207161,7 +208256,7 @@ return {
             Level = 75,
             Id = 15662,
             Model = 160,
-            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "GEO"},
+            Jobs = {"WHM", "BLM", "RDM", "SMN", "BLU", "SCH", "GEO"},
             Type = "Feet",
             Stats = {
                 DEF = 13,
@@ -209945,7 +211040,7 @@ return {
                 HP = 18,
                 VIT = 6,
                 MagicDefenseBonus = 2,
-                PflugBonus = 10,
+                PflugBonus = 5,
             }
         },
         RuneistBottes_1 = {
@@ -210141,7 +211236,7 @@ return {
             Name = "Sages Sabots",
             Level = 73,
             Id = 10645,
-            Model = 261,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Feet",
             Stats = {
@@ -210156,7 +211251,7 @@ return {
             Name = "Sages Sabots +1",
             Level = 73,
             Id = 10646,
-            Model = 262,
+            Model = 3000,
             Jobs = {"SCH"},
             Type = "Feet",
             Stats = {

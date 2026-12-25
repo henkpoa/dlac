@@ -4,6 +4,7 @@
 -- pouches, toolbags, clusters, card cases. The pairing is the script
 -- itself (what it gives, and how many), with xi.item.* resolved through
 -- scripts/enum/item.lua.
+-- Includes Bismuth Bullet Pouch from the 2026-12-10 CatsEyeXI notes.
 --
 -- [bundleId] = { id = contentsId, qty = per bundle, name = label }.
 -- A bundle is WORTH qty of what it holds but is NOT that item: you cannot
@@ -105,6 +106,7 @@ return {
     [5913] = { id = 19801, qty = 99, name = "Adaman Bolt Quiver" },
     [5914] = { id = 19802, qty = 99, name = "Orichalcum Bullet Pouch" },
     [5915] = { id = 19803, qty = 99, name = "Adaman Bullet Pouch" },
+    [6210] = { id = 21333, qty = 99, name = "Bismuth Bullet Pouch" },
     [6265] = { id = 8803, qty = 99, name = "Toolbag Ranka" },
     [6266] = { id = 8804, qty = 99, name = "Toolbag Furu" },
     [6297] = { id = 17302, qty = 99, name = "Juji Shr. Pouch" },

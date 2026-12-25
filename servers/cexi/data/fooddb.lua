@@ -24,6 +24,7 @@
 -- mislabel a stat the player cannot check). Phrasing is therefore
 -- inconsistent between foods: different contributors wrote those comments.
 --
+-- Asgard Skause (34820) follows the 2026-12-24 CatsEyeXI notes. Duration is measured in game.
 --   d = duration in seconds   s = the effect lines, in server order
 --
 -- Loaded lazily and fails soft (feature/foodwatch.statsFor) -- a missing or
@@ -31,7 +32,7 @@
 -- Description, never errors.
 return {
     fmt = 1,
-    meta = { generated = "2026-08-03", source = "CatsAndBoats/catseyexi@stable 9bb0ec8c67", foods = 783 },
+    meta = { generated = "2026-12-25", source = "CatsAndBoats/catseyexi@stable 9bb0ec8c67", foods = 784 },
     foods = {
         [4235] = { d = 14400, s = { "Strength -7", "Dexterity -7", "Agility -7", "Vitality -7", "Intelligence -7", "Mind -7", "Charisma -7" } },
         [4266] = { d = 3600, s = { "DEX +2", "VIT +1", "AGI +1", "INT +2", "MND -2", "Ranged Accuracy +3" } },
@@ -816,5 +817,6 @@ return {
         [6612] = { d = 1800, s = { "Dexterity 8", "Mind 8", "Accuracy % 21", "Accuracy Cap 75", "Ranged Accuracy % 21", "Ranged Accuracy Cap 75", "Evasion % 13", "Evasion Cap 65", "Magic Evasion % 13", "Magic Evasion Cap 65" } },
         [6686] = { d = 1800, s = { "Enmity -5", "Double Attack % 5", "Weapon Skill Damage % 5" } },
         [6687] = { d = 1800, s = { "Enmity -6", "Double Attack % 6", "Weapon Skill Damage % 6" } },
+        [34820] = { d = nil, s = { "HP +50", "\"Resist Stun\" +5", "Accuracy +15% (Max. 72)", "Ranged Accuracy +15% (Max. 72)", "Relic weapon skill damage +6%", "Enhances relic aftermath" } },
     },
 }
