@@ -2161,7 +2161,8 @@ end)();
         -- Range/Ammo deliberately OUT (rod and bait are fishstate picks).
         { Name = 'Fishermans Tunica', Id = 90040, Level = 1,  Slot = 'Body',  Jobs = { 'All' },
           Stats = { FishingSkill = 1 } },
-        { Name = "Fisher's Rope",     Id = 11768, Level = 1,  Slot = 'Waist', Jobs = { 'All' }, Stats = {} },
+        -- The live owned record omits Stats for gear with only a fishing bonus.
+        { Name = "Fisher's Rope",     Id = 11768, Level = 1,  Slot = 'Waist', Jobs = { 'All' } },
         { Name = 'Halieutica',        Id = 90041, Level = 49, Slot = 'Main',  Jobs = { 'All' },
           Stats = { FishingSkill = 2 } },
         { Name = 'Halcyon Rod',       Id = 90042, Level = 1,  Slot = 'Range', Jobs = { 'All' },

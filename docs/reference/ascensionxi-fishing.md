@@ -62,6 +62,12 @@ and take the rope out of the bags. Verify each change releases the slot.
 Run `lua tests/ascensionxi_fishing.lua` and `lua tests/smoke_ui.lua` for the
 pack score and the actual manifest writer.
 
+On the live client a bonus-only record can omit `Stats` entirely. Treat its
+Fishing skill as zero and still look up the item bonus. The UI test uses
+that exact shape. The December 25 local check with Fishing on kept 11768
+in Waist throughout the walk. Feet changed from 14171 to 11379 and back
+to 14171. Run `lua tests/fishing_movement.lua` for the dispatch checks.
+
 With engine 182 or later, give a Default trigger the Moving condition and
 a set with movement-speed boots. Run with Fishing on. Those boots should
 take over until you stop, when your normal fishing pair returns. The rod,

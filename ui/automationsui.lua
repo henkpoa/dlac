@@ -686,11 +686,12 @@ local function autoCommit()
         for _, rec in ipairs(deps.ownedList() or {}) do
             local st = gearOracle.stats(rec, { level = lvl });
             local sl = tostring(rec.Slot or '');
-            if type(st) == 'table' and rec.Name ~= nil and sl ~= ''
+            if rec.Name ~= nil and sl ~= ''
                and sl ~= 'Range' and sl ~= 'Ammo'
                and (not hasDispatch or type(dsp.canWear) ~= 'function' or dsp.canWear(rec, job, 99))
                and (type(deps.haveInBags) ~= 'function' or deps.haveInBags(rec)) then
-                local fish = tonumber(st.FishingSkill) or 0;
+                -- Live gear records can omit Stats entirely on bonus-only pieces.
+                local fish = type(st) == 'table' and tonumber(st.FishingSkill) or 0;
                 local bonus = (type(fcalc.bonusFor) == 'function') and fcalc.bonusFor(rec.Id) or nil;
                 local score = fcalc.gearScore(fish, bonus);
                 if score > 0 then
