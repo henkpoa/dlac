@@ -24,7 +24,7 @@ local function packet(fields)
             bytes[index] = bytes[index] + math.floor(f[3] / 2^bit) % 2 * 2^((f[1] + bit) % 8);
         end
     end
-    return string.char(unpack(bytes));
+    return string.char((table.unpack or unpack)(bytes));
 end
 local function outgoing(category)
     engine.handleAction(packet({ { 8*8, 16, 42 }, { 10*8, 16, category } }));
