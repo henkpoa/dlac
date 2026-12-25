@@ -145,6 +145,7 @@ local ui = {
     setSelected = nil,
     newSetName  = { '' },
     setsDynamic = { true },   -- Auto-build "Dynamic" (level-scaling list) mode, default ON
+    keepAutoAcc = { true },   -- one switch for Auto-build and Auto-Build All
     buildMax    = { true },   -- optimizer "build as lv.75" toggle (mirrors optim.buildAtMaxLevel; default ON)
     showWeights = false,      -- right-side weights panel toggle
     addStat     = { '' },
@@ -2765,6 +2766,10 @@ do
         browsing = function() return jbrowse ~= nil and jbrowse.active(); end,
         seedTriggersFile = setup.seedTriggersFile,
         dynamicSetNames = profsets.dynamicSetNames, staticSetNames = profsets.staticSetNames,
+        sharedAutoAccPanel = function()
+            local _, job = jobFile();
+            require('dlac\\ui\\autoaccsets').panel(job, jbrowse and jbrowse.active());
+        end,
         liveSetNames = profsets.liveSetNames,   -- Dynamic + LIVE-file statics (no backup): trigger-target authority
         lookupByName = lookupByName, ownedCounts = owned.counts,  -- automations manifest (owned staves/obis)
         lookupById = lookupById,   -- id-PINNED automation entries (relic stages share one name)
@@ -2847,12 +2852,33 @@ local _setDirty = false;
 local _setsJob = nil;
 
 -- Load a dynamic set into the working model (by our 16 slot labels).
+-- The profile reader leaves holes for missing items. A plain ipairs walk
+-- then loses later tags. Keep the saved order and remember an exact copy
+-- we cannot serialize, so a bulk rebuild cannot silently discard it.
+function M._loadBuildRows(slotList, resolve, path)
+    local keys, items, lost = {}, {}, false;
+    for k in pairs(slotList) do if type(k) == 'number' then keys[#keys + 1] = k; end end
+    table.sort(keys);
+    for _, k in ipairs(keys) do
+        local elem = slotList[k];
+        local it = resolve(elem);
+        if type(elem) == 'table' and string.lower(tostring(elem.autoType)) == 'autoacc' then
+            local pin = type(elem.gear) == 'table' and elem.gear.AugKey or nil;
+            if not it or not it.autoType or not path(it.rec)
+               or (pin and pin ~= '' and it.rec.AugKey ~= pin) then lost = true; end
+        end
+        if it then items[#items + 1] = it; end
+    end
+    return items, lost;
+end
+
 local function loadSet(setName)
     M.working = {};
     M.workingSetName = setName;
     ui.setSelected = nil;
     _setDirty = false;              -- freshly (re)loaded from the saved list -> no unsaved changes
-    pcall(function()
+    ui.lostAccRows = nil;
+    local loaded = pcall(function()
         local dyn = profsets.getDynamicSets();
         if type(dyn) ~= 'table' then return; end
         local setT = dyn[setName];
@@ -2860,15 +2886,13 @@ local function loadSet(setName)
         for _, sl in ipairs(EQUIP_SLOTS) do
             local slotList = setT[sl.label];
             if type(slotList) == 'table' then
-                local items = {};
-                for _, elem in ipairs(slotList) do
-                    local it = resolveSetItem(elem);
-                    if it ~= nil then items[#items + 1] = it; end
-                end
+                local items, lost = M._loadBuildRows(slotList, resolveSetItem, recordPath);
+                if lost then ui.lostAccRows = M.working; end
                 if #items > 0 then M.working[sl.label] = items; end
             end
         end
     end);
+    if not loaded then ui.lostAccRows = M.working; end
 end
 
 -- The item LAC would wear from a slot's list at mainLevel -- answered by THE
@@ -3121,7 +3145,7 @@ local function modeSetRefs(modeName, strip)
     pcall(function() mlib = require('dlac\\gear\\modeslibrary'); end);
     if mlib == nil then return out; end       -- no walker, no strip: never a partial cascade
     local _, job = jobFile();
-    local keepW, keepN, keepSel, keepDirty = M.working, M.workingSetName, ui.setSelected, _setDirty;
+    local keepW, keepN, keepSel, keepDirty, keepLost = M.working, M.workingSetName, ui.setSelected, _setDirty, ui.lostAccRows;
     pcall(function()
         for _, setName in ipairs(profsets.dynamicSetNames()) do
             loadSet(setName);
@@ -3136,7 +3160,7 @@ local function modeSetRefs(modeName, strip)
         end
     end);
     if strip and #out.touched > 0 then profsets.invalidate(); end
-    M.working, M.workingSetName, ui.setSelected, _setDirty = keepW, keepN, keepSel, keepDirty;
+    M.working, M.workingSetName, ui.setSelected, _setDirty, ui.lostAccRows = keepW, keepN, keepSel, keepDirty, keepLost;
     table.sort(out.touched);
     -- A stripped set that is ALSO loaded in the builder (with no unsaved edits)
     -- would keep showing the dead gates: re-load it from the rewritten file. A
@@ -3186,12 +3210,50 @@ function M.removeGearFromSets(itemId, identity)
     return true;
 end
 
+-- Unmarked slots already alias the working list. Append ONLY to rebuilt
+-- lists, keeping each original wrapper intact. A normal pick of the same
+-- item is a legitimate fallback and does not inherit the AutoAcc gates.
+function M._finishAutoBuild(built, working, mask, keep)
+    local scored = false;
+    for label, list in pairs(built) do
+        if mask[label] == true and #list > 0 then scored = true; break; end
+    end
+    if not scored then return false; end  -- preserved rows alone must not trigger a commit
+    if keep then
+        for label, list in pairs(working) do
+            if mask[label] == true then
+                for _, it in ipairs(list) do
+                    if string.lower(tostring(it.autoType)) == 'autoacc' then
+                        built[label] = built[label] or {};
+                        table.insert(built[label], it);
+                    end
+                end
+            end
+        end
+    end
+    return true;
+end
+
+function M._keepAutoAccControl(id)
+    local pack = try('dlac\\gear\\serverpack');
+    if not pack or not pack.service or not pack.service('autoacc') then return; end
+    if imgui.Checkbox('Keep AutoAcc##' .. id, ui.keepAutoAcc) then ui._buildAllArm = nil; end
+    if imgui.IsItemHovered() then
+        imgui.SetTooltip('Keep tagged pieces, priorities and conditions while rebuilding normal gear.\n'
+            .. 'Applies to Auto-build and Auto-Build All. Uncheck to replace all rows in marked slots.');
+    end
+    return true;
+end
+
 -- Auto-build the working set from stat weights. Dynamic ON = a level-scaling list per
 -- slot (keep an item only if it out-scores every kept lower-Level item; order Level
 -- asc). OFF = the single best scorer usable now. Paired slots (Ear/Ring) ladder as a
 -- PAIR in dynamic mode: one running top-2 walk (gearoptim.pairLadders) fills both
 -- physical slots with disjoint chains, so the second-best piece is worn, not benched.
 local function autoBuild(job, level)
+    if ui.keepAutoAcc[1] and ui.lostAccRows == M.working then
+        return 0, 0, 'Set unchanged. An AutoAcc item could not be loaded exactly. Scan gear and try again.';
+    end
     local dyn = (ui.setsDynamic[1] == true);
     -- "Build as lv.75" must actually reach Auto-build: when the optimizer flag is set, pick
     -- candidates as if at MAX_LEVEL (item level cap lifted; the JOB restriction inside
@@ -3534,6 +3596,7 @@ local function autoBuild(job, level)
         end
         ::continue::
     end
+    if not M._finishAutoBuild(built, M.working, mask, ui.keepAutoAcc[1]) then return 0, 0; end
     M.working = built;
     _setDirty = true;   -- Auto-build modified the working set -> unsaved changes
     -- Report counts to the caller (the button formats the status line -- setStatus
@@ -3808,7 +3871,7 @@ end
 -- one click, no naming a set by hand for each. A name already in use gains a '_Copy'
 -- suffix (dlac\gear\setimport.resolveNewSetNames -- the same plan the popup warns from).
 -- Each source is resolved with YOUR owned gear and committed straight into <JOB>.lua
--- (a backup per commit, like Auto-Build All), then ONE '/dl sets reload'. The panel's
+-- (a backup per commit), then ONE '/dl sets reload'. The panel's
 -- in-progress working set is borrowed for the build and restored, so an uncommitted edit
 -- survives untouched. `sources` = ordered array of { name, kind } -- every kind
 -- workingForSource resolves ('dynamic', 'static', 'lac', 'ac').
@@ -3913,7 +3976,7 @@ pcall(function()
     });
 end);
 
--- quiet=true (Auto-Build All's loop, Henrik 07-20: "just state how many sets
+-- quiet=true (a batch edit, Henrik 07-20: "just state how many sets
 -- you've rebuilt, not one line for each"): no per-set status and no per-set
 -- '/dl sets reload' -- the caller queues ONE reload and one summary at the
 -- end. Returns true on a successful commit either way.
@@ -4034,12 +4097,13 @@ end
 
 -- Auto-Build All (Henrik 2026-07-20): build and COMMIT every dynamic set of
 -- this job that has stat weights set (per-set points or a priority list) --
--- load, bind, autoBuild, commit, next; the panel returns to the set it showed.
+-- Load, bind and solve each set. Write the job once with a single complete
+-- pre-build backup. The panel returns to the set it showed.
 -- The receiving half of a weights-bearing profile import (exports carry
 -- weights and EMPTY set shells, never equipment -- the importer's own gear
 -- fills them here), and the controls row's "Auto-Build All" button. A set
 -- whose weights score nothing keeps its current contents (no empty commit).
--- Returns built, skippedNoWeights, scoredNothing.
+-- Returns built, skippedNoWeights, scoredNothing, failed, unresolved.
 local function autoBuildAll(job, level)
     if not has.setmgr then setStatus('setmanager unavailable.', true); return 0, 0, 0; end
     if job == nil or job == '' then setStatus('Unknown job (are you logged in?).', true); return 0, 0, 0; end
@@ -4061,38 +4125,59 @@ local function autoBuildAll(job, level)
         return 0, #names, 0;
     end
     local prevName = M.workingSetName;
-    local built, empty, failed = 0, 0, 0;
+    local built, empty, failed, protected = 0, 0, 0, {};
+    local edits = {};
     for _, nm in ipairs(todo) do
         loadSet(nm);
         if has.optim and optim.bindSetWeights ~= nil then pcall(optim.bindSetWeights, job, nm); end
         ui._wbuf = {};
         invalidateCandidates();
-        local nSlots = 0;
-        pcall(function() nSlots = autoBuild(job, level); end);
-        if (nSlots or 0) > 0 then
-            -- QUIET commit (Henrik 07-20: one summary, not a line per set) --
-            -- the single hot-swap + summary below covers the whole sweep.
-            if commitCurrentSet(job, true) then built = built + 1;
-            else failed = failed + 1; end
+        local ok, nSlots, _, why = pcall(autoBuild, job, level);
+        if not ok then
+            failed = failed + 1;
+        elseif why then
+            protected[#protected + 1] = nm;
+        elseif (nSlots or 0) > 0 then
+            edits[#edits + 1] = { name = nm, slots = buildCommitSlots() };
         else
             empty = empty + 1;
             _setDirty = false;      -- untouched set: no unsaved-changes flag
         end
     end
+    local problem;
+    if #edits > 0 then
+        local ok, saved, why = pcall(setmgr.commitSets, job, edits);
+        if ok and saved then
+            built = #edits;
+            profsets.invalidate();
+        else
+            failed = failed + #edits;
+            problem = tostring(ok and why or saved);
+        end
+    end
     -- Put the panel back on the set it showed before the sweep, then ONE
     -- engine hot-swap for everything the loop committed.
-    if prevName ~= nil then loadSet(prevName);
-    else M.working = {}; M.workingSetName = nil; ui.setSelected = nil; _setDirty = false; end
+    if prevName ~= nil then
+        loadSet(prevName);
+        if has.optim and optim.bindSetWeights then pcall(optim.bindSetWeights, job, prevName); end
+        ui._wbuf = {};
+        invalidateCandidates();
+    else
+        M.working = {}; M.workingSetName = nil; ui.setSelected = nil; _setDirty = false;
+        ui.lostAccRows = nil;
+    end
     if built > 0 then
         pcall(function() AshitaCore:GetChatManager():QueueCommand(1, '/dl sets reload'); end);
     end
     local skipped = #names - #todo;
-    setStatus(string.format('Auto-built %d set%s%s%s%s -- committed and live.',
+    setStatus(string.format('Auto-built %d set%s%s%s%s%s%s',
         built, (built == 1) and '' or 's',
         (empty > 0) and string.format(' (%d scored nothing and kept their contents)', empty) or '',
-        (failed > 0) and string.format(' (%d FAILED to commit -- try committing one by hand for the reason)', failed) or '',
-        (skipped > 0) and string.format(' (%d without weights untouched)', skipped) or ''), false);
-    return built, skipped, empty, failed;
+        (#protected > 0) and (' (unresolved AutoAcc pieces, kept unchanged: ' .. table.concat(protected, ', ') .. ')') or '',
+        (failed > 0) and string.format(' (%d failed: %s)', failed, problem or 'could not build') or '',
+        (skipped > 0) and string.format(' (%d without weights untouched)', skipped) or '',
+        (built > 0) and ' -- committed and live.' or ' -- no changes.'), failed > 0 or #protected > 0);
+    return built, skipped, empty, failed, #protected;
 end
 
 -- A weights-bearing job import auto-builds its sets the moment it lands
@@ -4119,10 +4204,14 @@ pmenu.configure({ afterImport = function(dstChar, dstProf, jobName)
     if sf.flags.autobuildimport == false then
         return '  (sets not auto-built: "Auto-build sets on import" is off -- they landed exactly as exported. Auto-Build All on the Sets tab re-solves them with your own gear.)';
     end
-    local built, _, empty, failed = autoBuildAll(job, level);
-    return string.format('  Auto-built %d imported set%s from their stat weights with YOUR gear%s%s.',
+    if _setDirty then
+        return '  (sets not auto-built: the open set has unsaved edits. Review them before using Auto-Build All.)';
+    end
+    local built, _, empty, failed, protected = autoBuildAll(job, level);
+    return string.format('  Auto-built %d imported set%s from their stat weights with YOUR gear%s%s%s.',
         built, (built == 1) and '' or 's',
         (empty > 0) and string.format(' (%d scored nothing you own)', empty) or '',
+        ((protected or 0) > 0) and string.format(' (%d kept for unresolved AutoAcc pieces)', protected) or '',
         ((failed or 0) > 0) and string.format(' (%d failed to commit)', failed) or '');
 end });
 
@@ -4435,13 +4524,16 @@ local function renderSetsWeightPanel(job, level)
     if imgui.IsItemHovered() then
         imgui.SetTooltip("When off, builds only ONE item per slot for the set (won't scale with level).");
     end
+    M._keepAutoAccControl('weights');
     -- Build-slot grid (replaces the Skip-weapons checkbox): per-set marks for
     -- which slots Auto-build fills; weapons just default unmarked.
     pcall(wui.slotGrid);
     if imgui.Button('Auto-build##setauto', { -1, require('dlac\\ui\\uiscale').px(24) }) then
-        local nSlots, nRows = autoBuild(job, level);
+        local nSlots, nRows, reason = autoBuild(job, level);
         -- ALWAYS say what happened: a silent empty result reads as a dead button.
-        if (nSlots or 0) > 0 then
+        if reason then
+            setStatus(reason, true);
+        elseif (nSlots or 0) > 0 then
             setStatus(string.format('Auto-built %d slot(s), %d row(s) -- Commit to save.', nSlots, nRows), false);
         elseif not weightsActive() then
             if has.optim and type(optim.weightsMode) == 'function'
@@ -4680,6 +4772,25 @@ function M._applyGearRule(it, label)
     end
 end
 
+-- Show the conditional alternative without inserting an editable duplicate
+-- or counting it in the fallback's stats. Judge the working rows so that a
+-- local tag or a level edit changes the explanation before Commit.
+function M._sharedChoice(list, slot, level)
+    local plan = profsets.sharedAutoAcc();
+    local name = M.workingSetName;
+    if not plan or not plan.enabled[name] or #list == 0 then return; end
+    local u = try('dlac\\utils');
+    if not u or not u.sharedAccPool then return; end
+    local ctx = previewCctx(level);
+    local _, ladder = u.workingPick(list, slot, nil, ctx);
+    if not ladder or ladder.virt then return; end
+    local shared = u.sharedAccPool(profsets.getDynamicSets(), plan, name, slot, ladder, ctx);
+    local candidate = ladder.accs[1] or (shared and shared[1]);
+    if not candidate or u.autoAccYields(ladder.items[1], candidate) then return; end
+    local from = ladder.accs[1] and 'this set' or plan.source;
+    return string.format('AutoAcc can use %s from %s (priority %d)', candidate.name, from, candidate.prio);
+end
+
 -- Left builder: 16 slot tiles + the expanded ordered list for the selected slot.
 local function renderSetBuilder(job, level)
     if M.workingSetName == nil then
@@ -4787,6 +4898,10 @@ local function renderSetBuilder(job, level)
     if ui._padAddFocus then ui._padAddFocus = nil; M._pad().focusHere(); end   -- a slot was just picked with the controller
     if imgui.Button('+ Add##setadd', { require('dlac\\ui\\uiscale').px(60), 0 }) and M._pad().pressAllowed() then ui._openAddPopup = true; ui.addSearch = { '' }; ui.addTypeFilter = {}; ui._addGate = nil; end   -- weapon-type filter resets to "All" each open (F2a/F2b); no mode gate (that's the sections' Add more)
     imgui.SameLine(0, 8); renderSortCombo('setlist');
+    if _dsp and _dsp._autoAccService and _dsp._autoAccService() then
+        local choice = M._sharedChoice(list, ui.setSelected, level);
+        if choice then fmt.textWrapped(COL.SCORE, fmt.esc(choice)); end
+    end
 
     -- The highlight follows what will actually be WORN, not what was authored
     -- (Henrik's report, 2026-08-01: the Coat in his Mog Locker lit up as the
@@ -5192,7 +5307,10 @@ local function renderSetsTab(job, level)
     local abRed = abArmed and (ImGuiCol_Button ~= nil);
     if abRed then imgui.PushStyleColor(ImGuiCol_Button, { 0.72, 0.18, 0.18, 1.0 }); end
     if imgui.Button((abArmed and 'Sure?' or 'Auto-Build All') .. '##setbuildall', { require('dlac\\ui\\uiscale').px(150), require('dlac\\ui\\uiscale').px(22) }) then
-        if abArmed then
+        if _setDirty then
+            ui._buildAllArm = nil;
+            setStatus('Commit or discard the open set edits before Auto-Build All.', true);
+        elseif abArmed then
             ui._buildAllArm = nil;
             autoBuildAll(job, level);
         else
@@ -5256,6 +5374,9 @@ local function renderSetsTab(job, level)
         imgui.EndPopup();
     end
 
+    if M._keepAutoAccControl('allsets') then
+        require('dlac\\ui\\autoaccsets').toggle(job, jbrowse and jbrowse.active(), M.workingSetName);
+    end
     -- Automation is a SLOT entry now (ADR 0004, 4th revision): + Add on the Main slot
     -- offers dlac:AutoStaff, on Waist dlac:AutoObi -- no per-set flags anymore.
 

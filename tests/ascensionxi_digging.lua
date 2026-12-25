@@ -99,10 +99,12 @@ time = time + 0.4; status.touch(); assert(sent == before + 1, 'a busy channel re
 
 if arg and arg[1] then
     local root, serverTime = arg[1], 1000;
-    local vars, voidAccess = {}, true;
+    local vars, voidAccess, licensed = {}, true, true;
     local env = setmetatable({ xi = {
         item = setmetatable({ BUNCH_OF_GYSAHL_GREENS = 4545 }, { __index = function(_, key) return key; end }),
         skill = { DIG = 59 },
+        mod = {},
+        keyItem = { CHOCOBO_LICENSE = 1 },
         chocoboDig = { fetchFatigue = function() return 0; end },
         voidStorage = { isAttuned = function() return voidAccess; end },
     }, VoidStoreBalance = function(_, itemId) return itemId == 4545 and 70000 or 0; end,
@@ -114,7 +116,10 @@ if arg and arg[1] then
         return chunk();
     end
     env.require = function() end;
-    env.Module = { new = function() return {}; end };
+    -- The allowance registers a licence-grant hook at load time. The
+    -- read-only packet check never grants a key item.
+    env.Module = { new = function() return { addOverride = function() end }; end };
+    loadServer('modules/custom/lua/banked_allowance.lua');
     loadServer('modules/custom/lua/chocobo_digging_allowance.lua');
     loadServer('modules/custom/lua/chocobo_digging_void_greens.lua');
     local endpoint = loadServer('modules/custom/lua/helm_status.lua');
@@ -123,6 +128,8 @@ if arg and arg[1] then
         setLocalVar = function(_, name, value) vars[name] = value; end,
         getCharVar = function() return 0; end,
         setCharVar = function() error('the status read must not save the character'); end,
+        hasKeyItem = function(_, id) return licensed and id == env.xi.keyItem.CHOCOBO_LICENSE; end,
+        getTimeCreated = function() return 900; end,
         getCharSkillLevel = function() return 457; end,
         getSkillRank = function() return 4; end,
         getGMLevel = function() return 0; end,
@@ -142,5 +149,10 @@ if arg and arg[1] then
     deliver('\32\18\0\0' .. string.char(0x81, request[6], reply.status, reply.flags) .. reply.payload, true);
     assert(status.value().voidAccess == false and status.value().storedGreens == 0,
         'no Void Storage access: no stored greens');
+    licensed = false; serverTime = serverTime + 1;
+    status.touch(); time = time + 5; status.touch();
+    reply = endpoint.onPacket(player, 0x81, request[6], bytes(request, 9)).frames[1];
+    deliver('\32\18\0\0' .. string.char(0x81, request[6], reply.status, reply.flags) .. reply.payload, true);
+    assert(status.value().allowance == 0, 'a new unlicensed player has no digging credit');
 end
 print('OK -- digging silent packet, server endpoint, polling and resets');

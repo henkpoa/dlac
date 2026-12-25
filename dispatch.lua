@@ -47,7 +47,9 @@ M._loadStamp = M._loadStamp or string.format('%d:%.3f', os.time(), os.clock());
 -- against the addon-state copy and shows "Reload LAC" when LAC is running stale
 -- code. From v32 the engine self-swaps when the seeded file's version moves, so
 -- the banner should only persist when a swap FAILED (or pre-v32 code is live).
-M.VERSION = 180;  -- 180: Arcane Resonance on Default, supplied by the AscensionXI pack.
+M.VERSION = 183;  -- 183: a job's shared AutoAcc choices can feed opted-in sets.
+                  -- 181: Incoming Protection on Default, supplied by the AscensionXI pack.
+                  -- 180: Arcane Resonance on Default, supplied by the AscensionXI pack.
                   -- 179: WHAT A READY MOVE DOES (2026-11-22, AXI-155, TheMunimai: "Could we get a function in triggers under pet action for Ready Physical / Magical like BP Rage"). readyType = Physical / Magic / Breath / Effect / Buff / Heal on PetAction, tier 30 beside rageType. The client knows nothing of the kind, and unlike the pacts the moves are one server's own, so no table lives here: the engine asks the server pack service 'petMoveTypes' as the pet readies the move and files the answer on the action (MoveType). MobSkill actions only; with no pack, or a move the pack does not list, it matches nothing.
                   -- 178: SUB JOB (2026-11-20, Henrik: "add condition to player cascading menu for subjob and all available jobs to choose. Sometimes you want to match on subjob"). subJob = 'NIN' holds while that job is your sub job: the abbreviation ctx.player.SubJob already carries (gData.GetPlayer, LAC's or nativedata's), compared case-blind. No sub job, or an unread one, matches no value. Tier 95 with the other Player gates, so a sub-job rule overlays the rule it refines whatever that rule's tier; the GUI offers it in the Player cascade of every handler as a dropdown of the 22 jobs. No server data: the same on every server.
                   -- 177: AM I IN AN AREA MY NATION CONTROLS (2026-11-06, Henrik: "add a condition to all categories for Inside Area of Nation Control ... DLAC needs to know the nation of player, and the nation's owner of the region ... Condition should then be True or False"). inNationControl = true when the conquest region you stand in is held by your nation, false when it is held by someone else -- another nation, the beastmen, nobody -- or is one of the regions the server never counts as any nation's (the cities, Jeuno, Dynamis, the Tavnazian Safehold, Promyvion, Lumoria, Limbus). It is the server's own gear latent 53, "in areas under / outside own nation's control", the same code on AscensionXI and CatsEyeXI, minus its Signet requirement (a rule adds buff = Signet itself). feature\conquest holds the three facts: GetPlayer():GetNation(), the zone's region (the server's GetCurrentRegion, M.REGION), and each region's owner off the conquest packet 0x05E the client requests itself -- dlac only listens. Aht Urhgan, the past, Abyssea, Adoulin, and a conquest region before the session's first 0x05E match NEITHER polarity. Tier 95 beside inTown. Every handler offers it in the Triggers tab, with the live [on now] marker. Tests NC*, TB65*.  -- 175: A BLOOD PACT: RAGE SAYS WHAT IT DEALS (2026-10-29, Henrik: "a cascading menu in PetAction ... for Avatar-Rage, then have Rage: Physical and Rage: Magic, Rage: Hybrid, Rage: Breath"; "Flaming Crush is hybrid"). The rageType condition matches a pet action whose name M.RAGE_TYPE classes as Physical, Magic, Hybrid or Breath, so one PetAction rule gears every physical pact (Pet: Attack / Accuracy) and another every magical one (Pet: Magic Attack / Accuracy) instead of a rule per name. Neither LAC nor the client knows the split -- an ability resolves a name and a recast timer, nothing else -- so the table is the server's own: each pact script's attack type in AscensionXI's scripts/actions/abilities/pets (Burning Strike and Flaming Crush deal both, so Hybrid; Nether Blast deals breath damage). Ability actions only (M.rageTypeOf): a jug pet's Ready move is a MobSkill and never matches. A pact the table does not list matches none of the four. Tier 30, beside magicType: a pact's name rule (50) still overrides it. The Triggers tab offers it as a third cascade, Avatar-Rage, on PetAction only. Tests RT*, TB50-TB56.  -- 174: A COVERED SLOT RIDES WITH ITS RESERVER (2026-10-28, Teon's RDM report; Henrik: "I believe there is an issue here with max MP when using royal cloak"). Royal Cloak is a Body piece that also covers Head. The idle set named no Head, so MaxMP banded Head alone: Warlock's Chapeau went on mid-pool as a deep plain band, the hat knocked the cloak off, the backup Faerie Tunic +1 covers Head too, and the body stayed EMPTY until the Body band fired at a full pool -- Refresh 2 gone through the whole refill for about the MP the cloak itself gave. mpLowMap now records every slot a trigger-reachable set piece covers besides its own (resv, in the world signature), and mpbands.couple folds the covered slot into the band of the slot that covers it: Chapeau + Tabard against the cloak, one band, the cloak's refresh in its rfDelta, so it floats shallowest -- on together at the top, off together first. A covered slot whose reserver slot has no battery (or whose reserver battery covers it too) gets no band, and /dl plan says why. The MaxMP row's apply never stages a covered part whose reserver part was gated off. Tests MB14*, MPL7*, ARE6*.  -- 173: A 1-HIT WS SET LETS AUTOACC COUNT THE FIRST HIT'S +100 (2026-10-18, AscensionXI; Henrik: "1-Hit WS though, should assume that there is a +100 ACC for the feature of auto acc"). The Sets tab's Set Type (gear\gearoptim, per job and set: Normal / 1-Hit WS / the job's stance) replaced the Stance Set checkbox. equipSetByName puts the set's name on ctx while it resolves, so each AutoAcc candidate's meta carries the set it came from; at a Weaponskill send M._autoAccApply asks M._setTypeOf for each candidate and tells the provider whether the skill is ranged (the M._ammoWs lists). The provider then releases only candidates from 1-Hit WS sets, on the weapon skill's own hits (servers\ascensionxi\modules\telemetry\autoacc.lua). Every other non-Default event still keeps every piece on, and CatsEyeXI's dormant budget is untouched. Tests AAD11*, AA-37*.  -- 172: THE PET'S ELEMENT MEETS THE DAY AND THE WEATHER (2026-10-17, Henrik: "like dayWeatherBonus, weatherMatch and dayMatch, but for pets" -- mainly Summoner). Three conditions, petDayWeatherBonus / petWeatherMatch / petDayMatch, run the three environment tests against YOUR PET's element instead of the action's, so they hold in Default (the idle perpetuation set: Summoner's Doublet is perpetuation -3 on the avatar's day, Summoner's Horn -3 in its weather) as well as in Ability and PetAction. The element is M.PET_ELEMENT off the pet's name (the server's pet_list.element: spirits and avatars carry one, jug pets / wyvern / automatons / luopans none). The day and weather reads are the SAME cached ctx.del / ctx.wel the action conditions use -- weatherMatchesAction/dayMatchesAction became weatherMatchesElement/dayMatchesElement(ctx, el) -- so nothing can disagree about the world inside one dispatch. No pet, a pet without an element, or an unreadable day/weather matches NEITHER polarity. Tier 24: one step above petStatus, under moving. ADR 0038. Tests PE*.  -- 171: THE BAGS ARE KEPT, NOT WALKED (2026-10-13, the stutter report). bagCounts answers from featureagindex (one walk at load / zone-in / size change, then only the slot an inventory packet names is read again), and the avail alias map re-keys on the index version. The fired ring is written at UNLOAD only (M.getFired hands the Trigger Monitor the live ring), and the /dlacmonev line stream (_monQ) is gone. Tests BIX*, PF*.  -- 170: AUTOACC DECIDES AT THE ONE SEND (2026-10-05, AscensionXI). A piece typed AutoAcc yields its slot to its fallback only when the server's combat telemetry proves the whole outfit still reaches the hit cap (servers\ascensionxi\modules\telemetry, the serverpack service 'autoacc'; docs/design/ascensionxi-combat-telemetry-autoacc.md). With the service present the dormant budget stands down: every typed piece is planned ON, equipResolved carries each slot's candidate (typed, fallback, removal priority) into ctx.planAcc beside ctx.planOut -- the slot's LAST writer decides, so a claim that overwrites the slot drops the candidate -- and M._autoAccApply asks the service once, at the send, on the composed outfit (Free-equip slots read as worn). Default only; locks and weapon slots never release. The provider's revision is the newest retrace leg ('|aa'), and its per-slot reasons ride /dl why. Without the service (CatsEyeXI, or telemetry off) nothing changes. Tests AA*, AAD*.  -- 169: THE NEXUS LOCK RIDES THE CRAFT ROW (2026-10-04, AscensionXI). Nexus names the next synth's crafts over plugin_event; feature\nexuslink picks the recipe-wide pieces (feature\craftpick, weakest craft first) and holds them until the player moves. The Craft row's ensure reads that lock first (craftRowState), claims its picks (craftRowClaim), and falls back to the manual craft pick when there is none -- same rank, same Locks and Free equip, same /dl why. Tests NX*. (Two M fields, M._craftRowState / M._craftRowClaim, not locals: the main chunk sits at Lua's 200-local ceiling.)  -- 168: select category-specific numeric gathering ladders.  -- 167: THE MODE LOCK QUEUE REACHES BOTH MONITORS (Henrik: "where do I see the queue for the mode lock?"). It was in exactly one place -- the Mode Locks window, which is the surface you are LEAST likely to be looking at while playing. The monitors both named only the winner, so a slot doing something surprising gave no hint that another active mode was waiting behind it, which is the same invisibility the loser list existed to prevent. The queue now rides the DECISION RECORD (contest.mlq, captured at ensure time via the one door M.modeLockLive, which stashes it beside the plan): the Arbiter Monitor renders stashed records -- pinned historical ones included -- and deriving the queue live there would show TODAY's answer under a decision from ten minutes ago, the same law as the ladders and the reserve verdict. It is also a SIGNATURE LEG, for the rank-order leg's reason (v152): a mode that queues moves no gear and no claim, so without it the trace and /dl why would keep saying nobody waits until something unrelated happened to move. It deliberately does NOT enter the decision fingerprint -- the ring appends on a moved OUTCOME, and a queue-only record with zero changed slots is the v163 symptom rather than a feature; a queue that forms while nothing moves reaches /dl why immediately and reaches the ring on the next real decision. Renderers: the Arbiter Monitor draws a 'q' marker on the cell in BOTH grid modes (the fall-marker precedent -- a slot with someone waiting is exactly what you would never think to hover) and names holder + waiter in the hover; the Trigger Monitor's locks line grows an '(n queued)' count with the detail on hover, its IsItemHovered taken BEFORE the suffix is drawn so the tooltip stays on the held list. Tests MDL23-MDL26b, smoke AM8a-AM8e + MLK14-MLK16.
@@ -1122,6 +1124,10 @@ local MATCHERS = {
     any             = function() return true; end,
     status          = function(v, ctx) return ctx.player ~= nil and ci(ctx.player.Status, v); end,
     moving          = function(v, ctx) return ctx.player ~= nil and ((ctx.player.IsMoving == true) == (v == true)); end,
+    incomingprotection = function(v)
+        local cue = require('dlac\\gear\\serverpack').service('incomingProtection');
+        return v == true and cue ~= nil and cue.active();
+    end,
     arcaneresonance = function(v)
         local cue = require('dlac\\gear\\serverpack').service('arcaneResonance');
         return v == true and cue ~= nil and cue.active();
@@ -1346,6 +1352,7 @@ local TIER = {
     intown = 95,
     innationcontrol = 95,   -- v177: the same kind of location gate
     mobtagged = 95, -- personal tag gate overlays the ordinary engaged set
+    incomingprotection = 95,
     arcaneresonance = 95,
     mode = 100,
     -- The cases guard sits at the BOTTOM tier (the specificity floor is 10, so a
@@ -1374,6 +1381,7 @@ local PRETTY_KEY = {
     target = 'target', intown = 'inTown',
     innationcontrol = 'inNationControl',
     mobtagged = 'mobTagged',
+    incomingprotection = 'incomingProtection',
     arcaneresonance = 'arcaneResonance',
     playerhpbelow = 'playerHPBelow', playerhpabove = 'playerHPAbove',
     playerhppercentbelow = 'playerHPPercentBelow', playerhppercentabove = 'playerHPPercentAbove',
@@ -3047,6 +3055,13 @@ local function parseAccMarker(mk)
 end
 M._parseAccMarker = parseAccMarker;   -- headless tests
 
+function M._accEntry(v)
+    local p = string.find(v, '|', 1, true);
+    if not p then return parseAccMarker(v); end
+    local prio, acc, name = parseAccMarker(string.sub(v, 1, p - 1));
+    return prio, acc, name, string.sub(v, p + 1);
+end
+
 M._accRemoved = {};    -- lower(name) -> baked ACC of every piece currently RELEASED
 local _accSeq = nil;   -- last accstate.seq folded into the budget
 local _accBudget = 0;  -- the all-worn surplus, frozen once per measurement
@@ -3150,10 +3165,7 @@ local function accResolveSet(s, ctx)
     local cands = nil;
     for slot, v in pairs(s) do
         if type(v) == 'string' and M.locks[string.lower(tostring(slot))] ~= true then
-            local marker, fallback = v, nil;
-            local p = string.find(v, '|', 1, true);
-            if p ~= nil then marker, fallback = string.sub(v, 1, p - 1), string.sub(v, p + 1); end
-            local prio, acc, name = parseAccMarker(marker);
+            local prio, acc, name, fallback = M._accEntry(v);
             if name ~= nil then
                 cands = cands or {};
                 cands[#cands + 1] = { slot = slot, prio = prio or 1, acc = acc or 0,
@@ -5016,7 +5028,7 @@ function M.candidatesFor(setName, slotName)
         local ok, req = pcall(require, 'dlac\\utils');
         if ok and type(req) == 'table' then u = req; end
     end
-    if u == nil or type(u.slotLadder) ~= 'function' then return nil; end
+    if u == nil or type(u.setLadder) ~= 'function' then return nil; end
     local rev = tonumber(u._laddersRev) or 0;
     local memo = M._ladderMemo;
     if memo == nil or memo.rev ~= rev then
@@ -5050,7 +5062,7 @@ function M.candidatesFor(setName, slotName)
             mainObj = mo;
         end
     end
-    local lad = u.slotLadder(st[slotName], slotName, mainObj, cctx);
+    local lad = u.setLadder(dyn, setName, slotName, mainObj, cctx);
     memo.by[key] = { ladder = lad };
     return lad;
 end
@@ -5207,7 +5219,7 @@ local function fishStateActive(fs)
 end
 M._fishStateActive = fishStateActive;   -- test seam
 
-local function fishOverlayFor(fs, ctx)
+local function fishOverlayFor(fs, ctx, hits)
     if not fishStateActive(fs) then return nil; end
     -- Same idle law as HELM (v61): Default runs every frame, so Engaged or
     -- Dead stand aside. The fishing animations themselves (56-62) never
@@ -5239,7 +5251,9 @@ local function fishOverlayFor(fs, ctx)
     local inner = { player = (type(ctx) == 'table') and ctx.player or nil };
     for _, slot in ipairs(FISH_LADDER_SLOTS) do
         local nm = resolveVirtual('dlac:AutoFish', inner, slot);
-        if type(nm) == 'string' then equip = equip or {}; equip[slot] = nm; end
+        if type(nm) == 'string' and not (slot == 'Feet' and M._fishYieldsFeet(hits, ctx)) then
+            equip = equip or {}; equip[slot] = nm;
+        end
     end
     return equip;
 end
@@ -5979,27 +5993,49 @@ function M.resolveAmmoPlan(cfg, f)
     return nil;   -- Precast/Midcast/Item/PetAction: never ours
 end
 
--- What did this dispatch's matched rules plan for Ammo? Read-only walk of the
--- SORTED hits (last writer wins, the overlay law). A 'dlac:' marker counts as
+-- The last writer in the sorted trigger plan. This reads the same flattened
+-- sets as the equip pass, including the player's job, mode and level choices.
+function M._plannedByHits(hits, slot)
+    for i = #(hits or {}), 1, -1 do
+        local r = hits[i];
+        if r.equip ~= nil and r.equip[slot] ~= nil then return r.equip[slot], r; end
+        for j = #(r.sets or {}), 1, -1 do
+            local set = M.flattenedSet(r.sets[j]);
+            if set and set[slot] ~= nil then return set[slot], r; end
+        end
+    end
+end
+
+-- A speed bonus in Idle alone is not a request to change fishing boots.
+-- Leave Feet to the trigger only if its rule needs movement, the manifest
+-- knows a positive bonus and the pair is still in an equippable bag.
+function M._fishYieldsFeet(hits, ctx)
+    if not (ctx and ctx.player and ctx.player.IsMoving == true) then return false; end
+    local plan, rule = M._plannedByHits(hits, 'Feet');
+    if not plan then return false; end
+    local name = entryName(plan);
+    if type(plan) == 'string' and M._accNotEngaged(ctx) then
+        local _, _, tagged, fallback = M._accEntry(plan);
+        if tagged then name = fallback or tagged; end
+    end
+    local auto = ensureAutoLoaded();
+    if not (auto and type(auto.mv) == 'table' and (tonumber(auto.mv[string.lower(name)]) or 0) > 0) then return false; end
+    if rule.cases or rule.whenAny then
+        -- Reuse the matcher for compound triggers, without changing this frame.
+        local still = setmetatable({ IsMoving = false }, { __index = ctx.player });
+        if matches(rule, setmetatable({ player = still }, { __index = ctx })) then return false; end
+    elseif not (rule.when and rule.when.moving == true) then
+        return false;
+    end
+    return haveEquippable(name) ~= false;
+end
+
+-- What did this dispatch's matched rules plan for Ammo? A 'dlac:' marker counts as
 -- planned (another automation owns the slot); a plain name/table counts only
 -- if the player actually stocks it -- a planned-but-unowned ammo is LAC's
 -- silent no-op, i.e. exactly the hole AutoAmmo exists to fill.
 local function ammoPlannedByHits(hits)
-    local plan = nil;
-    for _, r in ipairs(hits or {}) do
-        if r.equip ~= nil and r.equip.Ammo ~= nil then
-            plan = r.equip.Ammo;
-        elseif r.sets ~= nil then
-            for _, sn in ipairs(r.sets) do
-                pcall(function()
-                    local sets = M._nativeSets;   -- the one sets store
-                    if type(sets) == 'table' and type(sets[sn]) == 'table' and sets[sn].Ammo ~= nil then
-                        plan = sets[sn].Ammo;
-                    end
-                end);
-            end
-        end
-    end
+    local plan = M._plannedByHits(hits, 'Ammo');
     if plan == nil then return false; end
     local nm = nil;
     if type(plan) == 'table' then nm = plan.Name;
@@ -6758,7 +6794,7 @@ local CLAIMANTS = {
       ensure = function(ev) return (ev == 'Default') and ensureFishState() or nil; end,
       active = fishStateActive,
       bail1 = true, bail2 = true,
-      claim = function(st, on, env) return on and fishOverlayFor(st, env.ctx) or nil; end,
+      claim = function(st, on, env) return on and fishOverlayFor(st, env.ctx, env.hits) or nil; end,
       -- (Rod/bait are statefile picks, not chain resolves -- the ladder
       --  covers the armor chain only, which is all a fall could ever ask.)
       rladder = function(slot, st, ctx) return chainLadder('dlac:AutoFish', ctx, slot); end,
@@ -8513,9 +8549,9 @@ local function readSetsSource()
     if not _prof.hasSetsFile(job) then
         return nil, 'no profile sets file for ' .. job .. ' yet (build sets in the Sets tab)';
     end
-    local dyn, derr = _prof.readSetsFile(job);
+    local dyn, derr, helper = _prof.readSetsFile(job);
     if dyn == nil then return nil, derr; end
-    return { Dynamic = dyn }, nil, 'profile';
+    return { Dynamic = dyn, shared = helper, job = job }, nil, 'profile';
 end
 
 -- Install a fresh Sets table into the live gProfile -- the '/dl sets reload'
@@ -8536,6 +8572,10 @@ local function installSets(fresh)
                 end
             end
             store.Dynamic = fresh.Dynamic;
+            -- Bound to this install, never a set in the flattened store.
+            -- The modes revision below also invalidates the plan and ladders.
+            M._sharedAutoAcc = type(fresh.shared) == 'table'
+                and { dynamic = fresh.Dynamic, job = fresh.job, plan = fresh.shared } or nil;
             M.modesRev = (M.modesRev or 0) + 1;
             pcall(function()
                 local u = utilsModule();

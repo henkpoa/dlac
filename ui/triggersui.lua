@@ -167,6 +167,8 @@ local COND_DEFS = {
     Default = {
         { key = 'status', kind = 'list', items = { 'Engaged', 'Resting', 'Idle' } },
         MOB_TAGGED_COND,
+        { key = 'incomingProtection', label = 'Incoming Protect / Shell', service = 'incomingProtection', kind = 'fixed', value = true,
+          hint = 'Use a set with Brachyura Earring when Protect or Shell targets you,\nor you or a nearby party member start Protectra or Shellra.\nDefault waits for action gear.' },
         { key = 'arcaneResonance', label = 'Arcane Resonance', service = 'arcaneResonance', kind = 'fixed', value = true,
           hint = 'Wear this set just before you recover MP. Adding this condition gives you\n1.2 seconds to swap. Bladeburst keeps its two-second delay.\nDefault waits for action gear. Set up your usual gear for when it ends.' },
         { key = 'moving', kind = 'flag' },
@@ -1919,6 +1921,7 @@ local COND_COLORS = {
     intown = { 0.50, 0.82, 0.92, 1.0 },   -- location gate (v84): a teal-blue beside status/moving
     innationcontrol = { 0.50, 0.82, 0.92, 1.0 },   -- the other location gate (v177): inTown's colour
     mobtagged = { 0.95, 0.78, 0.35, 1.0 },
+    incomingprotection = { 0.50, 0.82, 0.92, 1.0 },
     arcaneresonance = { 0.50, 0.82, 0.92, 1.0 },
     mode = { 0.80, 0.60, 1.00, 1.0 },
     skill = { 0.55, 0.85, 0.55, 1.0 },
@@ -2009,6 +2012,7 @@ local PSTATE_KEYS = {
     -- your nation and feature\conquest's region owners on this side too.
     innationcontrol = true,
     mobtagged = true,
+    incomingprotection = true,
     arcaneresonance = true,
 };
 -- LAC's EntityStatus resolution (constants.lua:236 via ResolveString's +1):

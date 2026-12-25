@@ -162,7 +162,8 @@ local UNIVERSAL = {
 -- Manifest schema version: bump when autoCommit writes NEW fields. An on-disk
 -- manifest with an older fmtver self-heals (renderAutomations triggers a rescan)
 -- so a dlac update never needs a manual "Rescan owned gear" click.
-local AUTO_FMT = 19;   -- 19: a craft piece's latents for its own slot count (the Debahocho's main-hand Cooking +2 / +3 reach craftItems and the craft ladders);   -- 18: craftItems nqOnly (Craftsman's Restraint, SynthNQOnly: Nexus's NQ only wears it; blocks HQ in every craft);   -- 17: craftItems (every owned craft piece with its per-craft numbers, for the recipe-wide Nexus pick, feature\craftpick);   -- 16: category-specific numeric gathering ladders;   -- 15: choco ladders (slotKey -> best-first rungs scored by ChocoboRidingTime; Main/Neck/Body/Hands/Legs/Feet -- the Chocobo Wand rides Main) for the Chocobo riding-gear automation (issue #95, engine dlac:AutoChoco);   -- 14: mv map (name -> MovementSpeed) + the mpMoveYield setting (movement gear may override batteries while moving);   -- 2: mpBest ladders; 3: MP level-effective; 4: staves/obis job-checked; 5: craft ladders; 6: skill-up fillers in hq/nq; 7: helm ladders + hat map; 8: fish ladders; 9: oneiros grip + mpMerits; 10: universals ladder; 11: Refresh rides mp/mpBest (rf map + rung rf); 12: AUGMENTS counted -- MP and Refresh deltas from your actual bag copies fold into mp/rf; 13: PAIR HOMES -- ear/ring ladders re-home to the IDLE SET's declared positions (Default rule matching status=Idle; the MaxMP panel picker ALWAYS overrides detection) so the engine never relocates a piece across its pair
+-- 20 rebuilds existing fishing outfits to include gear that shortens bite time.
+local AUTO_FMT = 20;   -- 19: a craft piece's latents for its own slot count (the Debahocho's main-hand Cooking +2 / +3 reach craftItems and the craft ladders);   -- 18: craftItems nqOnly (Craftsman's Restraint, SynthNQOnly: Nexus's NQ only wears it; blocks HQ in every craft);   -- 17: craftItems (every owned craft piece with its per-craft numbers, for the recipe-wide Nexus pick, feature\craftpick);   -- 16: category-specific numeric gathering ladders;   -- 15: choco ladders (slotKey -> best-first rungs scored by ChocoboRidingTime; Main/Neck/Body/Hands/Legs/Feet -- the Chocobo Wand rides Main) for the Chocobo riding-gear automation (issue #95, engine dlac:AutoChoco);   -- 14: mv map (name -> MovementSpeed) + the mpMoveYield setting (movement gear may override batteries while moving);   -- 2: mpBest ladders; 3: MP level-effective; 4: staves/obis job-checked; 5: craft ladders; 6: skill-up fillers in hq/nq; 7: helm ladders + hat map; 8: fish ladders; 9: oneiros grip + mpMerits; 10: universals ladder; 11: Refresh rides mp/mpBest (rf map + rung rf); 12: AUGMENTS counted -- MP and Refresh deltas from your actual bag copies fold into mp/rf; 13: PAIR HOMES -- ear/ring ladders re-home to the IDLE SET's declared positions (Default rule matching status=Idle; the MaxMP panel picker ALWAYS overrides detection) so the engine never relocates a piece across its pair
 
 local auto = { data = nil, loadedFor = nil, status = '' };
 
@@ -668,9 +669,9 @@ local function autoCommit()
     end);
     -- Fishing ladders (docs/design/fishing-gear.md): per SLOT, best-first owned
     -- gear carrying the catalog's FishingSkill (Mod::FISH -- adds straight onto
-    -- effective skill, server GetFishingSkill) or a fishdb gearBonus entry (the
-    -- CatsEyeXI cx-mods the catalog drops; Brigands Eyepatch carries ONLY
-    -- those). Score = FishingSkill-major, cx tiebreak (cx = Expert Angler:
+    -- effective skill, server GetFishingSkill) or a fishdb gearBonus entry.
+    -- Faster bites and the CatsEyeXI cx-mods can qualify gear on their own
+    -- but rank below Fishing skill (cx = Expert Angler:
     -- Fatigue Limit / Golden Arrow, identified 2026-07-18). Rings split into
     -- disjoint ladders like craft; Main carries fishing weapons (Halieutica);
     -- Range/Ammo are EXCLUDED -- rod and bait are fishstate picks, not ladders.
@@ -685,11 +686,12 @@ local function autoCommit()
         for _, rec in ipairs(deps.ownedList() or {}) do
             local st = gearOracle.stats(rec, { level = lvl });
             local sl = tostring(rec.Slot or '');
-            if type(st) == 'table' and rec.Name ~= nil and sl ~= ''
+            if rec.Name ~= nil and sl ~= ''
                and sl ~= 'Range' and sl ~= 'Ammo'
                and (not hasDispatch or type(dsp.canWear) ~= 'function' or dsp.canWear(rec, job, 99))
                and (type(deps.haveInBags) ~= 'function' or deps.haveInBags(rec)) then
-                local fish = tonumber(st.FishingSkill) or 0;
+                -- Live gear records can omit Stats entirely on bonus-only pieces.
+                local fish = type(st) == 'table' and tonumber(st.FishingSkill) or 0;
                 local bonus = (type(fcalc.bonusFor) == 'function') and fcalc.bonusFor(rec.Id) or nil;
                 local score = fcalc.gearScore(fish, bonus);
                 if score > 0 then
@@ -1506,7 +1508,8 @@ M.levelColor = levelColor;
 local DETAIL_KEYS = { iridescence = true, obi = true, oneiros = true, craft = true,
                       helm = true, fish = true, choco = true, ammo = true, maxmp = true, restock = true };
 function M.openDetail(key)
-    auto.view = (DETAIL_KEYS[key] == true and require('dlac\\lib\\featuregate').helperEnabled(key)) and key or nil;
+    local known = DETAIL_KEYS[key] == true or extraByKey(key) ~= nil;
+    auto.view = (known and require('dlac\\lib\\featuregate').helperEnabled(key)) and key or nil;
 end
 
 -- Last frame the guild-points section rendered -- a gap >1s means the panel

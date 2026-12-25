@@ -210,7 +210,7 @@ function M.renderContent(availW)
     local baitId, baitName = fw.getBait();
     -- Row 1: pill + target.
     if onOffSwitch(on, 'fishbar',
-        'Fishing idle set is ON -- rod, bait and fishing gear stay on while idle. Click to turn off.',
+        'Fishing is on. While running, your movement set can supply speed boots.\nFishing boots return when you stop. Click to turn fishing off.',
         'Set Fish Idle: wears your best fishing kit whenever idle, until turned off.\nRod and bait follow the target fish (Gear Helpers > Fishing Gear).')
     then fw.setEnabled(not on); end
     imgui.SameLine(0, 10);

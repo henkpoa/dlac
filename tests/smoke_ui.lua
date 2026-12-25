@@ -2161,6 +2161,8 @@ end)();
         -- Range/Ammo deliberately OUT (rod and bait are fishstate picks).
         { Name = 'Fishermans Tunica', Id = 90040, Level = 1,  Slot = 'Body',  Jobs = { 'All' },
           Stats = { FishingSkill = 1 } },
+        -- The live owned record omits Stats for gear with only a fishing bonus.
+        { Name = "Fisher's Rope",     Id = 11768, Level = 1,  Slot = 'Waist', Jobs = { 'All' } },
         { Name = 'Halieutica',        Id = 90041, Level = 49, Slot = 'Main',  Jobs = { 'All' },
           Stats = { FishingSkill = 2 } },
         { Name = 'Halcyon Rod',       Id = 90042, Level = 1,  Slot = 'Range', Jobs = { 'All' },
@@ -2212,7 +2214,11 @@ end)();
         [21924] = { { stat = 'CookingSkill', add = 3, cond = 'EQUIPPED_IN_SLOT', param = 0 } },
     } });
     package.loaded['dlac\\gear\\geareffects'] = gfx;
+    local fc = require('dlac\\feature\\fishcalc');
+    local previousFish = fc.db();
+    fc._setDb(dofile('servers/ascensionxi/data/fishdb.lua'));
     aui.rescanAutogear();
+    fc._setDb(previousFish);
     package.loaded['dlac\\gear\\geareffects'] = savedGfx;
 
     local mpath = root .. 'dlac\\autogear.lua';
@@ -2295,6 +2301,18 @@ end)();
     check('S177 fish ladder is FishingSkill-major (x1000)',
         m.fish and m.fish.body and m.fish.body[1].name .. '/' .. m.fish.body[1].score,
         'Fishermans Tunica/1000');
+    check('S177b bite-time gear reaches the waist ladder without fishing skill',
+        m.fish.waist and m.fish.waist[1].name, "Fisher's Rope");
+    local dispatch = require('dlac\\dispatch');
+    local oldManifest = dispatch._autoOverride;
+    dispatch._autoOverride = m;
+    local function outfit(enabled, status)
+        return dispatch._fishOverlayFor({ enabled = enabled }, { player = { MainJobSync = 1, Status = status } });
+    end
+    check('S177c a level 1 fisher wears the rope while idle', (outfit(true, 'Idle') or {}).Waist, "Fisher's Rope");
+    check('S177d fishing releases the waist in combat', outfit(true, 'Engaged'), nil);
+    check('S177e fishing releases the waist when off', outfit(false, 'Idle'), nil);
+    dispatch._autoOverride = oldManifest;
     check('S178 fishing WEAPONS ride the Main fish ladder',
         m.fish.main and m.fish.main[1].name, 'Halieutica');
     check('S179 rods stay OUT of the fish ladders (fishstate owns rod+bait)', m.fish.range, nil);
@@ -7462,6 +7480,12 @@ end)();
         pcall(aui.renderTab, 'WHM', 99);
         check('HP18 ...while a rule AXI hides lands on the list',
             table.concat(log, '\n'):find('It never acts for you', 1, true) ~= nil, true);
+        local opened = false;
+        aui.registerHelper({ key = 'autoacc', panel = function() opened = true; end });
+        aui.openDetail('autoacc');
+        pcall(aui.renderTab, 'WAR', 75);
+        check('HP19 AXI can open its registered AutoAcc editor', opened, true);
+        table.remove(aui.extraHelpers());
         IM.BeginChild, IM.EndChild = nil, nil;
         gate._packFeatures = keptFeatures;
         aui.openDetail(nil);
@@ -9746,6 +9770,53 @@ end)();
     check('GR10 Dual Wield clears the type', it.autoType == nil and it.removePrio == nil and it.dw == true, true);
     gearui._applyGearRule(it, 'None');
     check('GR11 None clears everything', it.autoType == nil and it.dw == nil and it.acc == nil, true);
+end)();
+
+-- The single and whole-job builds share this last step.
+(function()
+    local finish = gearui._finishAutoBuild;
+    check('GR12 Auto-build can keep AutoAcc rows', type(finish), 'function');
+    if not finish then return; end
+    local tag = { rec = { Name = 'Acc', AugKey = 'exact' }, autoType = 'AutoAcc',
+                  removePrio = 6, acc = 7, minLevel = 42, maxLevel = 70,
+                  mode = { 'Sword', 'Sword2' }, stance = 'Hasso' };
+    local tag2 = { rec = { Name = 'Second' }, autoType = 'AutoAcc', removePrio = 2 };
+    local plain, new = { rec = { Name = 'Old' } }, { rec = { Name = 'New' } };
+    local mask = { Head = true, Hands = true, Feet = true };
+    local old = { Head = { plain, tag, tag2 }, Hands = { tag2 }, Body = { tag }, Feet = { plain } };
+    local result = { Head = { new }, Body = old.Body, Feet = { new } };
+    check('GR13 scored picks accepted', finish(result, old, mask, true), true);
+    check('GR14 whole wrapper and gates survive in order',
+        result.Head[1] == new and result.Head[2] == tag and result.Head[3] == tag2, true);
+    check('GR15 tag survives even where no fallback scored', result.Hands[1], tag2);
+    check('GR16 untouched mask entries remain identical', result.Body == old.Body and #old.Body == 1, true);
+    check('GR17 ordinary old gear replaced', #result.Feet == 1 and result.Feet[1] == new, true);
+    local again = { Head = { { rec = tag.rec } }, Body = old.Body };
+    finish(again, result, mask, true);
+    check('GR18 same item can be both normal and conditional without growing',
+        #again.Head == 3 and again.Head[1].autoType == nil and again.Head[2] == tag, true);
+    local cleared = { Head = { new }, Body = old.Body };
+    finish(cleared, old, mask, false);
+    check('GR19 switch off rebuilds marked slots only',
+        #cleared.Head == 1 and cleared.Hands == nil and cleared.Body[1] == tag, true);
+    check('GR20 retained rows alone never trigger a whole-job commit',
+        finish({ Body = old.Body }, old, mask, true), false);
+    check('GR21 safe load for protected tags', type(gearui._loadBuildRows), 'function');
+    if gearui._loadBuildRows then
+        local read = gearui._loadBuildRows;
+        local function resolve(v) return v.working; end
+        local canSave = function(r) return r and r.Name; end
+        local ref = { autoType = 'AutoAcc', gear = tag.rec, working = tag };
+        local kept, lost = read({ [3] = ref, [2] = { working = plain } }, resolve, canSave);
+        check('GR22 a missing regular item cannot hide a later tag',
+            kept[1] == plain and kept[2] == tag and not lost, true);
+        local _, missing = read({ { autoType = 'AutoAcc' } }, resolve, canSave);
+        check('GR23 missing tag protected', missing, true);
+        local _, changed = read({ { autoType = 'AutoAcc', gear = { AugKey = 'other' }, working = tag } }, resolve, canSave);
+        check('GR24 missing augment protected', changed, true);
+        local _, noPath = read({ ref }, resolve, function() return nil; end);
+        check('GR25 no serializable path protected', noPath, true);
+    end
 end)();
 
 -- ---------------------------------------------------------------------------

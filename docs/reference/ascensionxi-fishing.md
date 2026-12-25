@@ -47,6 +47,37 @@ Mariners venture gear, Crooked Jones).
   FishingSkill, so the engine's `fish` ladder takes the Head slot like any
   other piece (Fisherman's +1, Angler's +2).
 
+## Fisher's Rope and movement boots (AXI-402)
+
+While Fishing is on, an equippable Fisher's Rope in your bags can fill Waist.
+Each bite arrives one second sooner. This adds no Fishing skill. Ring
+choices stay the same.
+
+The pack already records item 11768 with a one-second reduction in
+`gearBonus`. The gear score counts time saved below Fishing skill.
+Manifest version 20 refreshes the old waist list. To check a saved
+outfit, start with a version 19 manifest, rescan or reopen Gear Helpers,
+and check the new waist entry under Fishing. Toggle Fishing, enter combat
+and take the rope out of the bags. Verify each change releases the slot.
+Run `lua tests/ascensionxi_fishing.lua` and `lua tests/smoke_ui.lua` for the
+pack score and the actual manifest writer.
+
+On the live client a bonus-only record can omit `Stats` entirely. Treat its
+Fishing skill as zero and still look up the item bonus. The UI test uses
+that exact shape. The December 25 local check with Fishing on kept 11768
+in Waist throughout the walk. Feet changed from 14171 to 11379 and back
+to 14171. Run `lua tests/fishing_movement.lua` for the dispatch checks.
+
+With engine 182 or later, give a Default trigger the Moving condition and
+a set with movement-speed boots. Run with Fishing on. Those boots should
+take over until you stop, when your normal fishing pair returns. The rod,
+bait and other fishing gear stay in place. The MaxMP movement switch has
+no bearing on Fishing. DLAC leaves fishing boots on if the active movement
+set has no speed pair, the pair is gone from your bags, or your final Feet
+choice also applies when standing still. A Feet lock still takes priority.
+Repeat with the speed pair in Idle alone to verify it stays out of the way.
+Run `lua tests/fishing_movement.lua` for the full Default dispatch check.
+
 ## Pieces
 
 | File | Role |

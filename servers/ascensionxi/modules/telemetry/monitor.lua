@@ -445,7 +445,7 @@ end
 
 -- The Gear Helpers panel: the box, a button for the floating window, and
 -- the settings.
-function M.panel()
+function M.panel(deps)
     if imgui == nil then return; end
     local col = palette();
     label(col.HEADER, 'Accuracy and AutoAcc',
@@ -459,6 +459,7 @@ function M.panel()
     M.drawBody();
     imgui.Separator();
     drawSettings(col);
+    if deps and deps.sharedAutoAccPanel then deps.sharedAutoAccPanel(); end
 end
 
 -- The floating window: gearui's d3d_present calls this while M.visible.

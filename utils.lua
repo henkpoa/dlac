@@ -741,6 +741,31 @@ function M.slotLadder(slotTable, slotName, currentMain, cctx)
     return out;
 end
 
+-- Both the flatten and the on-demand ladder read the same authored rows.
+-- An eligible local tag wins. Otherwise only the source's AutoAcc pool
+-- travels, never its normal gear, weapons, virtual markers or empty slots.
+function M.sharedAccPool(dynamic, plan, setName, slotName, ladder, cctx)
+    local dsp = M.dispatchModule;
+    if not dsp or type(dynamic) ~= 'table' or type(plan) ~= 'table' or not ladder
+        or type(plan.enabled) ~= 'table' or plan.enabled[setName] ~= true
+        or type(plan.source) ~= 'string' or plan.source == setName
+        or ladder.accs[1] or ladder.virt or not ladder.items[1]
+        or dsp._ACC_KEEP_SLOTS[string.lower(tostring(slotName))] then return nil; end
+    local source = dynamic[plan.source];
+    if type(source) == 'table' and source[slotName] and dsp._autoAccService() then
+        return M.slotLadder(source[slotName], slotName, nil, cctx).accs;
+    end
+end
+
+function M.setLadder(dynamic, setName, slotName, currentMain, cctx)
+    local ladder = M.slotLadder(dynamic[setName][slotName], slotName, currentMain, cctx);
+    local binding = M.dispatchModule and M.dispatchModule._sharedAutoAcc;
+    if binding and binding.dynamic == dynamic and binding.job == cctx.mainJob then
+        ladder.accs = M.sharedAccPool(dynamic, binding.plan, setName, slotName, ladder, cctx) or ladder.accs;
+    end
+    return ladder;
+end
+
 -- The AutoAcc settings (v176, gear\autoaccrules -- Gear Helpers > AutoAcc),
 -- looked up once; without the module (headless) every switch answers its
 -- default.
@@ -934,7 +959,7 @@ function M.BuildDynamicSets(sets)
             if slotName ~= 'Main' then slotNames[#slotNames + 1] = slotName; end
         end
         for _, slotName in ipairs(slotNames) do
-            local lad = M.slotLadder(setTable[slotName], slotName, currentMain, cctx);
+            local lad = M.setLadder(sets.Dynamic, setName, slotName, currentMain, cctx);
             local head, mainObj = M.flattenHead(lad, slotName);
             if head ~= nil then currentSet[slotName] = head; end
             -- Store reference to the main hand item for sub slot logic

@@ -48,6 +48,10 @@ for _, ability in ipairs(dofile('servers/ascensionxi/data/abilities.lua')) do
     abilities[ability.Name] = ability;
 end
 assert(abilities.Immanence.Jobs.SCH == 75 and abilities.Perpetuance.Jobs.SCH == 75);
+assert(abilities.Defender.Jobs.WAR == 20 and not abilities.Defender.MainOnly, 'Defender is also available at /WAR20');
+for _, name in ipairs({ 'Iron Will', 'Ignore Pain', 'Earthsplitter', "Ravager's Wheel" }) do
+    assert(abilities[name].Jobs.WAR and abilities[name].MainOnly, name .. ' requires Warrior main');
+end
 assert(abilities["Piper's Parade"].Jobs.BRD == 30 and abilities["Piper's Parade"].MainOnly);
 for _, name in ipairs({"Reverse Flourish", "Flourishes II"}) do
     assert(abilities[name].Jobs.DNC == 30 and abilities[name].MainOnly);

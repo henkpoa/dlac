@@ -1327,7 +1327,9 @@ function M.readSetsFile(job, name)
     if setfenv ~= nil then setfenv(chunk, env); end
     local ok, ret = pcall(chunk);
     local s = (ok and type(ret) == 'table') and ret or rawget(env, 'sets');
-    if type(s) == 'table' and type(s.Dynamic) == 'table' then return s.Dynamic, nil; end
+    -- Keep the optional per-job helper OUTSIDE Dynamic. It must never
+    -- appear as a set name or a slot, even in an older reader.
+    if type(s) == 'table' and type(s.Dynamic) == 'table' then return s.Dynamic, nil, s.SharedAutoAcc; end
     return nil, ok and ('no Dynamic table in ' .. p) or ('error running ' .. p .. ': ' .. tostring(ret));
 end
 

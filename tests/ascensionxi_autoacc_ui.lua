@@ -454,5 +454,63 @@ for _, word in ipairs(INTERNALS) do
     check('UI-10 no "' .. word .. '" ' .. tostring(leaked), leaked, nil);
 end
 
+-- The Gear Helpers selector and the Sets checkbox operate on the very
+-- same job-file value. Failed saves must not change the live selection.
+do
+    local plan, savedJob, saves, refreshes, failWrite = nil, nil, 0, 0, false;
+    local dyn = { Accuracy = { Head = { { autoType = 'AutoAcc' } } }, TP = {}, Rest = {} };
+    package.loaded['dlac\\gear\\profilesets'] = {
+        sharedAutoAcc = function() return plan; end,
+        dynamicSetNames = function() return { 'Accuracy', 'Rest', 'TP' }; end,
+        getDynamicSets = function() return dyn; end,
+        invalidate = function() end,
+    };
+    package.loaded['dlac\\gear\\setmanager'] = {
+        commitSharedAutoAcc = function(job, old, updated)
+            if failWrite then return false, 'disk full'; end
+            check('UI-31 original still intact', old == plan, true);
+            savedJob, plan, saves = job, updated, saves + 1;
+            return true;
+        end,
+    };
+    AshitaCore = { GetChatManager = function() return {
+        QueueCommand = function(_, _, cmd)
+            if cmd == '/dl sets reload' then refreshes = refreshes + 1; end
+        end,
+    }; end };
+    IM.TextWrapped = function(s) texts[#texts + 1] = s; end
+    IM.BeginCombo = function() return true; end
+    IM.EndCombo = nop;
+    IM.Selectable = function(label) return press and label:find(press, 1, true) ~= nil; end
+    local ok, a = pcall(require, 'dlac\\ui\\autoaccsets');
+    check('UI-31 shared helper loads', ok, true);
+    if ok then
+        press = 'Accuracy##';
+        a.panel('WAR', false);
+        check('UI-31 source selected', plan and plan.source, 'Accuracy');
+        check('UI-31 job in editor', savedJob, 'WAR');
+        check('UI-31 opt-in is explicit', plan and next(plan.enabled), nil);
+        press = 'TP##aause';
+        a.panel('WAR', false);
+        check('UI-31 opt in from Gear Helpers', plan and plan.enabled.TP, true);
+        check('UI-31 Rest stays off', plan and plan.enabled.Rest, nil);
+        press = 'Use shared AutoAcc';
+        failWrite = true;
+        a.toggle('WAR', false, 'TP');
+        check('UI-31 write failure keeps opt-in', plan and plan.enabled.TP, true);
+        check('UI-31 no reload on failure', refreshes, 2);
+        failWrite = false;
+        a.toggle('WAR', true, 'TP');
+        check('UI-31 remove in Sets', plan and plan.enabled.TP, nil);
+        check('UI-31 no reload from browsing', refreshes, 2);
+        a.toggle('WAR', false, 'Accuracy');
+        a.toggle('WAR', false, 'Unsaved');
+        check('UI-31 source and unsaved sets cannot opt in', saves, 3);
+        press = 'Off##';
+        a.panel('WAR', false);
+        check('UI-31 disable sharing', plan, nil);
+        check('UI-31 reload after disable', refreshes, 3);
+    end
+end
 print(('ascensionxi_autoacc_ui: %d passed, %d failed'):format(pass, fail));
 if fail > 0 then os.exit(1); end

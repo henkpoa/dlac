@@ -139,6 +139,13 @@ assert(db.points.bands[1].points == 40 and db.points.bands[#db.points.bands].poi
 local fcalc = dofile('feature/fishcalc.lua');
 package.loaded['dlac\\feature\\fishcalc'] = fcalc;
 fcalc._setDb(db);
+-- AXI-402. Faster bites count for the fishing outfit, never for skill.
+local rope = fcalc.bonusFor(11768);
+assert(fcalc.gearScore(0, rope) > 0, "Fisher's Rope must be eligible");
+assert(fcalc.gearScore(0, rope) < fcalc.gearScore(1, nil), 'skill still takes priority');
+assert(fcalc.gearScore(0, { biteSeconds = 1 }) == 0, 'slower bites are not a benefit');
+assert(fcalc.gearScore(0, { pelican = true }) == 0, 'no change to optional rings');
+assert(fcalc.wornFishTotal({ [11768] = 1 }, 75) == 0);
 -- AXI-293. The level requirement is checked with one rod at a time.
 assert(db.guild.rankFish[10] == 5817 and db.fish[5817].ki == 1979);
 assert(db.fish[5127].ki == 1977 and db.fish[5129].ki == 1977);
