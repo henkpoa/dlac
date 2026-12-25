@@ -459,6 +459,28 @@ client.state = { active = false, momentum = 0, revision = 9, rows = {}, always =
 helper._render()
 assert(#texts == 1 and texts[1] == 'Always overwrite', 'no empty tracking or strength header')
 
+-- The lyre and its click area extend down to 50 scaled units. The first
+-- template field must leave a gap even with a short ImGui frame.
+do
+    local ui = package.loaded.imgui
+    local oldCursor, oldCombo, oldPopup = ui.SetCursorScreenPos, ui.BeginCombo, ui.BeginPopup
+    local y, top
+    ui.SetCursorScreenPos = function(p) y = p[2] end
+    ui.BeginCombo = function(id)
+        if id == '##bardtemplate' then top = y end
+        return false
+    end
+    ui.BeginPopup = function() return false end
+    client.book = { list = {}, selected = 0 }
+    for _, scale in ipairs({ 1, 1.5, 2 }) do
+        top = nil
+        require(base .. 'editor').draw(ui, client, scale, 75)
+        assert(top and top >= 56 * scale, 'template field overlaps the lyre')
+    end
+    ui.SetCursorScreenPos, ui.BeginCombo, ui.BeginPopup = oldCursor, oldCombo, oldPopup
+    client.book = nil
+end
+
 -- Recording uses the ordinary editor, but none of its edits reach the live queue.
 local function demo(scene)
     local event = { command = '/dl gauge demo ' .. scene }

@@ -3,6 +3,7 @@ local base = 'dlac\\servers\\ascensionxi\\modules\\brdsongs\\'
 local mini = require(base .. 'mini')
 local wire = require(base .. 'wire')
 local families = require(base .. 'families')
+local templateView = require(base .. 'templateview')
 local M = {}
 local byId = {}
 local familyIndex = 2
@@ -356,6 +357,14 @@ local function draw(ui, client, scale, level)
             labelWidth = math.max(labelWidth, widthOf(ui, row.name, scale) + warningWidth)
         end
     end
+    local book = client.book
+    local notice = book and (book.error or (client.noticeUntil and client._clock() < client.noticeUntil and client.notice))
+    local message = client.error or notice
+    if book then
+        for _, row in ipairs(rows) do
+            labelWidth = math.max(labelWidth, widthOf(ui, row.name, scale) + (warningWidth or 0) + 65)
+        end
+    end
     local field = math.max(expanded and 112 or 128, widthOf(ui, 'Capriccio', scale) + 34)
     local columnWidth = expanded and field * 3 + 16 or field * 2 + 8
     local w = 28 + labelWidth + columnWidth + (shared and columnWidth + 18 or 0)
@@ -363,12 +372,15 @@ local function draw(ui, client, scale, level)
     local stacked = #tracked == 2 and tracked[1].width + tracked[2].width > span
     local firstY = #tracked == 0 and 27 or (stacked and 83 or 69)
     local stride = h + 5
-    local dividerY = math.max(54, firstY + h/2 + 8)
+    -- Leave six scaled pixels below the lyre, including its click area.
+    local templateY = math.max(56 + h/2, firstY + stride)
+    local lastY = book and templateY or firstY
+    local dividerY = math.max(54, lastY + h/2 + 8)
     local rowY = dividerY + h/2 + 8 + (header and stride or 0)
     local displayRows = rows
     if shared then displayRows = partyRows(rows, plan) end
-    local bottom = #rows > 0 and rowY + (#displayRows - 1) * stride or firstY
-    local height = math.max(54, bottom + h/2 + 13) + (client.error and stride or 0)
+    local bottom = #rows > 0 and rowY + (#displayRows - 1) * stride or lastY
+    local height = math.max(54, bottom + h/2 + 13) + (message and stride or 0)
     if not state then height = 54 end
     ui.Dummy({ w * scale, height * scale })
     local p = mini.frame(ui.GetWindowDrawList(), ui.GetColorU32, x, y, scale, ui.GetFontSize(), w, height)
@@ -470,6 +482,15 @@ local function draw(ui, client, scale, level)
         end
     end)
 
+    local function action(label, left, center, width, enabled, suffix)
+        local clicked = button('##brd' .. label .. (suffix or ''), left, center - h/2, width, h)
+        local hover = enabled and ui.IsItemHovered()
+        p.rect(left, center - h/2, left + width, center + h/2,
+            hover and p.ink(.14, .38, .36) or p.ink(.085, .17, .19), 3)
+        p.text(left + (width - widthOf(ui, label, scale))/2, enabled and p.pearl or muted, label, center)
+        return enabled and clicked
+    end
+    if book then templateView.toolbar(ui, client, scale, templateY, w, combo, action) end
     if #rows > 0 then
         local mid, at = w/2, dividerY
         local rule = p.ink(.46, .36, .22, .72)
@@ -576,6 +597,17 @@ local function draw(ui, client, scale, level)
     end
     local function drawListener(row, center)
         p.text(14, (shared or row.eligible) and p.pearl or muted, row.name, center)
+        if book then
+            local item = book.list[book.selected]
+            local left = 14 + labelWidth - (warningWidth or 0) - 61
+            if action('Apply', left, center, 55, item and row.eligible, row.id) then
+                client.applyTemplate(2, row.id, item.rules)
+            end
+            if ui.IsItemHovered() then
+                ui.SetTooltip(not row.eligible and 'Outside your party' or not item and 'Select a template first' or
+                    'Apply ' .. item.name .. ' to ' .. row.name .. ' in your column only.')
+            end
+        end
         local owners
         if expanded then
             local count, overlap
@@ -643,7 +675,7 @@ local function draw(ui, client, scale, level)
         local center = rowY + (index - 1) * stride
         if row.number then drawParty(row, center) else drawListener(row, center) end
     end
-    if client.error then p.text(14, p.ink(1, .52, .41), client.error, bottom + stride) end
+    if message then p.text(14, (client.error or book.error) and p.ink(1, .52, .41) or p.jade, message, bottom + stride) end
     return collapse
 end
 

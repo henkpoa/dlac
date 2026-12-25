@@ -44,7 +44,15 @@ function w.request(seq, command, target, first, second, family)
     if command == 6 then second = #w.songbook end
     local s = string.rep('\0', 4) .. string.char(w.REQUEST, seq, 0, 0, w.VERSION, command) ..
         u16(target % 65536) .. u16(math.floor(target / 65536))
-    if command == 8 then
+    if command == 10 then
+        -- Scope, count, listener ID and a four-byte record per job/stance.
+        local rules, parts = second, {}
+        for _, role in ipairs(require('dlac\\servers\\ascensionxi\\modules\\brdsongs\\templates').roles) do
+            local row = rules[role.key]
+            if row then parts[#parts + 1] = string.char(role.key, row[1], row[2], row[3]) end
+        end
+        s = s:sub(1, 10) .. string.char(first, #parts) .. s:sub(11) .. table.concat(parts)
+    elseif command == 8 then
         s = s .. u16(first) .. u16(math.floor(first / 65536)) .. string.char(second, family)
     else
         s = s .. u16(first) .. u16(second) .. '\0\0'

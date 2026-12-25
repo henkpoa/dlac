@@ -53,6 +53,13 @@ local function drawBody()
     local level = player.GetMainJobLevel and player:GetMainJobLevel() or 0
     local s = math.max(px(100) / 100, imgui.GetFontSize() / 18)
     if demo and demo.advance then demo.advance(client._clock()) end
+    if not demo and cfg.path and client.bookPath ~= cfg.path then
+        local dir = require('dlac\\lib\\statefile').charDir()
+        if dir then
+            client.book = require(base .. 'templates').load(dir .. 'brdtemplates.lua')
+            client.bookPath = cfg.path
+        end
+    end
     if editor.draw(imgui, demo or client, s, level) then
         expanded, pressed = false, false
     end
@@ -112,7 +119,12 @@ local function render()
     if scale then pcall(scale.frameEnd) end
 end
 ashita.events.register('packet_in', 'dlac_axi_bard_packet', function(e)
-    if e.id == 0x00A or e.id == 0x00B then client.reset() expanded, pressed, demo = false, false, false return end
+    if e.id == 0x00A or e.id == 0x00B then
+        client.reset()
+        client.book, client.bookPath = nil, nil
+        expanded, pressed, demo = false, false, false
+        return
+    end
     if e.id == 0x1E0 and client.receive(e.data_modified or e.data) then e.blocked = true end
 end)
 ashita.events.register('command', 'dlac_axi_bard_command', function(e)

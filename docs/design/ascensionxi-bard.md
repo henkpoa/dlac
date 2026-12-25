@@ -1,5 +1,15 @@
 # AscensionXI Bard
 
+## December 25 song templates
+
+DLAC 2026.12.25b pairs with the [server ticket batch](https://github.com/henkpoa/AscensionXI/pull/1816). Release the server first or together and reload DLAC. Only the AscensionXI pack changes behavior.
+
+Click the lyre, select New, enter a name and choose up to three song families. All jobs is optional. Set exceptions under a job or stance and save. Matching uses the listener's active main-job stance, then their job, then All jobs. Unmatched listeners keep their picks. Apply All offers All rows and Empty rows only. A partial row counts as filled. Apply beside a listener replaces your picks for that person. The template affects your column, respects shared reservations and never casts. Support covers the alliance. All for One only reaches the party. The third choice needs Support and at least three eligible Bards. Selecting a different template or changing stance alone never reapplies it.
+
+- In `servers/ascensionxi/modules/brdsongs`, `templates.lua` validates and saves the selected index and named rules with safewrite in the character's `brdtemplates.lua`. The client reloads the file on a character change. The popup edits a copy. `templateview.lua` and `editor.lua` draw the toolbar, dialog and listener buttons. The lyre occupies the first 50 scaled pixels. Leave a six-pixel gap before the dropdown. The recording demos stay independent.
+- `wire.lua` sends one 0xD4 command 10 through the existing queue after a shared plan and power frame. The first eight payload bytes are version 2, command, scope (0 all, 1 empty, 2 individual), count and little-endian listener ID (zero for groups). Each four-byte rule is a key and three family IDs. Zero key means all jobs. Other keys are four times the main job plus stance index. Keep this table aligned with AscensionXI `modules/custom/lua/bard_support.lua`. The server matches live stances, checks roster, slots and reservations and returns 0x46, changed, matched and zero. Only normal authoritative pushes update the planner. On an older server the template request is refused and manual editing remains available.
+- Run `lua tests/ascensionxi_bard_templates.lua`, `lua tests/ascensionxi_brdsongs.lua` and the existing verification below. On local Tickets the client used a BRD75, Kupipi and Curilla. A single Apply targeted the Bard. Empty rows only preserved Minne in slot one with no second pick. Kupipi got two Ballads and Curilla got Minuet and Madrigal. All rows matched two Minuets in All for One. Reloading preserved both local templates. An 18-member server test covers shared positions. The local client test used scripted button input with the new module files over the private 2026.12.25a loader. The shipped code contains no test controls. Rolling back leaves the separate template file unused. No catalog changes.
+
 DLAC 2026.12.21a adds the Bard lyre to the AscensionXI pack. Pair it
 with the AscensionXI server and both client packs described under
 "Melody selection and nearby listeners" in documentation/custom/bard-party.md.
