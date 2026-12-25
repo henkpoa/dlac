@@ -28,7 +28,14 @@ local sp = require('dlac\\gear\\serverpack');
 sp._configLoader = function() return { server = 'ascensionxi' }; end;
 sp.init();
 assert(table.concat(sp.modules(), ','):find('protection'));
-require('dlac\\servers\\ascensionxi\\modules\\protection\\init');
+-- Use the same loader as a client. A bare require can register a handler
+-- and still fail the module contract by returning Lua's default true.
+local mods, allModules = require('dlac\\feature\\servermods'), sp.modules;
+sp.modules = function() return { 'protection' }; end;
+mods.load();
+sp.modules = allModules;
+assert(type(mods.get('protection')) == 'table', 'Protection must mount in the server pack');
+assert(mods.get('protection') == sp.service('incomingProtection'));
 local dispatch = require('dlac\\dispatch');
 dispatch._charDirOverride = 'mock\\';
 local body;

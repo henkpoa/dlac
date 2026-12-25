@@ -187,7 +187,7 @@ On AscensionXI, add **Incoming Protect / Shell** under **Default** and choose
 a set with **Brachyura Earring**. It triggers when Protect or Shell targets you,
 or when you or a party member within **10 yalms** starts Protectra or Shellra.
 Default waits for action gear. Include your usual earring in your normal set
-so it goes back on afterward.
+so it goes back on afterward. An instant cast gives DLAC no time to switch.
 
 ### Modes
 

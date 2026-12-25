@@ -10,7 +10,8 @@ local function active()
     end
     return false;
 end
-require('dlac\\gear\\serverpack').provide('incomingProtection', { active = active });
+local service = { active = active };
+require('dlac\\gear\\serverpack').provide('incomingProtection', service);
 
 local function affectsMe(actor, target, spell)
     local mm = AshitaCore:GetMemoryManager();
@@ -47,3 +48,5 @@ ashita.events.register('packet_in', 'dlac_axi_protection', function(e)
     -- A lost finish must never leave the swap latched.
     if ok and applies then casts[actor] = os.clock() + 5; end
 end);
+
+return service;
