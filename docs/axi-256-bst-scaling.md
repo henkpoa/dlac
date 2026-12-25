@@ -79,3 +79,9 @@ is part of this update. Native gameplay results and remaining balance limits
 belong to `documentation/custom/axi-256-bst-ability-review/` in AscensionXI.
 Rollback restores the prior generated catalog with the matching server and
 client resources.
+
+## December 25 · Healing Breeze · ticket batch #306
+
+The recipient's Paladin Ascension bonus now appears in both the short description and calculation details. The server already applied it. See AscensionXI #1816, `client/sources/beastmaster/ready-scaling.json` and `scripts/tests/systems/bst_healing_support.lua`. An owner with 1,000 maximum HP below half at 1,000 TP recovers 132 HP before the perk and 147 with rank VI. The pet does not inherit the owner's bonus.
+
+Only the Healing Breeze explanation changed in `servers/ascensionxi/modules/stable/catalog.lua`. Preserve the Stable's existing portrait layout. Copying AscensionXI's whole internal catalog would also copy its per-companion UV coordinates. The authored data and both exports agree on guides and moves. From the AscensionXI root, run `python -m tools.bst_playtest.check_protocol --dlac <DLAC-checkout>`. The protocol and UI checks, 146 damage checks, plus this repo's six Stable test files on Lua 5.4.6 all passed. No version, wire, balance or portrait asset changes are needed beyond this batch. Revert the corresponding descriptions together if the perk changes.
