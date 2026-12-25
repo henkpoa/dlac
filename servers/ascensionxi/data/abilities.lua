@@ -136,7 +136,7 @@ return {
     { Name = "Decoy Shot", Jobs = { RNG = 20 }, MainOnly = true },
     { Name = "Decoy Shots", Jobs = { RNG = 20 }, MainOnly = true },
     { Name = "Deep Breathing", Jobs = { DRG = 75 } },
-    { Name = "Defender", Jobs = { WAR = 25 } },
+    { Name = "Defender", Jobs = { WAR = 20 } },
     { Name = "Defensive Shell", Jobs = { BST = 60 }, MainOnly = true },
     { Name = "Dematerialize", Jobs = { GEO = 70 } },
     { Name = "Deploy", Jobs = { PUP = 1 } },

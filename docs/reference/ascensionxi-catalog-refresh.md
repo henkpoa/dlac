@@ -4,6 +4,23 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI Defender, December 25, 2026
+
+The ticket batch for 2026.12.25a tracks AscensionXI #1816.
+The SQL in `modules/custom/sql/war_rage.sql` moves Defender to WAR20.
+The ability also works at /WAR20. Iron Will, Ignore Pain, Earthsplitter
+and Ravager's Wheel remain main-job actions. Keep the two-handed shield
+rule in the Warrior main stance. Other server packs retain their own
+levels.
+
+Run the AXI generator in the release routine on the matching server
+branch. Comparing `data/abilities.lua` with the previous batch gives one
+change among 586 records. Only Defender moves from 25 to 20. The catalog,
+stance, AutoAcc dispatch, pack lint, main and UI suites passed on Lua 5.4.
+Refresh the pin only after the owner has merged this batch.
+
+---
+
 # AscensionXI Bard abilities, December 22, 2026
 
 Version 2026.12.22h follows AscensionXI `277539291019`. Run the pack
