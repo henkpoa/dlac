@@ -87,6 +87,18 @@ attacks too.
 
 Type `/dl accuracy` to see your hit rate against your target and what AutoAcc is wearing.
 
+To share accuracy pieces across a job, create a set on **Sets**, tag its
+accuracy pieces **AutoAcc** and commit it. Under **Gear Helpers → AutoAcc**,
+choose that source and check the sets that should use it. You can also use
+**Use shared AutoAcc** on a receiving set. Sharing is saved per job in the
+current profile. Give the receiving slot its normal gear. A local AutoAcc
+piece takes priority whenever it qualifies. Turning the source off leaves
+every set's gear intact.
+
+**Keep AutoAcc** starts on. It preserves tagged pieces, their removal
+priorities and conditions during Auto-build and Auto-Build All. To replace
+those tags too, untick it before building. Only selected slots are rebuilt.
+
 ### Job gauges and helpers
 
 - **White Mage**: a flower gauge that appears by itself while Afflatus Solace or Misery is up.

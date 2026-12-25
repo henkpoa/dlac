@@ -1508,7 +1508,8 @@ M.levelColor = levelColor;
 local DETAIL_KEYS = { iridescence = true, obi = true, oneiros = true, craft = true,
                       helm = true, fish = true, choco = true, ammo = true, maxmp = true, restock = true };
 function M.openDetail(key)
-    auto.view = (DETAIL_KEYS[key] == true and require('dlac\\lib\\featuregate').helperEnabled(key)) and key or nil;
+    local known = DETAIL_KEYS[key] == true or extraByKey(key) ~= nil;
+    auto.view = (known and require('dlac\\lib\\featuregate').helperEnabled(key)) and key or nil;
 end
 
 -- Last frame the guild-points section rendered -- a gap >1s means the panel

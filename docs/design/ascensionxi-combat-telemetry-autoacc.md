@@ -1,5 +1,50 @@
 # AscensionXI: authoritative combat telemetry and AutoAcc
 
+## Sharing accuracy sets, December 25, 2026
+
+Engine 183 adds one optional source per job and active profile. A job file
+without `SharedAutoAcc` continues to use only its own slot entries. Choose
+the source on Gear Helpers → AutoAcc. The source is an ordinary named set.
+Only its tagged pieces are shared. Each receiver opts in. These choices
+save immediately. The example below belongs beside `Dynamic` in the
+table returned by the profile's job sets file.
+
+```lua
+SharedAutoAcc = { source = "Accuracy", enabled = { ["TP"] = true } },
+```
+
+Use the UI to write the field. `gear/setmanager.lua` checks the saved
+selection before splicing the file, makes a backup and verifies the
+replacement. It refuses to overwrite a modified field it no longer
+recognizes. A rename updates source and receiver references in the same
+write. Deleting the source clears participation. Deleting a receiver
+removes just that name. Import and export carry the field with the job.
+
+`profiles.lua` returns the plan alongside the dynamic rows.
+`gear/profilesets.lua` supplies the editor. `dispatch.lua` binds it to
+the installed job and dynamic table. Both the initial flatten and later
+candidate lookups use `utils.setLadder`. An eligible local AutoAcc piece
+wins the slot. Otherwise a matching source piece can sit over the
+receiver's own ordinary armour. Empty slots, weapon slots, virtual gear,
+other jobs and servers without the AutoAcc service are unaffected.
+
+In `ui/gearui.lua`, Keep AutoAcc starts on for single and bulk builds.
+The optimizer replaces normal choices in the marked slots. Tagged rows
+retain priority, level range, mode, stance and exact augment. If the
+editor cannot recover a saved tag, inspect its warning before rebuilding.
+Auto-Build All commits the changed job sets in one file write and skips
+sets with no weights or no scored picks. Commit or discard open edits
+before starting a bulk build.
+
+Run `lua tests/ascensionxi_autoacc.lua`, `lua tests/ascensionxi_autoacc_dispatch.lua`,
+`lua tests/ascensionxi_autoacc_ui.lua` and `lua tests/smoke_ui.lua` from
+the addon root. For a live check, opt a TP set into a source with Peacock
+Charm while keeping a normal Chivalrous Chain. In the local WAR test
+the server reported item 13056 below the hit cap and 15523 again at cap.
+A second receiving set used its own eligible tag and an unchecked set
+retained only its ordinary choices. Confirm the editor after a reload,
+a level change, a job change and both types of rebuild.
+
 Research date: 2026-09-28. Status: **built on 2026-10-05 (dlac `2026.10.05d`, engine v170; AscensionXI server slice 1) and tested in the owner's client the same day; weapon skills for 1-Hit WS sets added 2026-10-18 (`2026.10.18a`, engine v173); ranged shots, the not-engaged rule and the settings added 2026-11-06 (`2026.11.06a`, engine v176); the start in game and the HELLO backoff added 2026-11-09 (`2026.11.11b`).** Read "Status 2026-11-09", "Status 2026-11-06", "Status 2026-10-18" and "Status 2026-10-05" first; the sections after them are the history of the design.
 
 **Backend research agent:** start with the [backend research assignment](#backend-research-assignment) appended below. It defines the remaining investigation and deliverable; the operation IDs, rate budgets and APIs proposed in this document are not already implemented or agreed wire contracts.

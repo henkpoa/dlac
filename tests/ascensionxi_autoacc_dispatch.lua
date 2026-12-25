@@ -340,7 +340,182 @@ check('AAD-09 the dispatch runs', ok, true);
 if not ok then print('AAD-09: ' .. tostring(err)); end
 check('AAD-09 and sends', wrote.Ring1, 'remove');
 dispatchM.nakedArmed = false;
+
+-- AAD-30: register the shared list through the real profile install. An
+-- inherited piece is a candidate for this set, never a copied gear row.
+do
+    local u = dofile('utils.lua');
+    package.loaded['dlac\\utils'] = u;
+    local prof = package.loaded['dlac\\profiles'];
+    local function rec(name, level) return { Name = name, Level = level or 1 }; end
+    local function tag(name, prio, acc)
+        return { gear = rec(name), autoType = 'AutoAcc', removePrio = prio, acc = acc };
+    end
+    local localTag = tag('Local', 2, 4);
+    local localHead = tag('Capped', 3, 5); localHead.maxLevel = 60;
+    local sourceHead = tag('Mask', 4, 12); sourceHead.minLevel = 65;
+    local dyn = {
+        Pool = { Neck = { tag('Peacock Amulet', 5, 10), rec('Source fallback') },
+                 Head = { sourceHead }, Hands = { tag('Gloves', 1, 5) },
+                 Main = { tag('Accuracy weapon', 1, 3) }, Body = { rec('Regular') },
+                 Waist = { tag('Accuracy belt', 6, 8) }, Feet = { tag('Boots', 2, 5) } },
+        TP = { Neck = { rec('Spike Necklace') }, Head = { rec('Cap'), localHead },
+               Main = { rec('Sword') }, Body = { rec('Doublet') },
+               Waist = { 'dlac:AutoObi', rec('Belt') }, Hands = { rec('Mitts'), localTag } },
+        Rest = { Neck = { rec('Medallion') } },
+        Alt = { Neck = { rec('Second fallback') } },
+    };
+    local plan = { source = 'Pool', enabled = { TP = true, Alt = true } };
+    prof.hasSetsFile = function() return true; end
+    prof.readSetsFile = function(job) return dyn, nil, job == 'THF' and plan or nil; end
+    local function reload()
+        local good, why = dispatchM.reloadSets();
+        check('AAD-30 reload ' .. tostring(why), good, true);
+        return dispatchM._nativeSets or {};
+    end
+    local s = reload();
+    check('AAD-30 inherited tag and own fallback', s.TP and s.TP.Neck, NECK);
+    check('AAD-30 unselected set untouched', s.Rest and s.Rest.Neck, 'Medallion');
+    check('AAD-30 no source fallback imported', s.Alt and s.Alt.Neck,
+        'dlac:AutoAcc:5:10:Peacock Amulet|Second fallback');
+    check('AAD-30 local choice wins per slot', s.TP and s.TP.Hands, 'dlac:AutoAcc:2:4:Local|Mitts');
+    check('AAD-30 ineligible local yields to eligible shared tag', s.TP and s.TP.Head,
+        'dlac:AutoAcc:4:12:Mask|Cap');
+    check('AAD-30 no weapon changes', s.TP and s.TP.Main, 'Sword');
+    check('AAD-30 untagged source ignored', s.TP and s.TP.Body, 'Doublet');
+    check('AAD-30 absent receiver slot remains empty', s.TP and s.TP.Feet, nil);
+    check('AAD-30 virtual preserved', s.TP and s.TP.Waist, 'dlac:AutoObi|Belt');
+    check('AAD-30 receiver unmodified', #dyn.TP.Neck, 1);
+    local ladder = dispatchM.candidatesFor('TP', 'Neck');
+    check('AAD-30 on-demand ladder agrees with flatten', u.flattenHead(ladder, 'Neck'), NECK);
+    check('AAD-30 normal pool has its own gear', ladder and ladder.items[1].name, 'Spike Necklace');
+    local _, meta = dispatchM._accResolveSet(s.TP or {}, idleCtx);
+    check('AAD-30 idle fallback sent to provider', meta and meta.Neck and meta.Neck.fallback, 'Spike Necklace');
+    -- The shared source has its own gates, independent of the receiver's.
+    -- Exercise the same conditional ladder used for reselecting a live slot.
+    local gate = { mainJob = 'THF', mjLevel = 75, stanceSeen = {}, buffs = {} };
+    local function gloves() return u.flattenHead(u.setLadder(dyn, 'TP', 'Hands', nil, gate), 'Hands'); end
+    localTag.mode = 'Accuracy';
+    dyn.Pool.Hands[1].stance = 'Defender';
+    gate.modeOk = function() return false; end
+    gate.stanceOk = function() return false; end
+    check('AAD-30 both gated candidates inactive', gloves(), 'Mitts');
+    check('AAD-30 a borrowed stance is watched before it activates', gate.stanceSeen.defender, true);
+    gate.stanceOk = function(name) return name == 'Defender'; end
+    check('AAD-30 shared stance active and local mode off', gloves(), 'dlac:AutoAcc:1:5:Gloves|Mitts');
+    gate.modeOk = function(name) return name == 'Accuracy'; end
+    check('AAD-30 local mode beats active shared stance', gloves(), 'dlac:AutoAcc:2:4:Local|Mitts');
+    localTag.mode, dyn.Pool.Hands[1].stance = nil, nil;
+    TEST_PLAYER.MainJobSync = 59;
+    s = reload();
+    check('AAD-30 level down changes the local winner', s.TP and s.TP.Head, 'dlac:AutoAcc:3:5:Capped|Cap');
+    TEST_PLAYER.MainJobSync = 63;
+    s = reload();
+    check('AAD-30 neither tag is eligible', s.TP and s.TP.Head, 'Cap');
+    TEST_PLAYER.MainJobSync = 75;
+    TEST_PLAYER.MainJob = 'RNG';
+    s = reload();
+    check('AAD-30 another job has no sharing', s.TP and s.TP.Neck, 'Spike Necklace');
+    TEST_PLAYER.MainJob = 'THF';
+    plan.source = 'Missing';
+    s = reload();
+    check('AAD-30 missing pool no-op', s.TP and s.TP.Neck, 'Spike Necklace');
+    plan.source = 'Pool';
+    sp.provide('autoacc', nil);
+    s = reload();
+    check('AAD-30 no provider no borrowing', s.TP and s.TP.Neck, 'Spike Necklace');
+    sp.provide('autoacc', svc);
+end
 package.loaded['dlac\\feature\\equipengine'] = savedEng;
+
+-- AAD-31: job configuration travels with the profile's sets file. Rename
+-- and deletion must update it in the same splice, including dashed names.
+do
+    local mgr = dofile('gear/setmanager.lua');
+    local prof = package.loaded['dlac\\profiles'];
+    check('AAD-31 writer', type(mgr.sharedAutoAccText), 'function');
+    if mgr.sharedAutoAccText then
+        local parse = loadstring or load;
+        local function read(t) return assert(parse(t))(); end
+        local raw = prof.frameSetsText('Dynamic = {\n        ["My-Acc"] = {},\n        TP = {},\n        Rest = {},\n    }');
+        local plan = { source = 'My-Acc', enabled = { TP = true } };
+        local written = assert(mgr.sharedAutoAccText(raw, nil, plan));
+        local root = read(written);
+        check('AAD-31 source', root.SharedAutoAcc.source, 'My-Acc');
+        check('AAD-31 receiver', root.SharedAutoAcc.enabled.TP, true);
+        check('AAD-31 metadata is not a set', root.Dynamic.SharedAutoAcc, nil);
+        check('AAD-31 clearing returns original bytes', mgr.sharedAutoAccText(written, plan, nil), raw);
+        check('AAD-31 stale editor cannot overwrite another choice', mgr.sharedAutoAccText(written, nil, plan), nil);
+        local rebuilt = assert(mgr.spliceSet(written, 'TP', {}));
+        check('AAD-31 rebuild keeps configuration', read(rebuilt).SharedAutoAcc.enabled.TP, true);
+        local renamed = assert(mgr.renameSetText(rebuilt, 'My-Acc', 'New Pool', plan));
+        local p = read(renamed).SharedAutoAcc;
+        check('AAD-31 rename source', p.source, 'New Pool');
+        check('AAD-31 rename does not mutate live source', plan.source, 'My-Acc');
+        renamed = assert(mgr.renameSetText(renamed, 'TP', 'TP-2', p));
+        p = read(renamed).SharedAutoAcc;
+        check('AAD-31 rename consumer', p.enabled['TP-2'] and not p.enabled.TP, true);
+        local del = assert(mgr.deleteSetText(renamed, 'TP-2', p));
+        check('AAD-31 delete consumer', next(read(del).SharedAutoAcc.enabled), nil);
+        del = assert(mgr.deleteSetText(renamed, 'New Pool', p));
+        check('AAD-31 delete source cancels participation', read(del).SharedAutoAcc, nil);
+        check('AAD-31 same name reused later is not selected', read(assert(mgr.spliceSet(del, 'New Pool', {}))).SharedAutoAcc, nil);
+        check('AAD-31 missing selected set refused', mgr.sharedAutoAccText(raw, nil, { source = 'Gone', enabled = {} }), nil);
+        check('AAD-31 no self reference', mgr.sharedAutoAccText(raw, nil, { source = 'TP', enabled = { TP = true } }), nil);
+        local crlf = raw:gsub('\n', '\r\n');
+        local win = assert(mgr.sharedAutoAccText(crlf, nil, plan));
+        check('AAD-31 CRLF retained', win:gsub('\r\n', ''):find('\n'), nil);
+        local comment = '--[[ Dynamic = { TP = {} } ]]\n-- SharedAutoAcc = { sample }\n';
+        local note = comment .. raw:gsub('        TP =', '        -- TP = {},\n        TP =');
+        local updated = mgr.sharedAutoAccText(note, nil, plan);
+        check('AAD-31 commented example stays untouched', updated and updated:sub(1, #comment), comment);
+        check('AAD-31 live table gets helper', updated and read(updated).SharedAutoAcc and read(updated).SharedAutoAcc.source, 'My-Acc');
+        local shifted = mgr.renameSetText(note, 'TP', 'Real');
+        check('AAD-31 player example is not renamed', shifted and shifted:find('-- TP = {}', 1, true) ~= nil, true);
+        check('AAD-31 actual set renamed', shifted and type(read(shifted).Dynamic.Real), 'table');
+        local without = raw:gsub('        TP = {},', '        -- TP = {},');
+        check('AAD-31 commented receiver is not selectable', mgr.sharedAutoAccText(without, nil, plan), nil);
+    end
+end
+
+-- AAD-32: exercise the exact profile reader, writer, backup check, rename
+-- and delete flow against one temporary job file, including a failed save.
+do
+    local prior = package.loaded['dlac\\profiles'];
+    local prof = dofile('profiles.lua');
+    package.loaded['dlac\\profiles'] = prof;
+    local mgr = dofile('gear/setmanager.lua');
+    local path, backup = os.tmpname(), os.tmpname();
+    local function write(p, data)
+        local f = assert(io.open(p, 'w')); f:write(data); f:close();
+    end
+    local function read(p)
+        local f = assert(io.open(p, 'r')); local data = f:read('*a'); f:close(); return data;
+    end
+    local raw = prof.frameSetsText('Dynamic = {\n        Accuracy = {},\n        TP = {},\n    }');
+    write(path, raw);
+    prof.setsPath = function() return path; end
+    mgr.jobPath = function() return path; end
+    local wanted = { source = 'Accuracy', enabled = { TP = true } };
+    mgr._backupWithRotation = function() return nil, 'read only'; end
+    check('AAD-32 failed backup', mgr.commitSharedAutoAcc('WAR', nil, wanted), false);
+    check('AAD-32 original preserved', read(path), raw);
+    mgr._backupWithRotation = function(text) write(backup, text); return backup; end
+    check('AAD-32 first save', mgr.commitSharedAutoAcc('WAR', nil, wanted), true);
+    check('AAD-32 exact backup', read(backup), raw);
+    local first = read(path);
+    check('AAD-32 stale save refused', mgr.commitSharedAutoAcc('WAR', nil, nil), false);
+    check('AAD-32 stale save preserves file', read(path), first);
+    check('AAD-32 rename', mgr.renameSet('WAR', 'TP', 'TP-WS'), true);
+    local dyn, _, plan = prof.readSetsFile('WAR');
+    check('AAD-32 new name round trip', dyn['TP-WS'] and plan and plan.enabled['TP-WS'], true);
+    check('AAD-32 old bytes retained on rename', read(backup), first);
+    check('AAD-32 delete source', mgr.deleteSet('WAR', 'Accuracy'), true);
+    dyn, _, plan = prof.readSetsFile('WAR');
+    check('AAD-32 disable and keep receiver', plan == nil and dyn['TP-WS'] ~= nil, true);
+    os.remove(path); os.remove(backup);
+    package.loaded['dlac\\profiles'] = prior;
+end
 
 print(('ascensionxi_autoacc_dispatch: %d passed, %d failed'):format(pass, fail));
 if fail > 0 then os.exit(1); end

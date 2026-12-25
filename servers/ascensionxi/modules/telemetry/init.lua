@@ -206,7 +206,7 @@ pcall(function()
             pcall(function() r.level, r.txt = monitor.status(); end);
             return r;
         end,
-        panel = function() monitor.panel(); end,
+        panel = function(deps) monitor.panel(deps); end,
     });
 end);
 

@@ -120,6 +120,46 @@ local function renderKey(name)
 end
 M.renderKey = renderKey;
 
+-- A Dynamic example in a comment must neither receive a helper field nor
+-- satisfy a reference check. Use the same skip rule for finding keys and
+-- walking the braces (including Lua's long strings and block comments).
+local function skipLiteral(text, i)
+    local c = text:sub(i, i);
+    if c == '"' or c == "'" then
+        i = i + 1;
+        while i <= #text do
+            local d = text:sub(i, i);
+            if d == '\\' then i = i + 2;
+            elseif d == c then return i + 1;
+            else i = i + 1; end
+        end
+        return i;
+    end
+    local comment = c == '-' and text:sub(i + 1, i + 1) == '-';
+    if comment then i = i + 2; elseif c ~= '[' then return nil; end
+    local eq = text:match('^%[(=*)%[', i);
+    if eq then
+        local _, last = text:find(']' .. eq .. ']', i + 2 + #eq, true);
+        return (last or #text) + 1;
+    end
+    if comment then return text:find('\n', i, true) or #text + 1; end
+end
+
+local function findCode(text, pat, start)
+    local i = start or 1;
+    local s, e = text:find(pat, i);
+    while s do
+        local q = text:find("[\"'%[%-]", i);
+        if not q or q >= s then return s, e; end
+        i = skipLiteral(text, q) or q + 1;
+        if i > s then s, e = text:find(pat, i); end
+    end
+end
+
+local function findDynamic(text)
+    return findCode(text, '%f[%w_]Dynamic%s*=%s*{');
+end
+
 -- Find `setName`'s assignment at/after byte `init`: the bare form (Name = {)
 -- OR the bracket-quoted form (['Name'] = { / ["Name"] = {), whichever occurs
 -- FIRST. Both forms must be sought -- a pre-fix file holds bare keys, a
@@ -127,8 +167,8 @@ M.renderKey = renderKey;
 -- (match start, byte index of the '{') or nil.
 local function findSetKey(text, setName, init)
     local esc = setName:gsub('(%W)', '%%%1');
-    local ss, se = text:find('%f[%w_]' .. esc .. '%s*=%s*{', init);
-    local bs, be = text:find('%[%s*[\'"]' .. esc .. '[\'"]%s*%]%s*=%s*{', init);
+    local ss, se = findCode(text, '%f[%w_]' .. esc .. '%s*=%s*{', init);
+    local bs, be = findCode(text, '%[%s*[\'"]' .. esc .. '[\'"]%s*%]%s*=%s*{', init);
     if ss == nil then return bs, be; end
     if bs == nil then return ss, se; end
     if bs < ss then return bs, be; end
@@ -157,20 +197,8 @@ local function matchBrace(text, i)
     local n = #text; local depth = 0;
     while i <= n do
         local c = text:sub(i, i);
-        if c == '-' and text:sub(i + 1, i + 1) == '-' then
-            if text:sub(i + 2, i + 3) == '[[' then
-                local e = text:find(']]', i + 4, true); i = e and e + 2 or n + 1;
-            else
-                local e = text:find('\n', i + 2, true); i = e or n + 1;
-            end
-        elseif c == '"' or c == "'" then
-            local q = c; i = i + 1;
-            while i <= n do
-                local d = text:sub(i, i);
-                if d == '\\' then i = i + 2;
-                elseif d == q then i = i + 1; break;
-                else i = i + 1; end
-            end
+        if c == '-' or c == '"' or c == "'" or c == '[' then
+            i = skipLiteral(text, i) or i + 1;
         elseif c == '{' then depth = depth + 1; i = i + 1;
         elseif c == '}' then
             depth = depth - 1;
@@ -189,7 +217,7 @@ end
 -- Replace or insert a set. returns newText, 'replaced'|'inserted' | nil, errmsg
 M.spliceSet = function(fileText, setName, slots)
     local lines, nl = splitLines(fileText);
-    local ds, de = fileText:find('Dynamic%s*=%s*{');
+    local ds, de = findDynamic(fileText);
     if not ds then return nil, 'could not locate sets.Dynamic block'; end
     local dynClose = matchBrace(fileText, de);
     if not dynClose then return nil, 'sets.Dynamic block is not closed'; end
@@ -232,7 +260,7 @@ end
 M.copySetText = function(srcText, dstText, setName)
     if type(srcText) ~= 'string' or type(dstText) ~= 'string'
        or type(setName) ~= 'string' or setName == '' then return nil, 'bad args'; end
-    local sds, sde = srcText:find('Dynamic%s*=%s*{');
+    local sds, sde = findDynamic(srcText);
     if not sds then return nil, 'the source file has no sets.Dynamic block'; end
     local srcDynClose = matchBrace(srcText, sde);
     if not srcDynClose then return nil, 'the source sets.Dynamic block is not closed'; end
@@ -241,7 +269,7 @@ M.copySetText = function(srcText, dstText, setName)
     local setClose = matchBrace(srcText, se);
     if not setClose then return nil, 'source set block not closed: ' .. setName; end
 
-    local dds, dde = dstText:find('Dynamic%s*=%s*{');
+    local dds, dde = findDynamic(dstText);
     if not dds then return nil, 'the destination file has no sets.Dynamic block'; end
     local dstDynClose = matchBrace(dstText, dde);
     if not dstDynClose then return nil, 'the destination sets.Dynamic block is not closed'; end
@@ -278,7 +306,7 @@ end
 -- so it answers exactly what spliceSet will do. Pure; false on anything unreadable.
 M.hasSetText = function(fileText, setName)
     if type(fileText) ~= 'string' or type(setName) ~= 'string' or setName == '' then return false; end
-    local ds, de = fileText:find('Dynamic%s*=%s*{');
+    local ds, de = findDynamic(fileText);
     if not ds then return false; end
     local dynClose = matchBrace(fileText, de);
     if not dynClose then return false; end
@@ -286,13 +314,64 @@ M.hasSetText = function(fileText, setName)
     return ss ~= nil and ss < dynClose;
 end
 
+-- One optional field beside Dynamic, in this job's own profile file. The
+-- helper stores names, never a second copy of the gear. An equipment export,
+-- a profile clone and a job swap therefore have no extra file to coordinate.
+local function helperField(plan, nl)
+    if plan == nil then return ''; end
+    if type(plan) ~= 'table' or type(plan.source) ~= 'string' or type(plan.enabled) ~= 'table' then return nil; end
+    local names = {};
+    for name, enabled in pairs(plan.enabled) do
+        if type(name) ~= 'string' or enabled ~= true or name == plan.source then return nil; end
+        names[#names + 1] = string.format('[%q] = true', name);
+    end
+    table.sort(names);
+    return ',' .. nl .. string.format('    SharedAutoAcc = { source = %q, enabled = { %s } }',
+        plan.source, table.concat(names, ', '));
+end
+
+function M.sharedAutoAccText(text, previous, plan)
+    local _, de = findDynamic(text);
+    local last = de and matchBrace(text, de);
+    if not last then return nil, 'could not locate the Dynamic table'; end
+    local nl = text:find('\r\n', 1, true) and '\r\n' or '\n';
+    local old, new = helperField(previous, nl), helperField(plan, nl);
+    if not old or not new then return nil, 'invalid shared AutoAcc choices'; end
+    -- Replace only the exact field this editor read. Leave hand-edited or
+    -- concurrently changed data intact and let the player reload.
+    local tail = text:sub(last + 1);
+    if tail:sub(1, #old) ~= old or findCode(tail, '%f[%w_]SharedAutoAcc%s*=', #old + 1)
+        or findCode(text:sub(1, de), '%f[%w_]SharedAutoAcc%s*=') then
+        return nil, 'shared AutoAcc data changed or was hand-edited. Reload sets and check the file.';
+    end
+    if plan then
+        if not M.hasSetText(text, plan.source) then return nil, 'save the source set first'; end
+        for name in pairs(plan.enabled) do
+            if not M.hasSetText(text, name) then return nil, 'save the receiving set first: ' .. name; end
+        end
+    end
+    return text:sub(1, last) .. new .. tail:sub(#old + 1);
+end
+
+-- A rename or deletion edits references in the SAME backup and write.
+local function relinkHelper(text, plan, old, new)
+    if not plan then return text; end
+    if plan.source == old and new == nil then return M.sharedAutoAccText(text, plan, nil); end
+    local nextPlan = { source = plan.source == old and new or plan.source, enabled = {} };
+    for name in pairs(plan.enabled) do
+        if name ~= old then nextPlan.enabled[name] = true;
+        elseif new then nextPlan.enabled[new] = true; end
+    end
+    return M.sharedAutoAccText(text, plan, nextPlan);
+end
+
 -- Rename a set IN TEXT: re-key its block (bare or bracket-quoted, whichever
 -- the file holds), content and indentation untouched -- the new key renders
 -- through renderKey so a dashed/keyword name bracket-quotes itself. Refuses
 -- when the new name already keys a set in Dynamic. Returns newText,
 -- 'renamed' | nil, errmsg.
-M.renameSetText = function(fileText, oldName, newName)
-    local ds, de = fileText:find('Dynamic%s*=%s*{');
+M.renameSetText = function(fileText, oldName, newName, plan)
+    local ds, de = findDynamic(fileText);
     if not ds then return nil, 'could not locate sets.Dynamic block'; end
     local dynClose = matchBrace(fileText, de);
     if not dynClose then return nil, 'sets.Dynamic block is not closed'; end
@@ -303,13 +382,15 @@ M.renameSetText = function(fileText, oldName, newName)
     local ss, se = findSetKey(fileText, oldName, ds);
     if not ss or ss > dynClose then return nil, 'set not found: ' .. tostring(oldName); end
     -- ss..se spans `Old = {` (or the bracket form) -- swap just the key part.
-    return fileText:sub(1, ss - 1) .. renderKey(newName) .. ' = {' .. fileText:sub(se + 1), 'renamed';
+    local text = fileText:sub(1, ss - 1) .. renderKey(newName) .. ' = {' .. fileText:sub(se + 1);
+    local updated, err = relinkHelper(text, plan, oldName, newName);
+    return updated, err or 'renamed';
 end
 
 -- Delete a named set. returns newText, 'deleted' | nil, errmsg
-M.deleteSetText = function(fileText, setName)
+M.deleteSetText = function(fileText, setName, plan)
     local lines, nl = splitLines(fileText);
-    local ds, de = fileText:find('Dynamic%s*=%s*{');
+    local ds, de = findDynamic(fileText);
     if not ds then return nil, 'could not locate sets.Dynamic block'; end
     local dynClose = matchBrace(fileText, de);
     if not dynClose then return nil, 'sets.Dynamic block is not closed'; end
@@ -322,7 +403,8 @@ M.deleteSetText = function(fileText, setName)
     local out = {};
     for i = 1, setOpenLine - 1 do out[#out + 1] = lines[i]; end
     for i = setCloseLine + 1, #lines do out[#out + 1] = lines[i]; end
-    return table.concat(out, nl), 'deleted';
+    local updated, err = relinkHelper(table.concat(out, nl), plan, setName, nil);
+    return updated, err or 'deleted';
 end
 
 ----------------------------------------------------------------------
@@ -581,7 +663,13 @@ local function backupWithRotation(srcText, job, maxN, tag)
     local dir = profileDir() .. 'backups\\';
     if ashita and ashita.fs and ashita.fs.create_directory then ashita.fs.create_directory(dir); end
     local prefix = job .. '_' .. (tag or 'set') .. '_';
-    local path = dir .. prefix .. os.date('%Y%m%d_%H%M%S') .. '.lua';
+    local base = dir .. prefix .. os.date('%Y%m%d_%H%M%S');
+    local path, i = base .. '.lua', 0;
+    -- Several immediate opt-ins can land in the same second.
+    while readFile(path) ~= nil do
+        i = i + 1;
+        path = string.format('%s_%04d.lua', base, i);
+    end
     if not writeFile(path, srcText) then return nil, 'could not write backup'; end
     if ashita and ashita.fs and ashita.fs.get_dir then
         -- get_dir's mask is a REGEX, not a Lua pattern (field-verified in the
@@ -686,10 +774,9 @@ M.commitSet = function(job, setName, slots)
     if not newText then return false, action; end
     local chunk, cerr = loadstring(newText, '@' .. path);
     if not chunk then return false, 'edit would not parse: ' .. tostring(cerr) .. ' (file untouched)'; end
-    local bpath, berr = backupWithRotation(text, job, 20);
-    if not bpath then return false, berr; end
-    if not writeFile(path, newText) then return false, 'write failed (backup: ' .. bpath .. ')'; end
-    return true, action .. (note or ''), bpath;
+    local ok, err, backup = M._saveSetsEdit(job, path, text, newText);
+    if not ok then return false, err; end
+    return true, action .. (note or ''), backup;
 end
 
 -- One backup and one write for a cross-set edit; a failed splice leaves every
@@ -704,18 +791,42 @@ M.commitSets = function(job, edits)
         if not nextText then return false, err; end
         updated = nextText;
     end
+    return M._saveSetsEdit(job, path, text, updated);
+end
+
+function M._saveSetsEdit(job, path, text, updated)
+    if updated == text then return true, nil, 'unchanged'; end
     local chunk, err = loadstring(updated, '@' .. path);
     if not chunk then return false, 'edit would not parse: ' .. tostring(err); end
-    local backup, berr = backupWithRotation(text, job, 20);
+    local backup, berr = M._backupWithRotation(text, job, 20);
     if not backup then return false, berr; end
     if readFile(backup) ~= text then return false, 'backup verification failed'; end
+    if readFile(path) ~= text then return false, 'sets changed during save. Reload sets and try again.'; end
     local safe = require('dlac\\lib\\safewrite');
     local saved, serr = safe.replaceLua(path, updated, { origText = text,
         validate = function(_, tmp)
             return readFile(tmp) == updated, 'temporary file differs from requested set changes';
         end });
     if not saved then return false, tostring(serr) .. ' (backup: ' .. backup .. ')'; end
-    return true;
+    return true, nil, backup;
+end
+
+function M.commitSharedAutoAcc(job, previous, plan)
+    local path, text = commitTarget(job);
+    if not path then return false, text; end
+    local updated, err = M.sharedAutoAccText(text, previous, plan);
+    if not updated then return false, err; end
+    return M._saveSetsEdit(job, path, text, updated);
+end
+
+-- Only a profile file can carry the helper. Normal jobs and legacy files
+-- keep the original text-only rename/delete path.
+local function helperForEdit(job, path, text)
+    if not _pok or path ~= _prof.setsPath(job) or not findCode(text, '%f[%w_]SharedAutoAcc%s*=') then return nil; end
+    local _, err, plan = _prof.readSetsFile(job);
+    if err then return nil, err; end
+    if plan ~= nil and not helperField(plan, '\n') then return nil, 'invalid shared AutoAcc choices'; end
+    return plan;
 end
 
 -- Validate a resolved editor model against its source before removing a copy.
@@ -755,8 +866,14 @@ M.deleteSet = function(job, setName)
         text = readFile(path);
     end
     if not text then return false, 'could not read ' .. path; end
-    local newText, action = M.deleteSetText(text, setName);
+    local plan, err = helperForEdit(job, path, text);
+    if err then return false, err; end
+    local newText, action = M.deleteSetText(text, setName, plan);
     if not newText then return false, action; end
+    if plan then
+        local saved, why, backup = M._saveSetsEdit(job, path, text, newText);
+        return saved, why or action, backup;
+    end
     local chunk, cerr = loadstring(newText, '@' .. path);
     if not chunk then return false, 'delete would not parse: ' .. tostring(cerr) .. ' (file untouched)'; end
     local bpath, berr = backupWithRotation(text, job, 20);
@@ -777,8 +894,14 @@ M.renameSet = function(job, oldName, newName)
         text = readFile(path);
     end
     if not text then return false, 'could not read ' .. tostring(path); end
-    local newText, action = M.renameSetText(text, oldName, newName);
+    local plan, err = helperForEdit(job, path, text);
+    if err then return false, err; end
+    local newText, action = M.renameSetText(text, oldName, newName, plan);
     if not newText then return false, action; end
+    if plan then
+        local saved, why, backup = M._saveSetsEdit(job, path, text, newText);
+        return saved, why or action, backup;
+    end
     local chunk, cerr = loadstring(newText, '@' .. path);
     if not chunk then return false, 'rename would not parse: ' .. tostring(cerr) .. ' (file untouched)'; end
     local bpath, berr = backupWithRotation(text, job, 20);
@@ -795,7 +918,7 @@ end
 -- false-match. Returns newText, 'deleted static' | nil, errmsg.
 M.deleteStaticSetText = function(fileText, setName)
     if setName == 'Dynamic' then return nil, 'refusing to delete the Dynamic block'; end
-    local ds, de = fileText:find('Dynamic%s*=%s*{');
+    local ds, de = findDynamic(fileText);
     if not ds then return nil, 'could not locate sets.Dynamic block'; end
     local dynClose = matchBrace(fileText, de);
     if not dynClose then return nil, 'sets.Dynamic block is not closed'; end

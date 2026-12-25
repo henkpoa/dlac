@@ -47,7 +47,7 @@ M._loadStamp = M._loadStamp or string.format('%d:%.3f', os.time(), os.clock());
 -- against the addon-state copy and shows "Reload LAC" when LAC is running stale
 -- code. From v32 the engine self-swaps when the seeded file's version moves, so
 -- the banner should only persist when a swap FAILED (or pre-v32 code is live).
-M.VERSION = 182;  -- 182: Fishing yields Feet to the player's movement boots while running.
+M.VERSION = 183;  -- 183: a job's shared AutoAcc choices can feed opted-in sets.
                   -- 181: Incoming Protection on Default, supplied by the AscensionXI pack.
                   -- 180: Arcane Resonance on Default, supplied by the AscensionXI pack.
                   -- 179: WHAT A READY MOVE DOES (2026-11-22, AXI-155, TheMunimai: "Could we get a function in triggers under pet action for Ready Physical / Magical like BP Rage"). readyType = Physical / Magic / Breath / Effect / Buff / Heal on PetAction, tier 30 beside rageType. The client knows nothing of the kind, and unlike the pacts the moves are one server's own, so no table lives here: the engine asks the server pack service 'petMoveTypes' as the pet readies the move and files the answer on the action (MoveType). MobSkill actions only; with no pack, or a move the pack does not list, it matches nothing.
@@ -5028,7 +5028,7 @@ function M.candidatesFor(setName, slotName)
         local ok, req = pcall(require, 'dlac\\utils');
         if ok and type(req) == 'table' then u = req; end
     end
-    if u == nil or type(u.slotLadder) ~= 'function' then return nil; end
+    if u == nil or type(u.setLadder) ~= 'function' then return nil; end
     local rev = tonumber(u._laddersRev) or 0;
     local memo = M._ladderMemo;
     if memo == nil or memo.rev ~= rev then
@@ -5062,7 +5062,7 @@ function M.candidatesFor(setName, slotName)
             mainObj = mo;
         end
     end
-    local lad = u.slotLadder(st[slotName], slotName, mainObj, cctx);
+    local lad = u.setLadder(dyn, setName, slotName, mainObj, cctx);
     memo.by[key] = { ladder = lad };
     return lad;
 end
@@ -8549,9 +8549,9 @@ local function readSetsSource()
     if not _prof.hasSetsFile(job) then
         return nil, 'no profile sets file for ' .. job .. ' yet (build sets in the Sets tab)';
     end
-    local dyn, derr = _prof.readSetsFile(job);
+    local dyn, derr, helper = _prof.readSetsFile(job);
     if dyn == nil then return nil, derr; end
-    return { Dynamic = dyn }, nil, 'profile';
+    return { Dynamic = dyn, shared = helper, job = job }, nil, 'profile';
 end
 
 -- Install a fresh Sets table into the live gProfile -- the '/dl sets reload'
@@ -8572,6 +8572,10 @@ local function installSets(fresh)
                 end
             end
             store.Dynamic = fresh.Dynamic;
+            -- Bound to this install, never a set in the flattened store.
+            -- The modes revision below also invalidates the plan and ladders.
+            M._sharedAutoAcc = type(fresh.shared) == 'table'
+                and { dynamic = fresh.Dynamic, job = fresh.job, plan = fresh.shared } or nil;
             M.modesRev = (M.modesRev or 0) + 1;
             pcall(function()
                 local u = utilsModule();

@@ -243,6 +243,7 @@ local function backupPaths(abbr)
     return out;
 end
 
+local _sharedAutoAcc;
 local function loadRoot()
     local jf, abbr = nil, nil;
     if deps ~= nil and deps.jobFile ~= nil then jf, abbr = deps.jobFile(); end
@@ -258,6 +259,7 @@ local function loadRoot()
         -- source moved or its bytes changed: fall through and rebuild
     end
     _cacheKey = key;
+    _sharedAutoAcc = nil;
     _setsDiag = nil;
     _lacDiag = {};
     _acNotes = {};
@@ -279,9 +281,12 @@ local function loadRoot()
 
     -- Dynamic: profile storage first.
     if _pok and abbr ~= nil and _prof.hasSetsFile(abbr) then
-        local dyn, derr = _prof.readSetsFile(abbr);
+        local dyn, derr, helper = _prof.readSetsFile(abbr);
         if type(dyn) == 'table' then
             root.Dynamic = dyn;
+            if type(helper) == 'table' and type(helper.source) == 'string' and type(helper.enabled) == 'table' then
+                _sharedAutoAcc = helper;
+            end
             dynSrc = 'profile';
         else
             _setsDiag = tostring(derr);
@@ -433,6 +438,11 @@ local function getSetsRoot()
     local s = rawget(_G, 'sets');
     if type(s) == 'table' then return s; end
     return loadRoot();
+end
+
+-- Always use the editor's job and active profile, even when browsing.
+function M.sharedAutoAcc()
+    if loadRoot() then return _sharedAutoAcc; end
 end
 
 -- The .Dynamic sub-table specifically (the only sets we build/commit).
