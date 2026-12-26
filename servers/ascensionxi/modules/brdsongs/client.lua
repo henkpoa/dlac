@@ -19,7 +19,7 @@ end
 
 function c.reset()
     c.plan, c.power, c.subscribe, c.page = nil, nil, 9, 1
-    c.melodies = nil
+    c.melodies, c.notice = nil, nil
     if c.pending then c._abandon(wire.REQUEST, c.pending.seq) end
     c.state, c.detail, c.pending, c.queue, c.ready, c.error = nil, nil, nil, {}, false, nil
     c.after = c._clock() + 2
@@ -39,6 +39,23 @@ function c.preview(command, target, singer, slot)
         if matches(c.queue[i], command, target, singer, slot) then return c.queue[i] end
     end
     if c.pending and matches(c.pending.request, command, target, singer, slot) then return c.pending.request end
+end
+
+-- A template is one ordered operation. Never coalesce a manual edit
+-- across it or allow a later editor change to alter a queued request.
+function c.applyTemplate(scope, target, rules)
+    local templates = require('dlac\\servers\\ascensionxi\\modules\\brdsongs\\templates')
+    if not c.ready or not c.plan or not c.power or not templates.valid(rules) then
+        c.error = 'Waiting for the shared Bard planner.'
+        return false
+    end
+    if c.pending or #c.queue > 0 then
+        c.error = 'Wait for the current song changes, then try again.'
+        return false
+    end
+    c.notice, c.error = nil, nil
+    c.queue[1] = { 10, target, scope, templates.copy(rules) }
+    return true
 end
 
 function c.enqueue(command, target, first, second, family)
@@ -97,6 +114,20 @@ function c.receive(data)
         melodyReply = c.pending.command == 6
         planReply = c.pending.command == 8
         c.pending = nil
+        if request and request[1] == 10 then
+            local body = status == 0 and wire.payload(data)
+            if not body or #body ~= 4 or body:byte(1) ~= 0x46 or body:byte(2) > body:byte(3) or body:byte(3) > 18 then
+                c.error = 'Template refused. Check the server version and current roster.'
+            else
+                local changed, matched = body:byte(2, 3)
+                c.notice = matched == 0 and 'No matching rows.' or
+                    matched == 1 and (changed == 1 and '1 row updated.' or 'No change needed.') or
+                    ('%d of %d matching rows changed.'):format(changed, matched)
+                c.noticeUntil = c._clock() + 4
+                c.error = nil
+            end
+            return true
+        end
         if status ~= 0 then
             if request and (request[1] == 9 or request[1] == 7) and status == 2 then
                 c.subscribe = request[1] == 9 and 7 or 0

@@ -22,13 +22,13 @@ end
 local cache = require('dlac\\ui\\iconcache')();
 local queue, queued = {}, {};
 
--- name -> assets/<name>.png handle (cached while resident). nil on any failure.
+-- Key is the PNG path relative to addons, without the extension.
 local function loadAsset(name)
     if not has or dev == nil then return nil; end
     local entry = cache.get(name);
     if entry then return entry.handle; end
     local ok, texture, handle = pcall(function()
-        local path = string.format('%saddons\\dlac\\%s.png', AshitaCore:GetInstallPath(), name);
+        local path = string.format('%saddons\\%s.png', AshitaCore:GetInstallPath(), name);
         local ptr = ffi.new('IDirect3DTexture8*[1]');
         if ffi.C.D3DXCreateTextureFromFileA(dev, path, ptr) == 0 then   -- S_OK
             local tex = d3d.gc_safe_release(ffi.cast('IDirect3DTexture8*', ptr[0]));
@@ -39,19 +39,25 @@ local function loadAsset(name)
 end
 
 function M.handle(name)
-    return loadAsset('assets\\' .. name);
+    return loadAsset('dlac\\assets\\' .. name);
+end
+
+-- Use XIUI's installed FFXI theme when present. No XIUI runtime dependency.
+function M.jobHandle(abbr)
+    if type(abbr) ~= 'string' or not abbr:match('^%u%u%u$') then return nil; end
+    return loadAsset('XIUI\\assets\\jobs\\FFXI\\' .. abbr:lower());
 end
 
 -- Pack artwork travels with its catalog when servers/<pack>/ is copied.
 function M.packHandle(pack, name)
-    return loadAsset('servers\\' .. pack .. '\\assets\\' .. name);
+    return loadAsset('dlac\\servers\\' .. pack .. '\\assets\\' .. name);
 end
 
 -- Large collections opt into a shared two-texture frame budget. The queue is
 -- drained by M.pump, which dlac.lua's frame beat calls.
 function M.queuedPackHandle(pack, name)
     if not has or dev == nil then return nil; end
-    local key = 'servers\\' .. pack .. '\\assets\\' .. name;
+    local key = 'dlac\\servers\\' .. pack .. '\\assets\\' .. name;
     local entry = cache.get(key);
     if entry then return entry.handle; end
     if not queued[key] and #queue < 512 then
