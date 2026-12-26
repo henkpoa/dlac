@@ -20,7 +20,7 @@ return {
 
     const = {
         augFormat          = 'lsb',   -- stock LSB augment extdata (not CEXI's private format)
-        catalogMin         = 10376,
+        catalogMin         = 10377,
         mpPlayerMultiplier = 1,
         mpSjDivisor        = 2,
         helmModel          = 'extra-rolls',
@@ -38,7 +38,7 @@ return {
     },
 
     counts = {
-        catalog      = 15565,
+        catalog      = 15566,
         spells       = 551,
         abilities    = 586,
         zones        = 300,

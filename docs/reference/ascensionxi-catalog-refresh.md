@@ -4,6 +4,30 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI equipment, December 26, 2026
+
+DLAC 2026.12.26a includes the AutoAcc and Bard work through #306 and #310.
+From AscensionXI main `d76031f42d9`, run the generator in the
+[release routine](ascensionxi-release-routine.md) against the installed
+client. It adds the level 40 BRD staff Minstrel's Pole (20098) and icon,
+bringing the pack to 15,566 entries. It also refreshes the Galkan Dagger
+Earth effect and both paralysis arrows. These are equipment records.
+The game server handles resists and damage.
+
+From the DLAC root run `lua tests/ascensionxi_catalog.lua` to check the four
+records and icon, then `lua tests/pack_lint.lua ascensionxi`,
+`lua tests/run_tests.lua` and `lua tests/smoke_ui.lua`. These passed locally
+(56 lint, 8,216 core and 1,906 UI checks). Race masks, stat mapping,
+Bard templates, AutoAcc and fishing tests passed as well.
+
+Merge DLAC first. The AXI catalog must point to this exact tree or a
+regenerated pin if it changes. After staging sync, check `/dl check` and
+the level 40 Bard staff in the gear picker. No staging session or production
+release yet. To roll back the pack, restore the previous AXI pin and matching
+file list together.
+
+---
+
 # AscensionXI Defender, December 25, 2026
 
 The ticket batch for 2026.12.25a tracks AscensionXI #1816.
