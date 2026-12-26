@@ -70,4 +70,7 @@ assert(filetex.handle('menu') == 42);
 assert(paths[2] == 'C:/Ashita/addons\\dlac\\assets\\menu.png');
 filetex.packHandle('ascensionxi', 'items/26550');
 assert(#paths == 2, 'pack textures are cached too');
+assert(filetex.jobHandle('BRD') == 42 and filetex.jobHandle('BRD') == 42);
+assert(#paths == 3 and paths[3] == 'C:/Ashita/addons\\XIUI\\assets\\jobs\\FFXI\\brd.png');
+assert(not filetex.jobHandle('../BRD') and not filetex.jobHandle(nil) and #paths == 3);
 print('OK -- pack item icons, shared rendering, fallback and texture ownership');

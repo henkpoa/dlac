@@ -7,6 +7,7 @@ local names = {
     'Lyra', 'Finn', 'Aspen', 'Galen', 'Iris', 'Elara',
     'Cadence', 'Reed', 'Rook', 'Cora', 'Sylvie', 'Orion',
 }
+local jobs = { 10, 7, 1, 12, 3, 5, 10, 2, 6, 8, 4, 20, 10, 13, 14, 11, 3, 15 }
 local minuet, madrigal, march, ballad, etude, minne = 198, 199, 214, 196, 215, 197
 local scenes = { party = true, alliance = true, gap = true, power = true, afo = true, loop = true }
 
@@ -42,7 +43,7 @@ function M.make(scene, now)
         if seat >= 5 then a, b, c = ballad, ballad, etude end
         plan.ids[id] = id
         state.rows[id] = { id = id, name = party and id == 2 and 'Lyra' or names[id],
-            party = math.ceil(id / 6), eligible = true }
+            job = party and id == 2 and 10 or jobs[id], party = math.ceil(id / 6), eligible = true }
         if party then
             assign(aria, id, a, b)
             assign(lyra, id, c, minne)
