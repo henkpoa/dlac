@@ -43,6 +43,17 @@ for i, level in ipairs({10, 10, 20, 30, 40, 50}) do
         assert(stats.INT == i and stats.MND == i and stats.LightArtsSkill == i and stats.DarkArtsSkill == i);
     end
 end
+local minstrel = item(20098);
+assert(minstrel.Name == "Minstrel's Pole" and minstrel.Level == 40 and icons[minstrel.Id]);
+assert(minstrel.Type == 'Staff' and not minstrel.OneHanded and minstrel.Stats.DMG == 40);
+assert(#minstrel.Jobs == 1 and minstrel.Jobs[1] == 'BRD');
+local dagger = item(19114).Stats;
+assert(dagger.ITEM_ADDEFFECT_CHANCE == 40 and dagger.ITEM_ADDEFFECT_DMG == 5 and dagger.ITEM_ADDEFFECT_ELEMENT == 4);
+for _, id in ipairs({ 18696, 18740 }) do
+    local stats = item(id).Stats;
+    assert(stats.ITEM_ADDEFFECT_CHANCE == 95 and stats.ITEM_ADDEFFECT_STATUS == 4);
+    assert(stats.ITEM_ADDEFFECT_POWER == 30 and stats.ITEM_ADDEFFECT_DURATION == 30);
+end
 local abilities = {};
 for _, ability in ipairs(dofile('servers/ascensionxi/data/abilities.lua')) do
     abilities[ability.Name] = ability;

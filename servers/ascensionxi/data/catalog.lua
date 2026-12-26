@@ -7966,6 +7966,11 @@ return {
                     Delay = 186,
                     HP = 8,
                     VIT = 2,
+                    ITEM_ADDEFFECT_CHANCE = 40,
+                    ITEM_ADDEFFECT_DMG = 5,
+                    ITEM_ADDEFFECT_ELEMENT = 4,
+                    ITEM_ADDEFFECT_TYPE = 1,
+                    ITEM_SUBEFFECT = 4,
                 }
             },
             Gandring = {
@@ -56022,6 +56027,22 @@ return {
                     MDMG = 248,
                 }
             },
+            MinstrelsPole = {
+                Name = "Minstrel's Pole",
+                Level = 40,
+                Id = 20098,
+                Model = 301,
+                Jobs = {"BRD"},
+                OneHanded = false,
+                Type = "Staff",
+                Stats = {
+                    DMG = 40,
+                    Delay = 366,
+                    STR = 4,
+                    CHR = 4,
+                    Accuracy = 4,
+                }
+            },
             MiseryStaff = {
                 Name = "Misery Staff",
                 Level = 20,
@@ -75938,6 +75959,12 @@ return {
                 Delay = 120,
                 RangedAccuracy = 40,
                 RangedAttack = 10,
+                ITEM_ADDEFFECT_CHANCE = 95,
+                ITEM_ADDEFFECT_DURATION = 30,
+                ITEM_ADDEFFECT_POWER = 30,
+                ITEM_ADDEFFECT_STATUS = 4,
+                ITEM_ADDEFFECT_TYPE = 2,
+                ITEM_SUBEFFECT = 11,
             }
         },
         CngBrainBroth = {
@@ -79275,7 +79302,12 @@ return {
             Stats = {
                 DMG = 1,
                 Delay = 90,
-                ITEM_ADDEFFECT_TYPE = 1,
+                ITEM_ADDEFFECT_CHANCE = 95,
+                ITEM_ADDEFFECT_DURATION = 30,
+                ITEM_ADDEFFECT_POWER = 30,
+                ITEM_ADDEFFECT_STATUS = 4,
+                ITEM_ADDEFFECT_TYPE = 2,
+                ITEM_SUBEFFECT = 11,
             }
         },
         Pebble = {
