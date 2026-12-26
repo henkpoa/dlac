@@ -1,5 +1,25 @@
 # AscensionXI Bard
 
+## Listener jobs
+
+The expanded lyre shows the main job beside each listener, including Trusts.
+Hover an icon for the abbreviation. The editor reads active party slots 0–17
+and matches server IDs each frame. This keeps jobs with the right names after
+alliance sorting, roster moves and job changes. Unknown jobs show a question
+mark until the client receives them. The server still chooses template rules.
+
+The optional art comes from the installed XIUI FFXI theme through
+`ui/filetex.lua` and the existing texture cache. XIUI can be unloaded.
+Missing files fall back to the three-letter job. No images are bundled.
+The demo uses sample jobs so it stays independent of the current party.
+
+Run `lua tests/ascensionxi_brdsongs.lua`, `lua tests/itemicons.lua` and
+`lua tests/iconcache.lua`. With a BRD main, summon Kupipi and Curilla and
+open the lyre. Expect BRD, WHM and PLD. Check `/dl gauge demo alliance`
+for all three parties and `/dl gauge demo off` to return. Tickets client checks
+covered live party icons, a missing theme and the 18-listener demo. The private
+test copy started expanded. The normal lyre still opens on click.
+
 ## December 25 song templates
 
 DLAC 2026.12.25b pairs with the [server ticket batch](https://github.com/henkpoa/AscensionXI/pull/1816). Release the server first or together and reload DLAC. Only the AscensionXI pack changes behavior.

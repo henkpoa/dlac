@@ -4,6 +4,8 @@ local mini = require(base .. 'mini')
 local wire = require(base .. 'wire')
 local families = require(base .. 'families')
 local templateView = require(base .. 'templateview')
+local jobs = require(base .. 'templates').jobs
+local textures = require('dlac\\ui\\filetex')
 local M = {}
 local byId = {}
 local familyIndex = 2
@@ -165,28 +167,32 @@ end
 
 -- The native roster carries PartyNo in the two low flag bits. Server
 -- plan order is by character ID, even for partially filled parties.
-local function nativeParties()
+local function nativeRoster(numbers, mainJobs)
     local party = AshitaCore:GetMemoryManager():GetParty()
-    local numbers = {}
     for i = 0, 17 do
         -- Inactive slots can retain an earlier party's ID and flags.
         if party:GetMemberIsActive(i) == 1 then
             local id = party:GetMemberServerId(i)
-            if id and id > 0 then numbers[id] = party:GetMemberFlagMask(i) % 4 + 1 end
+            if id and id > 0 then
+                numbers[id] = party:GetMemberFlagMask(i) % 4 + 1
+                if party.GetMemberMainJob then mainJobs[id] = party:GetMemberMainJob(i) end
+            end
         end
     end
-    return numbers
 end
 
-local function partyRows(rows, plan)
-    local numbers = {}
-    if rows[1].party then
-        for _, row in ipairs(rows) do numbers[row.id] = row.party end
-    else
-        local ok, result = pcall(nativeParties)
-        if not ok then return rows end
-        numbers = result
+local function roster(rows)
+    local numbers, mainJobs = {}, {}
+    if rows[1] and rows[1].party then
+        -- Demo seats have no relationship to the live party.
+        for _, row in ipairs(rows) do numbers[row.id], mainJobs[row.id] = row.party, row.job end
+    elseif #rows > 0 and not pcall(nativeRoster, numbers, mainJobs) then
+        return {}, {}
     end
+    return numbers, mainJobs
+end
+
+local function partyRows(rows, plan, numbers)
     local groups, total = {}, 0
     for _, row in ipairs(rows) do
         local n = numbers[row.id]
@@ -352,19 +358,23 @@ local function draw(ui, client, scale, level)
     local header = shared or power
     local expanded = power and power.supports > 0 and #plan.singers >= 3
     local warningWidth = expanded and widthOf(ui, '!', scale) + 16
-    if expanded then
-        for _, row in ipairs(rows) do
-            labelWidth = math.max(labelWidth, widthOf(ui, row.name, scale) + warningWidth)
-        end
-    end
+    local numbers, mainJobs = roster(rows)
     local book = client.book
     local notice = book and (book.error or (client.noticeUntil and client._clock() < client.noticeUntil and client.notice))
     local message = client.error or notice
-    if book then
-        for _, row in ipairs(rows) do
-            labelWidth = math.max(labelWidth, widthOf(ui, row.name, scale) + (warningWidth or 0) + 65)
-        end
+    -- Keep names aligned even if an individual icon is unavailable.
+    local iconSize = math.min(24, h)
+    local jobWidth, longest = iconSize, 0
+    local badges = {}
+    for _, row in ipairs(rows) do
+        local job = jobs[mainJobs[row.id]]
+        local icon = job and textures.jobHandle and textures.jobHandle(job)
+        badges[row.id] = { job = job, icon = icon }
+        if not icon then jobWidth = math.max(jobWidth, widthOf(ui, job or '?', scale)) end
+        longest = math.max(longest, widthOf(ui, row.name, scale))
     end
+    local nameX = 14 + jobWidth + 6
+    labelWidth = math.max(labelWidth, nameX - 14 + longest + (warningWidth or 0) + (book and 66 or 6))
     local field = math.max(expanded and 112 or 128, widthOf(ui, 'Capriccio', scale) + 34)
     local columnWidth = expanded and field * 3 + 16 or field * 2 + 8
     local w = 28 + labelWidth + columnWidth + (shared and columnWidth + 18 or 0)
@@ -378,12 +388,13 @@ local function draw(ui, client, scale, level)
     local dividerY = math.max(54, lastY + h/2 + 8)
     local rowY = dividerY + h/2 + 8 + (header and stride or 0)
     local displayRows = rows
-    if shared then displayRows = partyRows(rows, plan) end
+    if shared then displayRows = partyRows(rows, plan, numbers) end
     local bottom = #rows > 0 and rowY + (#displayRows - 1) * stride or lastY
     local height = math.max(54, bottom + h/2 + 13) + (message and stride or 0)
     if not state then height = 54 end
     ui.Dummy({ w * scale, height * scale })
-    local p = mini.frame(ui.GetWindowDrawList(), ui.GetColorU32, x, y, scale, ui.GetFontSize(), w, height)
+    local dl = ui.GetWindowDrawList()
+    local p = mini.frame(dl, ui.GetColorU32, x, y, scale, ui.GetFontSize(), w, height)
     local inks = shared and singerColours(p, plan)
     local muted = p.ink(.52, .66, .66)
     local function button(id, a, b, width, tall)
@@ -596,7 +607,18 @@ local function draw(ui, client, scale, level)
         end
     end
     local function drawListener(row, center)
-        p.text(14, (shared or row.eligible) and p.pearl or muted, row.name, center)
+        local badge = badges[row.id]
+        if badge.icon then
+            local a = 14 + (jobWidth - iconSize) / 2
+            local left, right = p.pos(a, center - iconSize/2), p.pos(a + iconSize, center + iconSize/2)
+            dl:AddImage(badge.icon, left, right, { 0, 0 }, { 1, 1 }, p.ink(1, 1, 1))
+            if ui.IsMouseHoveringRect and ui.IsMouseHoveringRect(left, right, true) then
+                ui.SetTooltip(badge.job)
+            end
+        else
+            p.text(14, badge.job and p.gold or muted, badge.job or '?', center)
+        end
+        p.text(nameX, (shared or row.eligible) and p.pearl or muted, row.name, center)
         if book then
             local item = book.list[book.selected]
             local left = 14 + labelWidth - (warningWidth or 0) - 61

@@ -345,6 +345,42 @@ local labels = table.concat(texts, '|')
 assert(labels:find('Party 1.*Listener7.*Party 2.*Listener9.*Party 3.*Listener2  /  All for One'),
     'use native party flags even when the IDs are interleaved')
 assert(previews['##song123:1:123'] and previews['##song123:1:456'], 'two Bards keep independent pairs')
+-- The sorted plan is independent of native slots. Test the fallback when
+-- XIUI is absent, live changes and a job that has not arrived yet.
+function native:GetMemberMainJob(i) return i == 6 and 7 or i == 7 and 3 or 0 end
+function native:GetMemberServerId(i)
+    return client.plan.ids[i == 6 and 8 or i == 7 and 7 or i + 1]
+end
+display()
+labels = table.concat(texts, '|')
+assert(labels:find('WHM|Listener7', 1, true) and labels:find('PLD|Listener8', 1, true))
+local files = require('dlac\\ui\\filetex')
+local ui = package.loaded.imgui
+local oldHandle, oldDraw, oldHover = files.jobHandle, ui.GetWindowDrawList, ui.IsMouseHoveringRect
+local painted, badgePos, listenerPos
+files.jobHandle = function(job) return job == 'PLD' and 42 or nil end
+ui.IsMouseHoveringRect = function() return true end
+ui.GetWindowDrawList = function()
+    local draw = oldDraw()
+    local text = draw.AddText
+    function draw:AddImage(handle, a, b)
+        assert(handle == 42 and b[1] > a[1] and b[2] > a[2])
+        painted, badgePos = (painted or 0) + 1, b
+    end
+    function draw:AddText(pos, ink, value)
+        if value == 'Listener8' then listenerPos = pos end
+        text(self, pos, ink, value)
+    end
+    return draw
+end
+assert(display():find('PLD', 1, true) and painted == 1 and badgePos[1] < listenerPos[1])
+assert(inks.WHM and not inks.PLD, 'one missing icon falls back without hiding another')
+files.jobHandle, ui.GetWindowDrawList, ui.IsMouseHoveringRect = oldHandle, oldDraw, oldHover
+function native:GetMemberMainJob(i) return i == 7 and 5 or 0 end
+display()
+labels = table.concat(texts, '|')
+assert(labels:find('RDM|Listener7', 1, true) and labels:find('?|Listener8', 1, true))
+function native:GetMemberServerId(i) return client.plan.ids[i + 1] end
 flags[2] = 1
 display()
 assert(not inks['Party 1'] and not inks['Party 3'], 'withhold stale headings during a party move')
@@ -354,7 +390,9 @@ local last = table.remove(client.plan.ids)
 local lastRow = table.remove(client.state.rows)
 function native:GetMemberServerId(i) return client.plan.ids[i + 1] or 456 end
 function native:GetMemberIsActive(i) return i == 17 and 0 or 1 end
+function native:GetMemberMainJob(i) return i == 17 and 6 or 10 end
 display()
+assert(not inks.THF and inks.BRD, 'ignore job data from inactive slots')
 assert(inks['Party 3'], 'ignore a stale copy of the singer from a former party')
 client.plan.ids[18], client.state.rows[18] = last, lastRow
 AshitaCore.GetMemoryManager = oldMemory

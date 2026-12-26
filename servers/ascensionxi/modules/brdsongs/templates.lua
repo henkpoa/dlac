@@ -7,6 +7,7 @@ for _, family in ipairs(families) do M.names[family.id] = family.name end
 -- Key = main job * 4 + stance. The server resolves this on Apply.
 local jobs = { 'WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG',
     'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN' }
+M.jobs = jobs
 local stances = {
     WAR = { 'Defender', 'Berserk' }, MNK = { 'Counterstance', 'Footwork' },
     WHM = { 'Afflatus Solace', 'Afflatus Misery' },
