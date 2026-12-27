@@ -207,6 +207,77 @@ for fid, f in pairs(db.fish) do
     end
 end
 assert(changed ~= nil, 'the hook rule changes some water');
+-- Compare the conditioned species draw, keeping the final bite category separate.
+local forecast = assert(service.forecast);
+local function cast(skill, rod, hasBook, day, hour, rank, ring)
+    return forecast.setup(db, skill, rod or 17381, rank or 0, function() return hasBook; end,
+        { day = day or 16, hour = hour or 12 }, function(slot) if slot == 15 then return { Id = ring }; end end);
+end
+local function merc(skill, setup)
+    local matches = {};
+    for _, row in ipairs(forecast.rows(db, fcalc, 5454, setup or cast(skill))) do
+        if row.bait == 17402 then matches[row.z] = row; end
+    end
+    assert(matches[53] and matches[54] and matches[57]);
+    return matches;
+end
+assert(merc(75)[53].blocked and not merc(75)[53].share);
+for _, skill in ipairs({76, 77}) do
+    for _, row in pairs(merc(skill)) do assert(row.share == 100 and #row.others == 0); end
+end
+for _, row in pairs(merc(80)) do
+    assert(math.abs(row.share - 4800 / 104) < 0.00001 and #row.others == 1);
+    assert(db.fish[row.others[1]].n == 'Ahtapot');
+end
+assert(#merc(86)[57].others == 2 and math.abs(merc(86)[57].share - 4800 / 124) < 0.00001);
+assert(not cast(80, 17381, true, 16, 12, 4, 11654).puffin);
+assert(cast(80, 17381, true, 16, 12, 5, 11654).puffin);
+assert(not cast(80, 17381, true, 16, 12, 5, 11655).puffin);
+local full = cast(80, 17381, true, 58, 4, 5, 11654);
+assert(full.time.month == 2 and full.time.moon == 4 and full.time.hour == 4);
+assert(forecast.clock({ day = 360, hour = 0 }).month == 1);
+assert(forecast.clock({ day = 359, hour = 23 }).month == 12);
+assert(forecast.clock(nil) == nil);
+local pending = cast(80);
+pending.time = nil;
+assert(not merc(80, pending)[57].share);
+assert(not forecast.rows(db, fcalc, 5817, cast(130, 17011, false))[1].share);
+assert(not forecast.rows(db, fcalc, 5817, cast(130, 17011, nil))[1].share);
+assert(forecast.rows(db, fcalc, 5817, cast(130, 17011, true))[1].share);
+assert(db.areaNames[103][2] == "Pirate's Chart");
+assert(db.fish[591].quest == 'All at Sea' and db.fish[2341].quest == 'Navigating the Unfriendly Seas');
+for _, id in ipairs({4443, 5447}) do
+    assert(fcalc.canHook(db.fish[id], 0) and not fcalc.minSkillToHook(db.fish[id]));
+    local normal = forecast.rows(db, fcalc, id, cast(0));
+    assert(#normal == #fcalc.watersFor(id) and not normal[1].bait and not normal[1].share);
+    local plus = forecast.rows(db, fcalc, id, cast(30, 19321));
+    assert(plus[1].bait and db.aff[plus[1].bait][id] and not plus[1].share);
+end
+assert(fcalc.bestOwnedRod(db.fish[90], 110, { [17011] = true, [19321] = true }).id == 17011);
+local species, combos, waters = 0, 0, {};
+for id, fish in pairs(db.fish) do
+    local prev = 101;
+    if not fish.item then species = species + 1; end
+    local rows = forecast.rows(db, fcalc, id, cast(fish.sk or 0, 17381, true));
+    assert(#rows > 0, fish.n);
+    for _, row in ipairs(rows) do
+        assert(row.url:find('zone=' .. row.z .. '#water-' .. row.a, 1, true));
+        waters[row.url] = true;
+        if not fish.item then
+            assert(row.share and row.share > 0 and row.share <= prev, fish.n);
+            prev = row.share;
+            combos = combos + 1;
+            for _, other in ipairs(row.others) do assert(not db.fish[other].item); end
+        else
+            assert(row.item and not row.share);
+        end
+    end
+end
+local count = 0;
+for _ in pairs(waters) do count = count + 1; end
+assert(count == 173 and species == 117);
+print('OK -- ' .. combos .. ' ordinary fish/bait/water rows, ' .. count .. ' waters');
+
 -- Without rules (CatsEye's fishdb) the old answers stand.
 fcalc._setDb({ fish = { [1] = { sk = 150 } }, baits = {}, aff = {}, pools = {}, zones = {} });
 assert(fcalc.canHook({ sk = 150 }, 50) and fcalc.minSkillToHook({ sk = 150 }) == nil

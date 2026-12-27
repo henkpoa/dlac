@@ -113,10 +113,23 @@ function M.rules()
     return (db ~= nil and type(db.rules) == 'table') and db.rules or nil;
 end
 
+-- Only the AXI roll tables distinguish an ordinary item draw from an
+-- affinity-gated fish. Other packs retain their original targeting rules.
+function M.itemDraw(fish)
+    return fish and fish.item == 1 and M.db() and M.db().curves ~= nil;
+end
+
+function M.anyBait(id, rod)
+    local db = M.db();
+    if not db or not M.itemDraw(db.fish[id]) then return false; end
+    return rod ~= 19321 or (id ~= 4443 and id ~= 5447);
+end
+
 -- Can this fish bite at all at this effective skill (display skill + worn
 -- Fish+)? AscensionXI: only while its skill <= effective + hookGate
 -- (fishing_progression_policy.h canHook). Stock: within 100 (FishingCheck).
 function M.canHook(fish, eff)
+    if M.itemDraw(fish) then return true; end
     local sk, e = (fish and fish.sk) or 0, tonumber(eff) or 0;
     local r = M.rules();
     if r ~= nil and tonumber(r.hookGate) ~= nil then return sk <= e + r.hookGate; end
@@ -125,6 +138,7 @@ end
 
 -- The lowest effective skill that lets this fish bite, or nil without a gate.
 function M.minSkillToHook(fish)
+    if M.itemDraw(fish) then return nil; end
     local r = M.rules();
     if r == nil or tonumber(r.hookGate) == nil then return nil; end
     return math.max(0, ((fish and fish.sk) or 0) - r.hookGate);
@@ -222,7 +236,10 @@ function M.rodsFor(fish, skill, ownedSet)
     for id, rod in pairs(db.rods) do
         local eff = skill + M.rodSkill(id);
         local v = M.verdictFor(fish, rod, eff);
-        if db.shop and not M.canHook(fish, eff) then
+        if id == 19321 and M.itemDraw(fish) and fish ~= db.fish[4443] and fish ~= db.fish[5447]
+           and not fish.quest and not fish.qo then
+            v.itemExcluded, v.ok = true, false;
+        elseif db.shop and not M.canHook(fish, eff) then
             v.needs = M.minSkillToHook(fish) - eff;
             v.ok = false;
         end
@@ -234,6 +251,7 @@ function M.rodsFor(fish, skill, ownedSet)
         };
     end
     table.sort(out, function(a, b)
+        if a.v.itemExcluded ~= b.v.itemExcluded then return not a.v.itemExcluded; end
         if a.v.needs ~= b.v.needs then return (a.v.needs or 0) < (b.v.needs or 0); end
         if a.v.ok ~= b.v.ok then return a.v.ok; end
         if a.risk ~= b.risk then return a.risk < b.risk; end
@@ -253,7 +271,7 @@ end
 -- Best OWNED rod for a fish (first owned entry of the ranking), or nil.
 function M.bestOwnedRod(fish, skill, ownedSet)
     for _, r in ipairs(M.rodsFor(fish, skill, ownedSet)) do
-        if r.owned then return r; end
+        if r.owned and not r.v.itemExcluded then return r; end
     end
     return nil;
 end
@@ -284,6 +302,12 @@ local function indexes()
     end
     _indexes = { fishBaits = fishBaits, fishSpots = fishSpots };
     return _indexes;
+end
+
+-- Read-only locations, including item catches without any bait affinity.
+function M.watersFor(fishid)
+    local ix = indexes();
+    return ix and ix.fishSpots[fishid] or {};
 end
 
 -- Baits that can hook this fish, best power first.
@@ -361,7 +385,7 @@ function M.isolationFor(fishid, eff)
         for _, e in ipairs(ix.fishBaits[fishid] or {}) do
             local others = {};
             for _, f in ipairs(pool) do
-                if f ~= fishid and (db.aff[e.b] or {})[f] ~= nil
+                if f ~= fishid and not M.itemDraw(db.fish[f]) and (db.aff[e.b] or {})[f] ~= nil
                    and (not gated or M.canHook(db.fish[f], eff)) then
                     others[#others + 1] = f;
                 end

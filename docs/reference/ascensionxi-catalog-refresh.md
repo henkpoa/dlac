@@ -4,6 +4,15 @@ A log of AscensionXI catalog refreshes, newest first. To get one from DLAC main 
 
 ---
 
+# AscensionXI Fishing Gear, December 27, 2026
+
+DLAC 2026.12.27b uses the paired fishing generator based on AXI
+`6de911d0247`. The only generated file with a content change is
+`servers/ascensionxi/data/fishdb.lua`. Keep the updated generator for
+future refreshes. The [helper handoff](ascensionxi-fishing.md) covers
+the roll calculation, water links and checks. The existing catalog still
+has 15,566 entries.
+
 # AscensionXI equipment, December 26, 2026
 
 DLAC 2026.12.26a includes the AutoAcc and Bard work through #306 and #310.

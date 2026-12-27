@@ -272,7 +272,8 @@ function M.autoPick(keepBait)
         -- A pinned bait is absolute while stocked (manual beats automation,
         -- even off-affinity: the user may know something fishdb doesn't).
         local baitPinned = M.baitPin == true and M.baitId ~= nil and (avail[M.baitId] or 0) > 0;
-        local keep = baitPinned
+        local any = db.curves and fc.anyBait(M.target, M.rodId);
+        local keep = baitPinned or (any and M.baitId and (avail[M.baitId] or 0) > 0)
                      or (keepBait == true and M.baitId ~= nil and (avail[M.baitId] or 0) > 0
                          and (db.aff[M.baitId] or {})[M.target] ~= nil);
         if not keep then

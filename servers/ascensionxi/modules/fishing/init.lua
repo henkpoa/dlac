@@ -7,6 +7,7 @@
 local status = require('dlac\\servers\\ascensionxi\\modules\\fishing\\status');
 local M = {
     status = status,
+    forecast = require('dlac\\servers\\ascensionxi\\modules\\fishing\\forecast'),
     moveCatches = true,
 };
 

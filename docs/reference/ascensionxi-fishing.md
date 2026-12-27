@@ -1,4 +1,53 @@
-# AscensionXI Fishing — October 15, 2026
+# AscensionXI Fishing Gear, December 27, 2026
+
+Version 2026.12.27b. Under Gear Helpers > Fishing Gear open Target fish.
+For AXI, spots are ordered by share among eligible fish in stocked
+ordinary waters. The UI previews the selected rod once with the best
+owned fishing outfit. Without a selected owned rod it previews the first
+owned rod in the verdict list. The effective skill truncates the server
+snapshot to whole points before adding gear. The forecast reads the
+existing client clock, key items and equipped rings. No new packets.
+Puffin requires Journeyman and a worn ring. Auto bait retains its affinity
+ordering. Click a specific row to target its bait. Right-click a row to
+copy its zone and water URL for the wiki map. The link needs the website
+update in [AXI #1838](https://github.com/henkpoa/AscensionXI/pull/1838).
+
+`servers/ascensionxi/modules/fishing/forecast.lua` implements the normal
+weighted candidate draw from `src/map/utils/fishingutils.cpp`. The
+weights include server time curves, bait power and type, both skill
+penalties, rod size, shellfish, rarity and the Puffin multiplier. The
+addon never infers a per-cast probability from a species weight. Items,
+monsters, missed bites, stock, lost catches and special rules affect what
+actually lands. Missing skill, clock, rod or a relevant unknown book
+withholds the number. Locked means the skill or key requirement fails.
+Only the AXI fishing service supplies the forecast. The CatsEye picker
+retains its isolation ordering and copy.
+
+The two log jellyfish remain item catches with no points, ordinary
+any-bait eligibility and affinity for the Ebisu +1 guarantee. Ordinary
+junk is excluded from that guarantee. The snare and active quest labels
+follow the effective server data. This supersedes older guidance on
+skill gates for items. The auto mover retains its existing configuration.
+
+Regenerate using AXI `tools/dlac-pack/gen_pack.py` with the paired
+`fishdb.py` changes. Run `lua tests/ascensionxi_fishing.lua <AXI-root>`,
+`lua tests/ascensionxi_fishing_ui.lua`, `lua tests/pack_lint.lua ascensionxi`,
+`lua tests/run_tests.lua` and `lua tests/smoke_ui.lua`. Also run the
+remaining headless tests from CI. All 55 passed offline. The compiled
+server comparison used the reference cases from AXI's
+`documentation/custom/fishing-wiki-waters.md`. Both Lua 5.4 and LuaJIT
+matched all 1,340,928 weights. The tests cover 3,948 ordinary
+combinations and all 173 waters.
+
+After launcher staging, restart the client and verify `/dl check`. Search
+Mercanbaligi with Shrimp Lure. Effective 75 is locked, 76–77 gives one
+eligible species and Ahtapot enters at 80. Check a book-gated target,
+ring swaps, bait pins, a copied water link and text fit at your UI scale.
+The recording UI tests do not replace this live client round. For
+release and rollback use the paired AXI catalog pin. Keep rollout
+separate from a website-only swap.
+
+## Original implementation, October 15, 2026
 
 The Gear Helpers > Fishing Gear panel and the Hobby bar's Fishing tab are on for
 AscensionXI. Branch `claude/axi-fishing` (dlac PR #215, `2026.10.15a`/`b`), paired with the

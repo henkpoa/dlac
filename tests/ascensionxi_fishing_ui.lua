@@ -65,7 +65,8 @@ local snap = { points = 12345, skill = 23.4, slots = 2, rank = 3 };
 local touched = 0;
 local status = { touch = function() touched = touched + 1; end, value = function() return snap; end,
                  markStale = function() end };
-sp.provide('fishing', { status = status, moveCatches = true });
+local forecast = require('dlac\\servers\\ascensionxi\\modules\\fishing\\forecast');
+sp.provide('fishing', { status = status, moveCatches = true, forecast = forecast });
 
 local fw = require('dlac\\feature\\fishwatch');
 local fu = require('dlac\\ui\\fishui');
@@ -167,9 +168,8 @@ check('FU26 target window stacks balance', balanced(), true);
 check('FU27 the fish and your skill', has('skill 11 (you: 26)'), true);
 check('FU28 a fish below you: no skill-ups, the points it pays',
     has('no skill-ups from this fish (your skill has reached 11)  |  pays 40 Fishing points'), true);
-check('FU29 isolation counts only rivals that can bite',
-    has('spots + baits -- best isolation first (rivals that can bite at your skill), click a ROW to fish it:'), true);
-check('FU30 the AXI footnote', has('Items can always bite; monsters only outside cities.'), true);
+check('FU29 water targeting', has('Click a row to target.'), true);
+check('FU30 the AXI footnote', has('Share among eligible fish'), true);
 check('FU31 no CatsEye sweet spot', has('sweet spot'), false);
 fw.target, fw.targetName = 4305, 'Ryugu Titan';
 pick = 'Ryugu Titan  (skill 150';
@@ -254,6 +254,56 @@ texts = {};
 fb.renderContent(320);
 check('bar uses the selected rod once', has('Skill 110.0 (+30 gear = 140)'), true);
 check('new panel stacks balance', balanced(), true);
+-- The real AXI forecast with controlled clock, rod, book and ring reads.
+local oldNative, oldEngine = package.loaded['dlac\\feature\\nativedata'], package.loaded['dlac\\feature\\equipengine'];
+local stamp, ring = { day = 16, hour = 12 }, nil;
+package.loaded['dlac\\feature\\nativedata'] = { timestamp = function() return stamp; end };
+package.loaded['dlac\\feature\\equipengine'] = { currentEquipView = function(slot) if slot == 14 then return ring; end end };
+local function selectFish(name)
+    fu.openTarget(name);
+    texts, tips, pick = {}, {}, name .. '  (skill ';
+    fu.renderSearch(deps);
+    pick = nil;
+    assert(balanced());
+end
+for id in pairs(owned) do owned[id] = nil; end
+owned[17381], owned[17402] = 1, 1;
+fw.rodId, fw.rod = 17381, 'Comp. Fishing Rod';
+snap.skill = 75.9;
+selectFish('Mercanbaligi');
+check('Mercanbaligi floor', has('needs skill 76 with gear'), true);
+check('no percentage below the gate', has('Locked') and not has('100.0%'), true);
+snap.skill = 77;
+selectFish('Mercanbaligi');
+check('Shrimp Lure solo at 77', has('100.0%') and tipHas('Only eligible fish'), true);
+snap.skill = 80;
+selectFish('Mercanbaligi');
+check('Ahtapot at 80', has('46.2%') and tipHas('Ahtapot'), true);
+check('conditional label', has('Share among eligible fish'), true);
+check('gear and clock', has('skill 80  |  12:00  New Moon  M1'), true);
+local copied;
+IM.IsItemClicked = function(button) return button == 1 and not copied; end;
+IM.SetClipboardText = function(text) copied = text; end;
+local oldTarget, oldBait = fw.getTarget(), fw.getBait();
+selectFish('Mercanbaligi');
+check('right click copies a deep link', copied and copied:find('/wiki/Fishing?tab=waters&zone=', 1, true) ~= nil and copied:find('#water-', 1, true) ~= nil, true);
+check('copy keeps target and bait', fw.getTarget() == oldTarget and fw.getBait() == oldBait, true);
+IM.IsItemClicked = nil;
+stamp, ring = { day = 58, hour = 4 }, { Id = 11654 };
+selectFish('Mercanbaligi');
+check('live equipped ring and moon', has('04:00  Full Moon  M2  |  Puffin'), true);
+stamp = nil;
+selectFish('Mercanbaligi');
+check('clock unavailable', has('Waiting for the Vana') and not has('46.2%'), true);
+snap.skill = 0;
+selectFish('Cobalt Jellyfish');
+check('jellyfish item path', has('Fishing Log item') and has('Any bait') and not has('needs skill'), true);
+check('no perks on item roll', has('No Fishing Points or skill-ups') and not has('a junk catch'), true);
+selectFish('Hydrogauge');
+check('Hydrogauge active quest', has('Navigating the Unfriendly Seas'), true);
+selectFish('Mithra Snare');
+check('snare event', has("Pirate's Chart"), true);
+package.loaded['dlac\\feature\\nativedata'], package.loaded['dlac\\feature\\equipengine'] = oldNative, oldEngine;
 AshitaCore = oldCore;
 
 -- Without the server status (an older server): the shelf stays, the server
