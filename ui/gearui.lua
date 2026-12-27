@@ -5138,6 +5138,27 @@ local function renderSetBuilder(job, level)
     end
 end
 
+function M._plannerSaved(plan)
+    profsets.invalidate();
+    pcall(function() require('dlac\\ui\\wishlistui').refresh(); end);
+    local _, shown = jobFile();
+    if shown == plan.job and M.workingSetName == plan.name and not _setDirty then
+        loadSet(plan.name);
+        ui._wbuf = {};
+        invalidateCandidates();
+    end
+    local _, live = liveJobFile();
+    if live == plan.job then
+        local ok, reason = require('dlac\\dispatch').reloadSets();
+        if not ok then
+            setStatus('Set saved. Could not reload: ' .. tostring(reason), true);
+            print('[dlac] Set saved. Could not reload: ' .. tostring(reason));
+            return;
+        end
+    end
+    setStatus(string.format('Imported %s / %s. See chat for the receipt.', plan.job, plan.name), false);
+end
+
 local function renderSetsTab(job, level)
     if not has.setmgr then
         fmt.textWrapped(COL.ERR, 'setmanager unavailable -- commit/delete disabled (view/build still works).');
@@ -5207,6 +5228,10 @@ local function renderSetsTab(job, level)
             ui._copyMode  = hasCur and 'current' or 'new';
             ui._copyMarks = {};
             ui._copyFromOpen = true;
+        end
+        if require('dlac\\gear\\serverpack').cap('gearPlanner')
+            and imgui.Selectable('Import from Gear Planner...##smg_planner') then
+            require('dlac\\ui\\plannerimport').open();
         end
         if imgui.Selectable('Copy to...##smg_copyto') then
             if M.workingSetName == nil or M.workingSetName == '' then
@@ -5692,6 +5717,9 @@ local function renderSetsTab(job, level)
     do
         local okc, sct = pcall(require, 'dlac\\ui\\setcopyto');
         if okc and type(sct) == 'table' then sct.render(); end
+        if require('dlac\\gear\\serverpack').cap('gearPlanner') then
+            require('dlac\\ui\\plannerimport').render(M._plannerSaved);
+        end
     end
 
     -- Delete static (Manage... > Delete static): pick a row to arm it, then

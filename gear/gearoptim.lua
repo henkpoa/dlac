@@ -123,18 +123,6 @@ for _, grp in ipairs(ALIAS_GROUPS) do
     end
 end
 
--- "Negative-good" (lower-is-better) stats: gear stores a beneficial effect as a
--- NEGATIVE number -- e.g. "Damage Taken -15%" is stored as DT = -15, and taking
--- LESS damage is better. M.score negates these so a POSITIVE weight rewards a
--- negative (good) value and penalizes a positive (bad) one. Add a stat here (in
--- gear.lua's canonical spelling) whenever a NEGATIVE value is the beneficial one.
--- Future candidates once catalogued and stored that way: SongRecast (song recast
--- time), CureCastTime (cure casting time), SpellInterruptionRateDown -- reductions
--- not present in the gear yet.
-local NEGATIVE_GOOD_STATS = { "DT", "PDT", "MDT" };
-local NEGATIVE_GOOD = {};   -- lower(spelling) -> true (matched case-insensitively)
-for _, k in ipairs(NEGATIVE_GOOD_STATS) do NEGATIVE_GOOD[string.lower(k)] = true; end
-
 -- Build once: lower(stat) -> the exact spelling used in gear.lua. Lets a typed
 -- "accuracy" or "matk" normalize to the real "Accuracy" / "MATK" key, so weights
 -- and lookups are case-insensitive and match what the entries actually store.
@@ -185,14 +173,10 @@ local function canonStat(key)
 end
 M.canonStat = canonStat;
 
--- A 'Pet:'-prefixed spelling is negative-good exactly when its inner stat is:
--- Pet:PDT rides the same lower-is-better rule as PDT (the pet data stores
--- "damage taken -3%" as PDT = -3, same convention as master gear).
+-- The optimizer and the Equipped comparison use the same direction. statdefs
+-- resolves aliases, server overrides and the inner stat for Pet: keys.
 local function isNegativeGood(stat)
-    local lk = string.lower(canonStat(stat));
-    if NEGATIVE_GOOD[lk] then return true; end
-    local inner = string.match(lk, '^pet:(.+)$');
-    return inner ~= nil and NEGATIVE_GOOD[inner] == true;
+    return _sdok and type(stat) == 'string' and statDefs.get(stat).lowerBetter == true;
 end
 
 -- Value of one stat on a Stats table, alias-aware. Non-number values (booleans
@@ -700,7 +684,7 @@ end
 -- ---------------------------------------------------------------------------
 M._named      = M._named or {};        -- name -> weights table
 M._namedSlots = M._namedSlots or {};   -- name -> slot mask
-M._copyUndo   = M._copyUndo or {};     -- bindingKey -> { w = ..., s = ... }
+M._copyUndo   = M._copyUndo or {};     -- bindingKey -> { w = ..., s = ..., mode = ... }
 
 local function undoKey() return M._boundKey or '<none>'; end
 local function deepWeights(t)
@@ -714,6 +698,14 @@ local function deepMask(t)
     return c;
 end
 
+-- The first copy, clear or import owns the revert point for this session.
+local function rememberActiveWeights()
+    local key = undoKey();
+    if not M._copyUndo[key] then
+        M._copyUndo[key] = { w = deepWeights(M._weights), s = deepMask(M._slots), mode = M.weightsMode() };
+    end
+end
+
 -- Replace the ACTIVE tables' CONTENTS (they are aliases into _perSet entries,
 -- so identity must survive) with a copy of sw/sm; snapshot first for revert.
 -- Refused unbound: there is nothing to copy INTO without a set.
@@ -721,9 +713,7 @@ local function applyCopy(sw, sm)
     if M._boundKey == nil then return false, 'no set selected'; end
     if sw == nil then return false, 'no such weights source'; end
     if sw == M._weights then return false, 'that is already the active table'; end
-    if M._copyUndo[undoKey()] == nil then
-        M._copyUndo[undoKey()] = { w = deepWeights(M._weights), s = deepMask(M._slots) };
-    end
+    rememberActiveWeights();
     for k in pairs(M._weights) do M._weights[k] = nil; end
     for k, w in pairs(sw) do M._weights[k] = { perUnit = w.perUnit, cap = w.cap }; end
     if sm ~= nil and sm ~= M._slots then
@@ -871,7 +861,7 @@ function M.revertCopiedWeights()
     for k, w in pairs(u.w) do M._weights[k] = { perUnit = w.perUnit, cap = w.cap }; end
     for k in pairs(M._slots) do M._slots[k] = nil; end
     for k, v in pairs(u.s) do M._slots[k] = v; end
-    M.setWeightsMode('points');
+    M.setWeightsMode(u.mode or 'points');
     return true;
 end
 
@@ -883,9 +873,7 @@ end
 function M.clearAllWeights()
     if ensureWeightsLoaded ~= nil then ensureWeightsLoaded(); end
     if M._boundKey == nil then return false, 'no set selected'; end
-    if M._copyUndo[undoKey()] == nil then
-        M._copyUndo[undoKey()] = { w = deepWeights(M._weights), s = deepMask(M._slots) };
-    end
+    rememberActiveWeights();
     for k in pairs(M._weights) do M._weights[k] = nil; end
     M.setWeightsMode('points');
     return true;
@@ -897,23 +885,49 @@ end
 -- pre-first-copy snapshot so "This set (revert)" undoes a mis-paste. Stats
 -- canonicalize via canonStat; build-slot marks are untouched (the paste
 -- carries none). Returns (true, statCount) or (false, why).
-function M.importSetWeights(statmap)
-    if ensureWeightsLoaded ~= nil then ensureWeightsLoaded(); end
-    if M._boundKey == nil then return false, 'no set selected'; end
-    if type(statmap) ~= 'table' or next(statmap) == nil then return false, 'nothing to import'; end
-    if M._copyUndo[undoKey()] == nil then
-        M._copyUndo[undoKey()] = { w = deepWeights(M._weights), s = deepMask(M._slots) };
-    end
-    for k in pairs(M._weights) do M._weights[k] = nil; end
+local function replacePoints(target, statmap)
+    for k in pairs(target) do target[k] = nil; end
     local n = 0;
     for k, w in pairs(statmap) do
         if type(k) == 'string' and type(w) == 'table' and type(w.perUnit) == 'number' then
-            M._weights[canonStat(k)] = { perUnit = w.perUnit,
+            target[canonStat(k)] = { perUnit = w.perUnit,
                 cap = (type(w.cap) == 'number' and w.cap > 0) and w.cap or nil };
             n = n + 1;
         end
     end
+    return n;
+end
+
+function M.importSetWeights(statmap)
+    if ensureWeightsLoaded ~= nil then ensureWeightsLoaded(); end
+    if M._boundKey == nil then return false, 'no set selected'; end
+    if type(statmap) ~= 'table' or next(statmap) == nil then return false, 'nothing to import'; end
+    rememberActiveWeights();
     M.setWeightsMode('points');
+    return true, replacePoints(M._weights, statmap);
+end
+
+-- From any job, with no change of editor binding. Keep the table alive for
+-- open editors and keep both the build-slot mask and Set Type. Empty plans
+-- never reach this writer and leave even a priority-mode set untouched.
+function M.importWeightsFor(job, name, statmap, before)
+    if type(statmap) ~= 'table' or not next(statmap) or not before then return false, 'no planned weights'; end
+    ensureWeightsLoaded();
+    local key = job .. '|' .. name;
+    local original, mode = M._perSet[key], M._modePerSet[key];
+    local target = original or {};
+    local prior = deepWeights(target);
+    M._perSet[key], M._modePerSet[key] = target, nil;
+    local n = replacePoints(target, statmap);
+    local called, ok, reason = pcall(M.saveWeights, before);
+    if not called or not ok then
+        replacePoints(target, prior);
+        M._perSet[key], M._modePerSet[key] = original, mode;
+        return false, called and reason or tostring(ok);
+    end
+    if not M._copyUndo[key] then
+        M._copyUndo[key] = { w = prior, s = deepMask(M._slotsPerSet[key] or M.defaultSlotMask()), mode = mode };
+    end
     return true, n;
 end
 
@@ -1210,7 +1224,7 @@ end
 -- penalty stat still lowers the score; there is no lower bound. No weight cap
 -- means the stat is purely linear.
 --
--- Exception: "negative-good" stats (see NEGATIVE_GOOD -- DT/PDT/MDT) have their
+-- Exception: "negative-good" stats (statdefs.lowerBetter) have their
 -- value NEGATED before scoring, because gear stores their benefit as a negative
 -- (DT -15%). So a positive weight on DT rewards -DT and penalizes +DT, and the cap
 -- clamps the negated (goodness) value. Nothing else about stats is changed.
@@ -2912,10 +2926,12 @@ local function liveWeightsData()
              prioNamed = M._prioNamed };
 end
 
-function M.saveWeights()
+function M.saveWeights(before)
     local path = M.weightsPath();
     if path == nil then return false, 'profile path unavailable (not logged in?)'; end
-    if not writeTextFile(path, renderWeightsFileText(liveWeightsData())) then
+    local text = renderWeightsFileText(liveWeightsData());
+    if before then return require('dlac\\lib\\safewrite').replaceSnapshot(before, path, text); end
+    if not writeTextFile(path, text) then
         return false, 'could not write ' .. tostring(path);
     end
     return true, path;

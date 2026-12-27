@@ -162,8 +162,9 @@ M.list = {
     { key = 'LightStaffBonus',   label = 'Light Staff',   section = 'Magic' },
     { key = 'DarkStaffBonus',    label = 'Dark Staff',    section = 'Magic' },
     { key = 'DrainAspirPotency', label = 'Drain/Aspir', section = 'Magic', percent = true },   -- DRK
-    { key = 'SongCastTime',      label = 'Song Cast Time-', section = 'Magic', percent = true, lowerBetter = true },   -- BRD; low = faster
-    { key = 'CureCastTime',      label = 'Cure Cast Time-', section = 'Magic', percent = true, lowerBetter = true },   -- WHM
+    -- Both catalogs store these reductions as positive amounts saved.
+    { key = 'SongCastTime',      label = 'Song Cast Time-', section = 'Magic', percent = true },
+    { key = 'CureCastTime',      label = 'Cure Cast Time-', section = 'Magic', percent = true },
     { key = 'WaltzPotency',      label = 'Waltz Pot.',  section = 'Magic', percent = true },   -- DNC
     { key = 'CurePotencyReceived',    label = 'Cure Rcvd',    section = 'Magic', percent = true },
     { key = 'CurePotencyII',          label = 'Cure Pot. II', section = 'Magic', percent = true },
@@ -184,9 +185,9 @@ M.list = {
     { key = 'WhiteMagicCast', label = 'White Cast Time-', section = 'Magic', percent = true, lowerBetter = true },
     { key = 'DarkMagicCast', label = 'Dark Cast Time-', section = 'Magic', percent = true, lowerBetter = true },
     { key = 'SummoningMagicCast', label = 'Summon Cast Time-', section = 'Magic' },   -- VERIFY: stores +1, likely seconds reduced (positive-good)
-    { key = 'SpiritCastReduction', label = 'Spirit Cast Time-', section = 'Magic', lowerBetter = true },   -- SMN spirit avatars
+    { key = 'SpiritCastReduction', label = 'Spirit Cast Time-', section = 'Magic' },   -- SMN spirit avatars
     { key = 'GrimoireCastTime', label = 'Grimoire Cast Time-', section = 'Magic', percent = true, lowerBetter = true },   -- SCH; stored negative
-    { key = 'WhiteMagicCost', label = 'White MP Cost-', section = 'Magic', lowerBetter = true },   -- VERIFY: one item stores 300, scale unclear (/100?)
+    { key = 'WhiteMagicCost', label = 'White MP Cost-', section = 'Magic' },   -- VERIFY: one item stores 300, scale unclear (/100?)
     { key = 'NoSpellMPDepletion', label = 'Occ. 0 MP', section = 'Magic', percent = true },   -- proc: spell costs no MP
     { key = 'CureToMP', label = 'Cure->MP', section = 'Magic', percent = true },   -- % of cure amount returned as MP
     { key = 'CursnaBonus', label = 'Cursna+', section = 'Magic' },   -- Cursna success on others
@@ -382,8 +383,8 @@ M.list = {
     { key = 'TreasureHunter', label = 'TH',      section = 'Misc' },   -- THF
     { key = 'Steal',          label = 'Steal',   section = 'Misc' },   -- THF
     { key = 'Recycle',        label = 'Recycle', section = 'Misc', percent = true },   -- RNG, conserve ammo
-    { key = 'BloodPactDelay',   label = 'BP Delay',   section = 'Misc', lowerBetter = true },   -- SMN
-    { key = 'PerpetuationCost', label = 'Perp. Cost', section = 'Misc', lowerBetter = true },   -- SMN
+    { key = 'BloodPactDelay',   label = 'BP Delay',   section = 'Misc' },   -- SMN
+    { key = 'PerpetuationCost', label = 'Perp. Cost', section = 'Misc' },   -- SMN
     { key = 'BloodPactDamage',  label = 'BP Dmg',     section = 'Misc', percent = true },   -- SMN
     -- SMN per-element avatar perpetuation affinity (Fire Affinity Perp +N on items).
     { key = 'FireAffinityPerp',    label = 'Fire Aff.',    section = 'Misc' },
@@ -437,7 +438,7 @@ M.list = {
     { key = 'SynthSuccessBonecraft', label = 'Bone Success', section = 'Misc', percent = true },
     { key = 'SynthSuccessAlchemy', label = 'Alch. Success', section = 'Misc', percent = true },
     { key = 'SynthSuccessCooking', label = 'Cook Success', section = 'Misc', percent = true },
-    { key = 'BloodPactDelayII', label = 'BP Delay II', section = 'Misc', lowerBetter = true },   -- 2nd pool, sits with BloodPactDelay
+    { key = 'BloodPactDelayII', label = 'BP Delay II', section = 'Misc' },   -- 2nd pool, sits with BloodPactDelay
 
     -- ---- Ability (JA / trait / song enhancers; new section, approved 2026-07-14) ----
     -- WAR
@@ -713,7 +714,8 @@ function M.get(key)
         local inner = petInner(key);
         if inner ~= nil then
             local ie = M.get(inner);
-            return { key = 'Pet:' .. ie.key, label = 'Pet: ' .. (ie.label or ie.key), section = 'Pet' };
+            return { key = 'Pet:' .. ie.key, label = 'Pet: ' .. (ie.label or ie.key), section = 'Pet',
+                lowerBetter = ie.lowerBetter };
         end
     end
     return e or { key = key, label = key, section = 'Misc' };

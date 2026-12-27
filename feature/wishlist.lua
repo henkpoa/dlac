@@ -81,12 +81,21 @@ end
 -- Append a link to a list unless an identical one is already there. Returns the
 -- list and whether anything changed -- pure, so the dedupe rule is testable
 -- without a character or disk.
-function M.addLinkTo(links, job, set)
+function M.addLinkTo(links, job, set, copies)
     links = (type(links) == 'table') and links or {};
     if type(job) ~= 'string' or job == '' then return links, false; end
     local want = { job = job, set = (type(set) == 'string' and set ~= '') and set or nil };
+    if copies == 2 then want.copies = 2; end
     for _, l in ipairs(links) do
-        if M.sameLink(l, want) then return links, false; end
+        if M.sameLink(l, want) then
+            -- A manual link has no quantity. Leave the plan's requirement
+            -- alone unless a new plan for the same set supplies one.
+            if copies and l.copies ~= want.copies then
+                l.copies = want.copies;
+                return links, true;
+            end
+            return links, false;
+        end
     end
     links[#links + 1] = want;
     return links, true;
@@ -105,7 +114,7 @@ function M.fromRaw(t)
             if type(e.links) == 'table' then
                 for _, l in ipairs(e.links) do
                     if type(l) == 'table' and type(l.job) == 'string' and l.job ~= '' then
-                        M.addLinkTo(links, l.job, l.set);
+                        M.addLinkTo(links, l.job, l.set, l.copies);
                     end
                 end
             end
@@ -138,7 +147,8 @@ function M.serialize(entries)
         local parts = {};
         for _, l in ipairs(e.links or {}) do
             parts[#parts + 1] = (l.set ~= nil and l.set ~= '')
-                and string.format('{ job = %q, set = %q }', tostring(l.job), tostring(l.set))
+                and string.format('{ job = %q, set = %q%s }', tostring(l.job), tostring(l.set),
+                    l.copies == 2 and ', copies = 2' or '')
                 or  string.format('{ job = %q }', tostring(l.job));
         end
         out[#out + 1] = string.format('  [%d] = { name = %q, note = %q, links = { %s } },\n',
@@ -146,6 +156,22 @@ function M.serialize(entries)
     end
     out[#out + 1] = '}\n';
     return table.concat(out);
+end
+
+-- Prepare one import in memory. Keep notes and unrelated links. Writing one
+-- complete file makes the whole list recoverable if the weights write fails.
+function M.planLinks(existing, items, job, name)
+    local entries, added, linked = M.fromRaw(existing), 0, 0;
+    for _, item in ipairs(items) do
+        local e = entries[item.id];
+        if not e then
+            e = { id = item.id, name = item.name, note = '', links = {} };
+            entries[item.id], added = e, added + 1;
+        end
+        local _, changed = M.addLinkTo(e.links, job, name, item.copies);
+        if changed then linked = linked + 1; end
+    end
+    return M.serialize(entries), added, linked;
 end
 
 -- ---------------------------------------------------------------------------
@@ -310,6 +336,15 @@ end
 -- ownedcache is required HERE, lazily, and not at the top of the file: the
 -- engine seam below must be reachable without dragging the bag scanner into a
 -- rebuild that has no use for it.
+-- One pair serves every linked set that needs it. Removing the last
+-- two-copy link restores ordinary single-copy tracking.
+function M.required(entry)
+    for _, link in ipairs((entry and entry.links) or {}) do
+        if link.copies == 2 then return 2; end
+    end
+    return 1;
+end
+
 function M.isOwned(id)
     id = tonumber(id);
     if id == nil then return false; end
@@ -317,7 +352,7 @@ function M.isOwned(id)
     if oc == nil or type(oc.totals) ~= 'function' then return false; end
     local ok, t = pcall(oc.totals);
     if not ok or type(t) ~= 'table' then return false; end
-    return (t[id] or 0) >= 1;
+    return (t[id] or 0) >= M.required(M.entries[id]);
 end
 
 -- Which entries just FLIPPED into owned since the last call. Session-only state
@@ -329,6 +364,13 @@ local _seenOwned, _primed = {}, false;
 function M.newlyOwned()
     M.load();
     local fresh = {};
+    -- The packet debounce can finish before the bag cache's next heartbeat.
+    -- Read one fresh inventory for the whole list or a quiet last pickup can
+    -- stay invisible until the next inventory packet.
+    if next(M.entries) then
+        local oc = try('dlac\\gear\\ownedcache');
+        if oc and oc.resetCache then oc.resetCache(); end
+    end
     for id, e in pairs(M.entries) do
         local own = M.isOwned(id);
         if own and _primed and not _seenOwned[id] then fresh[#fresh + 1] = e; end
@@ -339,6 +381,12 @@ function M.newlyOwned()
 end
 
 function M._resetSeen() _seenOwned, _primed = {}, false; end   -- test seam
+
+function M.afterImport(missing)
+    M.load(true);
+    if not _primed then M.newlyOwned(); end
+    for _, item in ipairs(missing) do _seenOwned[item.id] = nil; end
+end
 
 -- ---------------------------------------------------------------------------
 -- Engine seam

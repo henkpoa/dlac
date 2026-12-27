@@ -12855,3 +12855,22 @@ The [Bard planner](design/ascensionxi-bard.md) groups listeners by
 party. With three or more Bards and a Support, each pick reserves
 that listener's position. Other columns show the song in its singer's
 colour. Your own name has a gold underline.
+
+## 2026-12-27 · AscensionXI Gear Planner (2026.12.27c)
+
+AXI-284 adds a one-way import under Sets → Manage. Read
+[the release notes](gear-planner.md) before comparing old scores. The
+website emits a bounded version 1 literal. Only the AscensionXI pack
+advertises gearPlanner. The importer resolves IDs, checks the destination
+profile and previews slots before writing. A weightless plan leaves tuning
+alone. Wishlist links can require two copies. The pickup event refreshes
+the ownership count because the gear cache can otherwise outlive the
+notification debounce. The fishing lookup also marks quest-only encounters.
+
+Scoring follows the stored direction shared with Equipped on all packs.
+The general pasted-table reader has an instruction budget. Planner text
+uses the restricted literal reader even when hooks are available.
+Run tests/gear_planner.lua, tests/run_tests.lua and tests/smoke_ui.lua.
+The AscensionXI repository contains the matching export, launcher pin,
+generation inputs and the release procedure in
+documentation/custom/dlac-gear-planner-release.md.

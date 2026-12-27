@@ -538,7 +538,8 @@ local function renderForecast(model, setup, db, fid, state, availW, oc)
                 tip[#tip + 1] = #names == 0 and 'Only eligible fish' or 'Also eligible: ' .. table.concat(names, ', ');
             elseif r.blocked then tip[#tip + 1] = 'Check your skill and required key item.';
             elseif not r.item then tip[#tip + 1] = 'Waiting for skill, rod, clock or key item information.'; end
-            if r.mob then tip[#tip + 1] = 'Possible monster: ' .. (r.mob.n or '?'); end
+            if r.mob then tip[#tip + 1] = 'Possible monster: ' .. (r.mob.n or '?')
+                .. ((r.mob.quest or 0) ~= 0 and ' (quest required)' or ''); end
             tip[#tip + 1] = copiedRow == r.url and os.time() - copiedAt < 3 and 'Wiki link copied' or r.url;
             imgui.SetTooltip(esc(table.concat(tip, '\n')));
         end
@@ -823,8 +824,9 @@ function M.renderTargetBody(deps, availW)
                         tip[#tip + 1] = 'also bites here: ' .. table.concat(names, ', ');
                     end
                     if row.mob ~= nil then
-                        tip[#tip + 1] = string.format('a MONSTER can take this bait here: %s%s',
-                            row.mob.n or '?', (row.mob.nm or 0) ~= 0 and ' (NM)' or '');
+                        tip[#tip + 1] = string.format('a MONSTER can take this bait here: %s%s%s',
+                            row.mob.n or '?', (row.mob.nm or 0) ~= 0 and ' (NM)' or '',
+                            (row.mob.quest or 0) ~= 0 and ' (quest required)' or '');
                     end
                     tip[#tip + 1] = string.format('click: make %s the target with THIS bait', f.n);
                     imgui.SetTooltip(table.concat(tip, '\n'));

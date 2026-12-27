@@ -1142,6 +1142,8 @@ check('G12 past maxLevel: banded item takes over', gMax.TP and gMax.TP.Body, 'La
 --    budget to the piece that brings the most ALONGSIDE it, prefer EMPTY on
 --    ties, and respect paired-slot conflicts.
 -- ---------------------------------------------------------------------------
+-- The score direction comes from the same definitions as the Equipped tab.
+package.preload['dlac\\gear\\statdefs'] = function() return dofile('gear/statdefs.lua'); end;
 local optim = dofile('gear/gearoptim.lua');
 local W = {
     Haste      = { perUnit = 100, cap = 5 },
@@ -30724,9 +30726,10 @@ end)();
     for _, id in ipairs({ 'bst-helper', 'bludex', 'future' }) do
         check('FGT22c ascensionxi: Job helper not listed ' .. id, fg4.jobHelperEnabled(id), false);
     end
-    check('FGT23 ascensionxi: lockstyle, hobby bar, macro book and teleports enabled in menu', (function()
+    check('FGT23 ascensionxi: lockstyle, hobby bar, macro book, teleports and Wishlist enabled in menu', (function()
+        local enabled = { lockstyle = true, hobbybar = true, macrobook = true, teleports = true, wishlist = true };
         for _, r in ipairs(fg4.MENU) do
-            if fg4.menuEnabled(r.key) ~= (r.key == 'lockstyle' or r.key == 'hobbybar' or r.key == 'macrobook' or r.key == 'teleports') then return r.key; end
+            if fg4.menuEnabled(r.key) ~= (enabled[r.key] == true) then return r.key; end
         end
         return true;
     end)(), true);

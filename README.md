@@ -43,6 +43,7 @@ under [Everyday DLAC](#everyday-dlac-on-both-servers) works just the same.
 | Job Helpers | ✅ WHM, PLD, DNC | ✅ BLU (Bludex) |
 | Installed and kept up to date by the launcher | ✅ | download the ZIP |
 | [Gear Vault](#gear-vault) | ✅ | — |
+| [Gear Planner import](#gear-planner-import) | ✅ | — |
 | [AutoAcc](#autoacc) | ✅ | — |
 | [Crafting gear for Nexus](#more-with-the-servers-own-numbers) | ✅ | — |
 | Fish, digs and gathered items moved to your Mog Case or Satchel | ✅ | — |
@@ -76,6 +77,21 @@ DLAC is the easiest way to use your Gear Vault. You need The Deeper Room done fi
   <img src="docs/img/readme/02-gear-vault.png" alt="The Gear Vault tab" width="760"><br>
   <sub>(1) wardrobe space, Sync, Search and options, (2) this job's Mog Wardrobe layout, (3) Vault and Inventory, (4) everything you've stored.</sub>
 </p>
+
+### Gear Planner import
+
+1. In the [Gear Planner](https://www.ascensionffxi.com/gear-planner), pick a job,
+   name your set and choose **Copy for DLAC**.
+2. In DLAC, open **Sets → Manage... → Import from Gear Planner...**.
+   Paste the text and choose **Preview**. Check the job, set name and missing items.
+3. Choose whether to include Main, Sub and Range. These start off. Ammo is
+   independent. Confirm to create the set or replace only the listed slots.
+
+The plan is a one-time copy. Missing items appear in **Wishlist**. A set
+that calls for two identical rings or earrings stays incomplete until you
+own both. A weapon you left out stays on the Wishlist without being
+added to the set. Imported weights belong to this set. A plan with no
+weights keeps the set's current weights and mode.
 
 ### AutoAcc
 
@@ -166,6 +182,12 @@ rules that wear them. Nothing happens until you put gear in them.
    **Tp_Default**, and you have a fighting set too.
 
 ### Sets
+
+**Scoring update in 2026.12.27c, all servers.** If you used negative
+weights to favor lower damage taken, delay, recast time or casting time,
+review those weights. Positive weights now favor lower values where
+Equipped marks them as better. Your saved numbers stay the same.
+See the [affected stats and examples](docs/gear-planner.md).
 
 <p align="center">
   <img src="docs/img/readme/05-sets.png" alt="The Sets tab" width="760">

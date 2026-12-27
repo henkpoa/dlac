@@ -67,7 +67,58 @@ end
 -- `{ Key = {...}, ... }` table, or bare `Key = {...}, ...` lines (wrapped in braces). We try the
 -- shape the leading character suggests first, then the other, so a leading comment or an
 -- unexpected wrapping still resolves. Returns (table | nil, errString).
-local function evalTable(text)
+-- The website emits only short quoted strings, numbers, field names and
+-- table punctuation. Reject calls, methods, expressions and comments before
+-- compiling that format. Quoted delimiters in an item name are ordinary data.
+local function plainTable(text)
+    local i, depth = 1, 0;
+    while i <= #text do
+        local c = text:sub(i, i);
+        if c == '"' or c == "'" then
+            i = i + 1;
+            while i <= #text and text:sub(i, i) ~= c do
+                i = i + (text:sub(i, i) == '\\' and 2 or 1);
+            end
+        elseif c == '{' then
+            depth = depth + 1;
+            if depth > 16 then return false; end
+        elseif c == '}' then
+            depth = depth - 1;
+        elseif c:match('[%w_%s,;=]') then
+            -- field, number or separator
+        elseif c == '-' or c == '.' or c == '+' then
+            if not text:sub(i + 1, i + 1):match('%d') then return false; end
+        elseif c ~= ']' and not (c == '[' and text:sub(i + 1, i + 1):match('["\']')) then
+            return false;
+        end
+        i = i + 1;
+    end
+    return depth == 0;
+end
+
+local function limitedCall(chunk, plain)
+    if not debug or not debug.gethook or not debug.sethook then
+        if plain then return pcall(chunk); end
+        return false, 'instruction limit unavailable, paste a literal table';
+    end
+    -- LuaJIT traces can bypass a count hook. Keep just the temporary chunk
+    -- and its child functions interpreted. Never change the global JIT mode.
+    if jit and jit.off then jit.off(chunk, true); end
+    local prev, mask, count = debug.gethook();
+    if prev ~= nil and type(prev) ~= 'function' then
+        if plain then return pcall(chunk); end
+        return false, 'cannot install a paste limit over an external hook';
+    end
+    debug.sethook(function() error('paste instruction limit exceeded', 0); end, '', 100000);
+    local ok, ret = pcall(chunk);
+    if prev then debug.sethook(prev, mask, count); else debug.sethook(); end
+    return ok, ret;
+end
+
+local function evalTable(text, literalsOnly)
+    if type(text) ~= 'string' or #text > 256 * 1024 then return nil, 'paste size limit is 256 KiB'; end
+    local plain = plainTable(text);
+    if literalsOnly and not plain then return nil, 'expected a literal Gear Planner table'; end
     local trimmed = (text:gsub('^%s+', ''));
     local braced = 'return {\n' .. text .. '\n}';       -- bare assignments -> a table constructor
     local whole  = 'return ' .. text;                   -- an already-braced table
@@ -80,7 +131,7 @@ local function evalTable(text)
         local chunk, cerr = compile(code, makeEnv());
         local err;
         if chunk ~= nil then
-            local ok, ret = pcall(chunk);
+            local ok, ret = limitedCall(chunk, plain);
             if ok and type(ret) == 'table' then return ret, nil; end
             err = ok and 'the text did not evaluate to a table' or tostring(ret);
         else

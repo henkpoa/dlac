@@ -16,6 +16,7 @@ return {
     -- shut by construction.
     caps = {
         wearMainJobOnly = true,   -- LSB equip eligibility: sub never widens
+        gearPlanner      = true,   -- Gear Planner clipboard format v1
     },
 
     const = {
