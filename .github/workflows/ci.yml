@@ -123,6 +123,7 @@ jobs:
           lua5.4 tests/ascensionxi_protection.lua
           lua5.4 tests/fishing_movement.lua
           lua5.4 tests/queued_ranged.lua
+          lua5.4 tests/queued_spell.lua
 
       - name: AscensionXI ascension packet regression
         run: lua5.4 tests/ascensionxi_ascension.lua

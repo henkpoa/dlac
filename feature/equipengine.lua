@@ -305,6 +305,7 @@ end
 
 M.state = {
     action     = nil,    -- { Type, Resource, Target, Completion, route }
+    spellRequest = nil, -- AXI spell waiting for native start, then for finish or interruption
     rangedRequest = nil, -- request context survives the fallback until native start/cancel
     rangedInFlight = false, -- a finish belongs to the current shot, not its queued successor
     petAction  = nil,    -- pet timing (0x028-driven)
@@ -341,9 +342,8 @@ local function nativeOn()
 end
 M.nativeOn = nativeOn;
 
--- Only AscensionXI has the server-side one-shot queue. Other packs retain
--- their existing action lifetime and ignore native ranged-start packets.
-local function queuedRangedOn()
+-- Only AscensionXI uses the spell and ranged queues.
+local function axiQueuesOn()
     local ok, pack = pcall(require, 'dlac\\gear\\serverpack');
     return ok and type(pack) == 'table' and type(pack.active) == 'function' and pack.active() == 'ascensionxi';
 end
@@ -806,6 +806,48 @@ local function actionResource(route, actionId)
     return res;
 end
 
+-- A queued spell can start after the resource-based fallback has expired.
+-- Keep its context separately for a bounded wait behind a job ability.
+-- A confirmed cast ends on the player's matching 0x028. Its longer timeout
+-- is only a safeguard against losing the result.
+local function currentSpell(now)
+    local spell = M.state.spellRequest;
+    if spell and (now > spell.expires or not axiQueuesOn()) then
+        M.state.spellRequest = nil;
+        if M.state.action == spell then M.state.action = nil; end
+        return nil;
+    end
+    return spell;
+end
+
+local function handleSpellResult(a, data)
+    local now = os.clock();
+    local spell = currentSpell(now);
+    if not spell then return false; end
+
+    -- MagicStart (including interrupts) carries the id in the first
+    -- target result. MagicFinish carries it in the command argument.
+    local start = a.actionType == 8 and M.bitsAt(data, 0, 213, 17) == spell.spellId;
+    local finish = a.actionType == 4 and M.bitsAt(data, 10, 6, 16) == spell.spellId;
+    if finish or (start and a.interrupted) then
+        M.state.spellRequest = nil;
+        if M.state.action == spell then M.state.action = nil; end
+        return true;
+    end
+    if start and not spell.casting then
+        spell.casting = true;
+        local base = (spell.Resource and spell.Resource.CastTime or 0) * 0.25;
+        spell.expires = now + math.max(30, 2 * base + 5);
+        spell.Completion = spell.expires;
+        if M.state.action ~= spell then
+            M.state.action = spell;
+            M.fireEvent(spell.route.mid, spell.route.midStyle, spell);
+        end
+    end
+    -- An earlier action can finish while this spell is still queued.
+    return M.state.action == spell;
+end
+
 -- One blocked 0x01A, as a string. Fires pre -> reinject -> mid.
 function M.handleAction(str)
     local a = M.parseAction(str);
@@ -815,22 +857,52 @@ function M.handleAction(str)
         return;
     end
     local now = os.clock();
+    local spell = currentSpell(now);
+    if spell and spell.casting then
+        -- AXI rejects other actions during an active cast. Pass the input
+        -- through, but do not replace the gear the spell will land in.
+        reinject(0x1A, str);
+        return;
+    end
+    local previous = M.state.action;
+    if route.type ~= 'Ability' then M.state.spellRequest = nil; end
     local res = actionResource(route, a.actionId);
     M.state.action = {
         Type = route.type, route = route, Resource = res, Target = a.target,
         Completion = M.completionOf(route, res ~= nil and res.CastTime or nil, M.SETTINGS, now),
     };
-    M.state.rangedRequest = queuedRangedOn() and route.type == 'Ranged' and M.state.action or nil;
+    M.state.rangedRequest = axiQueuesOn() and route.type == 'Ranged' and M.state.action or nil;
     M.fireEvent(route.pre, route.preStyle, M.state.action);
     reinject(0x1A, str);
     if route.mid ~= nil then
         M.state.action.Completion = M.completionOf(route, res ~= nil and res.CastTime or nil, M.SETTINGS, os.clock());
+        if route.type == 'Spell' and axiQueuesOn() then
+            local request = M.state.action;
+            request.spellId = a.actionId;
+            -- Two seconds of queue time plus a tick and transit. A job
+            -- ability ahead gets its own three-second window and animation.
+            local behindAbility = previous and previous.Type == 'Ability';
+            request.Completion = math.max(request.Completion, now + (behindAbility and 7 or 3));
+            request.expires = math.max(request.Completion, now + 12);
+            M.state.spellRequest = request;
+        end
         M.fireEvent(route.mid, route.midStyle, M.state.action);
+    elseif route.type == 'Ability' and spell and previous == spell then
+        -- An ability pressed after a queued spell waits behind it. Restore
+        -- Midcast now, since Quick Magic can finish on the start tick.
+        M.state.action = spell;
+        M.fireEvent(spell.route.mid, spell.route.midStyle, spell);
     end
 end
 
 -- One blocked 0x037 (item use).
 function M.handleItemUse(str)
+    local spell = currentSpell(os.clock());
+    if spell and spell.casting then
+        reinject(0x37, str);
+        return;
+    end
+    M.state.spellRequest = nil;
     M.state.rangedRequest = nil;
     local u = M.parseItemUse(str);
     local now = os.clock();
@@ -855,6 +927,7 @@ end
 -- (resend-deduped), then run Default when idle. Mirrors HandleOutgoingChunk.
 function M.handleOutgoingChunk(e)
     local now = os.clock();
+    currentSpell(now);
     if M.state.action ~= nil and M.state.action.Completion < now then
         M.state.action = nil;
     end
@@ -981,7 +1054,8 @@ function M.isEncumbered(equipIdx)
 end
 
 function M.handleIncoming(e)
-    if (e.id == 0x00A or e.id == 0x00B) and queuedRangedOn() then
+    if (e.id == 0x00A or e.id == 0x00B) and axiQueuesOn() then
+        M.state.spellRequest = nil;
         M.state.rangedRequest = nil;
         M.state.rangedInFlight = false;
         M.state.action = nil;
@@ -1004,7 +1078,8 @@ function M.handleIncoming(e)
             myId = AshitaCore:GetMemoryManager():GetParty():GetMemberServerId(0);
         end);
         if myId ~= nil and a.userId == myId then
-            local queuedRanged = queuedRangedOn();
+            if handleSpellResult(a, e.data) then return; end
+            local queuedRanged = axiQueuesOn();
             if not queuedRanged then
                 M.state.rangedRequest = nil;
                 M.state.rangedInFlight = false;
