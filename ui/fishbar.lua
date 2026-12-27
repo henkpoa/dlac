@@ -79,6 +79,7 @@ end
 -- target changes or the item vanishes), AUTO hands the slot back.
 -- ---------------------------------------------------------------------------
 local function riskTag(v)
+    if v.itemExcluded then return 'item excluded'; end
     if v.needs then return string.format('need +%d Fishing', v.needs); end
     if v.ok then return 'SAFE'; end
     local parts = {};
@@ -165,7 +166,9 @@ local function baitPopup()
     if db ~= nil and counts ~= nil then
         imgui.Separator();
         local affine, shownAffine = {}, 0;   -- baits the target actually bites, popup top
-        if tid ~= nil then
+        local any = db.curves and fcalc.anyBait(tid, fw.getRod());
+        if any then imgui.TextDisabled('Item draw: any bait');
+        elseif tid ~= nil then
             for _, e in ipairs(fcalc.baitsFor(tid)) do
                 if (counts[e.id] or 0) > 0 then
                     affine[e.id] = true;
@@ -186,7 +189,7 @@ local function baitPopup()
         table.sort(rest, function(a, b) return ((a.bait or {}).n or '') < ((b.bait or {}).n or ''); end);
         if #rest > 0 and shownAffine > 0 then imgui.Separator(); end
         for _, e in ipairs(rest) do
-            local warn = (tid ~= nil) and '  -- target will NOT bite this' or '';
+            local warn = (tid ~= nil and not any) and '  -- target will NOT bite this' or '';
             if imgui.Selectable(string.format('%s x%d%s##fbbait%d',
                     itemName(e.id, (e.bait or {}).n), counts[e.id], warn, e.id)) then
                 fw.setBait(e.id);

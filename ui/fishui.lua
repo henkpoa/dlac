@@ -477,6 +477,86 @@ end
 -- total) instead of being passed down from the panel, so the body has ONE
 -- contract for every caller and the panel keeps none of its state.
 -- ---------------------------------------------------------------------------
+-- A server can provide a conditional fish roll and exact water links.
+-- The other packs retain their original isolation picker below.
+local copiedRow, copiedAt;
+local function renderForecast(model, setup, db, fid, state, availW, oc)
+    local f = db.fish[fid];
+    local rows = model.rows(db, fcalc, fid, setup);
+    imgui.Spacing();
+    if f.item then
+        coloredLine(COL_TEXT, model.itemNote(fid, f, setup.rodId));
+        coloredLine(COL_DIM, 'Separate item roll. No Fishing Points or skill-ups.');
+    else
+        if not setup.skill then coloredLine(COL_WARN, 'Waiting for your Fishing skill.');
+        elseif not setup.rod then coloredLine(COL_WARN, 'Select an owned rod to compare fish rolls.');
+        elseif not setup.time then coloredLine(COL_WARN, 'Waiting for the Vana\'diel clock.');
+        else
+            local time = setup.time;
+            coloredLine(COL_TEXT, string.format('Fish roll  |  %s  |  skill %d  |  %02d:00  %s  M%d%s',
+                setup.rod.n, setup.skill, time.hour, time.phase, time.month, setup.puffin and '  |  Puffin' or ''));
+        end
+        coloredLine(COL_DIM, 'Share among eligible fish in stocked water with your best owned gear.');
+        coloredLine(COL_DIM, 'Even 100% can mean no bite, an item, a monster or a lost catch.');
+        if setup.rodId == 19321 then
+            coloredLine(COL_DIM, 'Ebisu +1 guarantees an eligible bite. Quests and charts have separate rules.');
+        end
+    end
+    coloredLine(COL_DIM, 'Click a row to target. Right-click to copy its wiki water link.');
+    local nShow = state.showAllIso and #rows or math.min(#rows, 10);
+    for i = 1, nShow do
+        local r = rows[i];
+        local place = r.zoneName .. (r.areaName and r.areaName ~= 'Whole Zone' and (' - ' .. r.areaName) or '');
+        local bait = r.baitName .. string.rep('*', r.power);
+        local value = r.item and 'Item' or r.blocked and 'Locked' or r.share and string.format('%.1f%%', r.share) or '--';
+        local x = math.max(110, availW - 208);
+        -- Keep the selectable and all visible columns on one line. The
+        -- hover text always includes the full zone and water names.
+        local short = place;
+        if imgui.CalcTextSize(short) + 94 > x then
+            local limit = #short;
+            repeat
+                limit = limit - 1;
+                short = place:sub(1, limit) .. '...';
+            until limit <= 1 or imgui.CalcTextSize(short) + 94 <= x;
+        end
+        imgui.PushID('iso' .. i);
+        local picked = imgui.Selectable('##isorow', false, (ImGuiSelectableFlags_None or 0), { 0, 20 });
+        if imgui.IsItemClicked(1) and type(imgui.SetClipboardText) == 'function' then
+            imgui.SetClipboardText(r.url);
+            copiedRow, copiedAt = r.url, os.time();
+        end
+        if imgui.IsItemHovered() then
+            local tip = { place };
+            if r.bait then
+                tip[#tip + 1] = string.format('%s (affinity %d/3)%s', r.baitName, r.power,
+                    owned(oc, r.bait) and ' - owned' or ' - not in your bags');
+            end
+            if r.share then
+                local names = {};
+                for _, other in ipairs(r.others) do names[#names + 1] = db.fish[other].n; end
+                tip[#tip + 1] = #names == 0 and 'Only eligible fish' or 'Also eligible: ' .. table.concat(names, ', ');
+            elseif r.blocked then tip[#tip + 1] = 'Check your skill and required key item.';
+            elseif not r.item then tip[#tip + 1] = 'Waiting for skill, rod, clock or key item information.'; end
+            if r.mob then tip[#tip + 1] = 'Possible monster: ' .. (r.mob.n or '?'); end
+            tip[#tip + 1] = copiedRow == r.url and os.time() - copiedAt < 3 and 'Wiki link copied' or r.url;
+            imgui.SetTooltip(esc(table.concat(tip, '\n')));
+        end
+        if picked and _fwok then fw.setTarget(fid, r.bait); end
+        imgui.SameLine(2);
+        coloredLine(r.blocked and COL_ERR or r.share == 100 and COL_GOLD or COL_TEXT, value);
+        imgui.SameLine(84);
+        coloredLine(COL_TEXT, short);
+        imgui.SameLine(x);
+        coloredLine(owned(oc, r.bait) and GREEN_OWNED or COL_TEXT, bait);
+        if r.mob then imgui.SameLine(0, 5); coloredLine(COL_WARN, '[!]'); end
+        imgui.PopID();
+    end
+    if nShow < #rows and imgui.Selectable(string.format('... %d more spots##isomore', #rows - nShow)) then
+        state.showAllIso = true;
+    end
+end
+
 function M.renderTargetBody(deps, availW)
     if not _fcok or fcalc.db() == nil then
         imgui.TextColored(COL_ERR, 'fishdb missing -- rebuild data/fishdb.lua (tools/gen_fishdb.py).');
@@ -567,22 +647,46 @@ function M.renderTargetBody(deps, availW)
     local fid = sel.id;
     if fid ~= nil and db.fish[fid] ~= nil then
         local f = db.fish[fid];
-        local base = (snap ~= nil and snap.skill) or skill or 0;
+        local current = (snap ~= nil and snap.skill) or skill;
+        local base = current or 0;
         local eff = math.floor(base + 0.0001) + ft;
+        local svc = rules and M.packFishing();
+        local model = db.curves and svc and svc.forecast;
+        local ownedRods = {};
+        for id in pairs(db.rods) do if owned(oc, id) then ownedRods[id] = true; end end
+        local beforeRod = math.floor(base + 0.0001) + fcalc.wornFishTotal(oc, nil, false);
+        local ranked = fcalc.rodsFor(f, beforeRod, ownedRods);
+        local selected = model and _fwok and fw.getRod();
+        if model then
+            if not selected or not ownedRods[selected] then
+                selected = nil;
+                for _, r in ipairs(ranked) do if r.owned then selected = r.id; break; end end
+            end
+            eff = beforeRod + fcalc.rodSkill(selected);
+        end
         imgui.Spacing();
         imgui.TextColored(COL_GOLD, esc(f.n));
         imgui.SameLine(0, 10);
         local skCol = (eff >= (f.sk or 0)) and GREEN_OWNED or COL_WARN;
         if rules ~= nil and not fcalc.canHook(f, eff) then skCol = COL_ERR; end
-        imgui.TextColored(skCol, string.format('skill %d (you: %d)', f.sk or 0, eff));
-        imgui.SameLine(0, 10);
-        imgui.TextColored(COL_DIM, string.format('%s%s%s  |  bites: %s%s',
-            (f.sz or 0) == 1 and 'LARGE' or 'small',
-            (f.leg or 0) ~= 0 and ', LEGENDARY' or '',
-            (f.item or 0) ~= 0 and ', item' or '',
-            fcalc.hourHint(f.hp),
-            fcalc.moonHint(f.mp) ~= nil and (', ' .. fcalc.moonHint(f.mp)) or ''));
-        if rules ~= nil then
+        if model then
+            local suffix = current and string.format(' (you: %d)', eff) or ' (skill pending)';
+            coloredLine(skCol, f.item and 'item draw' or ('skill ' .. (f.sk or 0) .. suffix));
+            imgui.SameLine(0, 10);
+            coloredLine(COL_DIM, ((f.sz or 0) == 1 and 'LARGE' or 'small') .. (f.leg and ', LEGENDARY' or ''));
+        else
+            imgui.TextColored(skCol, string.format('skill %d (you: %d)', f.sk or 0, eff));
+            imgui.SameLine(0, 10);
+            imgui.TextColored(COL_DIM, string.format('%s%s%s  |  bites: %s%s',
+                (f.sz or 0) == 1 and 'LARGE' or 'small',
+                (f.leg or 0) ~= 0 and ', LEGENDARY' or '',
+                (f.item or 0) ~= 0 and ', item' or '',
+                fcalc.hourHint(f.hp),
+                fcalc.moonHint(f.mp) ~= nil and (', ' .. fcalc.moonHint(f.mp)) or ''));
+        end
+        if model and (f.item or not current) then
+            -- The forecast explains the item path or unavailable skill below.
+        elseif rules ~= nil then
             -- The pack's own rules (AscensionXI): a fish bites only up to your
             -- skill + hookGate, skill-ups come at a flat chance until the
             -- fish's skill, your guild cap or the ceiling (each worth 0.1, or
@@ -599,7 +703,6 @@ function M.renderTargetBody(deps, availW)
                     fcalc.minSkillToHook(f) or 0, eff));
             end
             local rank = (snap ~= nil and snap.rank) or (_fwok and fw.playerFishRank()) or nil;
-            local svc = M.packFishing();
             local up = fcalc.skillupFor(f, base, rank, svc and svc.skillupPoints and svc.skillupPoints(db) or 0);
             local pts = fcalc.pointsFor(f);
             local tail = (pts ~= nil and pts > 0) and string.format('  |  pays %d Fishing points', pts) or '';
@@ -639,10 +742,6 @@ function M.renderTargetBody(deps, availW)
         end
 
         -- rod verdicts (server fail math)
-        local ownedRods = {};
-        for id in pairs(db.rods) do if owned(oc, id) then ownedRods[id] = true; end end
-        local beforeRod = math.floor(base + 0.0001) + fcalc.wornFishTotal(oc, nil, false);
-        local ranked = fcalc.rodsFor(f, beforeRod, ownedRods);
         local shownOwned, suggest, ownedSafe = 0, nil, false;
         for _, r in ipairs(ranked) do
             if r.owned and r.v.ok then ownedSafe = true; end
@@ -650,7 +749,8 @@ function M.renderTargetBody(deps, availW)
                 shownOwned = shownOwned + 1;
                 local v = r.v;
                 local label, col;
-                if v.needs then label, col = string.format('need +%d Fishing', v.needs), COL_ERR;
+                if v.itemExcluded then label, col = 'item excluded', COL_WARN;
+                elseif v.needs then label, col = string.format('need +%d Fishing', v.needs), COL_ERR;
                 elseif v.ok then label, col = 'SAFE', GREEN_OWNED;
                 elseif v.loseWhy == 'toobig' then label, col = 'TOO LARGE for it', COL_ERR;
                 elseif v.loseWhy == 'toosmall' then label, col = 'too small for it', COL_WARN;
@@ -674,6 +774,12 @@ function M.renderTargetBody(deps, availW)
             imgui.TextColored(COL_DIM, esc(string.format('safest rod for this fish: %s (unowned)', nameOf(suggest.id))));
         end
 
+        if model then
+            local rank = (snap and snap.rank) or (_fwok and fw.playerFishRank()) or nil;
+            local setup = model.live(db, current and eff or nil, selected, rank, hasKeyItem);
+            renderForecast(model, setup, db, fid, sel, availW, oc);
+            return;
+        end
         -- where + bait (the flagship: ISOLATION first). A breath of air first
         -- (Henrik: separate the fish info from the spot list).
         imgui.Spacing();
@@ -1000,6 +1106,13 @@ function M.targetHookWarning(oc)
     local base = (snap ~= nil and snap.skill) or fw.playerFishSkill();
     if base == nil then return nil; end
     local eff = math.floor(base + 0.0001) + fishTotal(oc);
+    if db.curves and fcalc.itemDraw(f) then
+        local svc = M.packFishing();
+        if svc and svc.forecast and (f.quest or f.qo or (fw.getRod() == 19321 and fcalc.anyBait(tid, 19321))) then
+            return svc.forecast.itemNote(tid, f, fw.getRod());
+        end
+        return nil;
+    end
     if fcalc.canHook(f, eff) then
         local book = fishingBook(db, f);
         if book and hasKeyItem(book.ki) == false then return f.n .. ' requires ' .. book.n; end
