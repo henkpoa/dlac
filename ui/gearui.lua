@@ -5138,7 +5138,16 @@ local function renderSetBuilder(job, level)
     end
 end
 
-function M._plannerSaved(plan)
+function M._plannerSaved(plan, result)
+    -- The preview reads the bags immediately. The engine resolves
+    -- names through gear.lua, which can still be one pickup behind.
+    buildOwned();
+    for _, row in ipairs(plan.rows) do
+        if row.owned and (not row.weapon or result.weapons) and not _ownedById[row.id] then
+            sf.flushInventorySync();
+            break;
+        end
+    end
     profsets.invalidate();
     pcall(function() require('dlac\\ui\\wishlistui').refresh(); end);
     local _, shown = jobFile();

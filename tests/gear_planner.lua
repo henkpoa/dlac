@@ -327,8 +327,79 @@ local pair = wl.newlyOwned();
 assert(#pair == 1 and pair[1].id == 13313 and #wl.newlyOwned() == 0 and wl.isOwned(13313));
 totals[13313] = 1;
 assert(not wl.isOwned(13313) and #wl.newlyOwned() == 0);
+-- A partial import keeps the other ear. Replacing just the second
+-- must update the original link even if both new pieces are owned.
+local function partialPlan(slots)
+    return ('GearPlanner={format=1, job="WAR",level=75,name=%q,slots={%s}}'):format(name, slots);
+end
+local changeOne = partialPlan('Ear2={13323,"Beetle"}');
+local restorePair = partialPlan('Ear2={13313,"Shell"}');
+totals[13323] = 1;
+local stalePair = preview(changeOne);
+assert(stalePair.adjusted[1].id == 13313 and stalePair.adjusted[1].copies == 1);
+local beforeWish, beforeSet = read(wishlist), read(jobFiles.WAR);
+write(wishlist, beforeWish .. '\n');
+assert(not planner.confirm(stalePair, false, svc), 'protect quantity-only changes against stale files');
+assert(read(jobFiles.WAR) == beforeSet);
+write(wishlist, beforeWish);
+local split, reduced = confirm(changeOne, false);
+assert(split.Ear1[1] == 'Shell Earring' and split.Ear2[1] == 'Beetle Earring');
+assert(wl.isOwned(13313), 'replacing one earring still requires the old pair');
+assert(reduced.linked == 1 and not wl.get(13323), 'only update an existing quantity');
+assert(wl.hasLink(13313, 'RDM', 'Single') and #wl.newlyOwned() == 0, 'editing is not an acquisition');
+local partial = preview(restorePair);
+assert(#partial.missing == 1 and partial.missing[1].copies == 2, 'retained ear counts towards the pair');
+assert(partial.rows[1].copy == 2 and not partial.rows[1].owned);
+rare = true;
+assert(not planner.preview(restorePair, svc), 'a retained Rare cannot be imported a second time');
+rare = false;
+local restored = confirm(restorePair, false);
+assert(restored.Ear1[1] == restored.Ear2[1] and not wl.isOwned(13313));
+local skip = preview(partialPlan('Ear1={13313,"Shell"},Ear2={65535,"unknown"}'));
+assert(skip.rows[2].skip and skip.rows[1].copy == 2 and #skip.missing == 1, 'skipped slots keep their gear');
+totals[13313] = 2;
+assert(#wl.newlyOwned() == 1 and #wl.newlyOwned() == 0, 'the restored second copy notifies once');
+totals[13313], totals[13323] = 1, nil;
+assert(#wl.newlyOwned() == 0);
 local bothMissing = wl.planLinks({}, { { id = 13313, name = 'Shell Earring', copies = 2 } }, 'WAR', name);
 assert(compile(bothMissing)()[13313].links[1].copies == 2);
+do
+    local oldSet, oldWish = read(jobFiles.WAR), read(wishlist);
+    totals[13441], totals[13442] = 1, 2;
+    local pairPlan = partialPlan('Ring1={13441,"Bone"},Ring2={13441,"Bone"}');
+    local bothOwned = partialPlan('Ring1={13442,"Shell"},Ring2={13442,"Shell"}');
+    confirm(pairPlan, false);
+    assert(not wl.isOwned(13441) and not wl.isOwned(13313));
+    local secondSet = wl.planLinks(assert(loadfile(wishlist))(), { { id = 13441, copies = 2 } }, 'WAR', 'Other');
+    write(wishlist, secondSet);
+    local other, receipt = confirm(bothOwned, false);
+    assert(other.Ring1[1] == 'Shell Ring' and other.Ring2[1] == other.Ring1[1]);
+    assert(receipt.linked == 1 and not wl.get(13442) and not wl.isOwned(13441), 'another set still needs two');
+    assert(wl.removeLink(13441, 'WAR', 'Other') and wl.isOwned(13441));
+    assert(not wl.isOwned(13313), 'ring edit changed an earring requirement');
+    totals[13441] = 2;
+    local _, tracked = confirm(pairPlan, false);
+    assert(tracked.linked == 1 and wl.get(13441).links[1].copies == 2 and #wl.newlyOwned() == 0);
+    totals[13441] = 1;
+    assert(not wl.isOwned(13441) and #wl.newlyOwned() == 0);
+    local raw = read(jobFiles.WAR);
+    local function retained(value)
+        local at = preview(pairPlan).target.slots.Ring2;
+        write(jobFiles.WAR, raw:sub(1, at.start - 1) .. value .. raw:sub(at.finish + 1));
+        local r = preview(partialPlan('Ring1={13441,"Bone"}')).rows[1];
+        write(jobFiles.WAR, raw);
+        return r;
+    end
+    assert(retained("{'Bone Ring'}").copy == 2, 'single-quoted name');
+    assert(retained('{"Bone Ring","Shell Ring"}').copy == 1, 'alternatives are not a fixed pair');
+    assert(retained('{ {gear="Bone Ring", stance="Hasso"} }').copy == 1, 'gated item');
+    assert(retained('{ (function() _G.plannerExecuted = true; return "Bone Ring"; end)() }').copy == 1);
+    assert(not _G.plannerExecuted, 'preview ran the retained rule');
+    totals[13441], totals[13442] = nil, nil;
+    write(jobFiles.WAR, oldSet);
+    write(wishlist, oldWish);
+    wl.load(true);
+end
 local keyed = 'WAR|' .. name;
 assert(assert(loadfile(weights))().perSet[keyed].Enmity.perUnit == -0.5);
 assert(optim.weightsBoundTo() == 'WAR|A');

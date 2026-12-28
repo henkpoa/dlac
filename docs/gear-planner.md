@@ -17,6 +17,13 @@ the set name, each slot and any warnings. Confirm once.
 - Two copies of the same non-Rare ring or earring need two items. Picking up
   the first leaves the Wishlist entry outstanding. The second triggers the
   arrival notice. Two copies of a Rare item cannot be imported.
+  When you replace one slot, DLAC counts a single fixed item in the other
+  slot. It leaves conditional choices and lists of alternatives alone.
+  Splitting a pair updates this set's quantity without a pickup notice.
+  Other sets can still require two copies.
+- If you just picked up a piece, Confirm finishes the pending automatic
+  gear scan before loading your set. With auto-sync disabled, use
+  **/dl sync** to index new gear.
 - Weights from the plan replace this set's points and switch it to Points.
   An empty weight list keeps the previous weights and mode. Weapon damage
   and delay can share a single key across slots. Where values differ the

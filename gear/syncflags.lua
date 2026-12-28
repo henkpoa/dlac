@@ -289,6 +289,14 @@ sf.doSync = function()
     return added;
 end
 
+-- A just-confirmed plan can use a pickup before the normal debounce.
+-- Consume only an already scheduled scan and respect the player's opt-out.
+sf.flushInventorySync = function()
+    if not _invSyncAt or not sf.flags.autosync or D == nil or _repairReloadPending then return 0; end
+    _invSyncAt = nil;
+    return sf.doSync();
+end
+
 -- Per-frame: fire the due syncs (job-change delay + inventory debounce).
 sf.tick = function()
     if not sf.flags.autosync or D == nil or _repairReloadPending then return; end
@@ -308,8 +316,7 @@ sf.tick = function()
     -- Zero-step indexing: a new item schedules the same quiet sync itself (the
     -- packet hook in gearui calls sf.invDirty) -- no command, no job change needed.
     if _invSyncAt ~= nil and os.clock() >= _invSyncAt then
-        _invSyncAt = nil;
-        local added = sf.doSync();
+        local added = sf.flushInventorySync();
         if added > 0 and sf.flags.debug then   -- same rule: dev-only chatter
             pcall(function() print(string.format('[dlac] gear library: +%d new item(s).', added)); end);
         end

@@ -109,6 +109,19 @@ local function duplicateAllowed(id)
     return math.floor(flags / 32768) % 2 == 0, 'cannot use two copies of a Rare item';
 end
 
+local opposite = { Ear1 = 'Ear2', Ear2 = 'Ear1', Ring1 = 'Ring2', Ring2 = 'Ring1' };
+
+-- A partial plan can complete a pair with a piece already in the set.
+-- Only count an unconditional, single name. Never run retained set rules.
+local function retainedName(p, other, index)
+    local incoming = p.slots[other];
+    if incoming and index[incoming[1]] then return nil; end
+    local field = p.target.slots and p.target.slots[other];
+    if not field then return nil; end
+    local t = groups.evalTable(p.target.text:sub(field.start, field.finish), true);
+    if t and type(t[1]) == 'string' and next(t) == 1 and next(t, 1) == nil then return t[1]; end
+end
+
 local function resolve(p, services)
     owned.resetCache();
     local counts, used, wished = owned.totals(), {}, {};
@@ -119,7 +132,7 @@ local function resolve(p, services)
         end
     end
     local _, index = catalog.flat();
-    local rows, missing, usable = {}, {}, 0;
+    local rows, missing, touched, usable = {}, {}, {}, 0;
     for _, slot in ipairs(services.EQUIP_SLOTS) do
         local item = p.slots[slot.label];
         if item then
@@ -133,6 +146,14 @@ local function resolve(p, services)
             elseif not jobs.canEquip(rec, { [p.job] = math.huge }) then
                 return nil, p.job .. ' cannot wear ' .. rec.Name;
             else
+                local known = (counts[id] or 0) > 0 and services.lookupById(id);
+                local ownedName = known and known.Id == id and known.Name;
+                local other = opposite[slot.label];
+                if other then
+                    touched[slot.gear] = true;
+                    local kept = retainedName(p, other, index);
+                    if kept and (kept == rec.Name or kept == ownedName) then used[id] = 1; end
+                end
                 if used[id] then
                     local allowed, err = duplicateAllowed(id);
                     if not allowed then return nil, rec.Name .. ' - ' .. err; end
@@ -143,8 +164,7 @@ local function resolve(p, services)
                 -- name for an owned piece and the pack's name otherwise.
                 r.owned = (counts[id] or 0) >= used[id] and owned.haveInBags(rec);
                 r.copy = used[id];
-                local known = r.owned and services.lookupById(id);
-                r.name = (known and known.Id == id and known.Name) or rec.Name;
+                r.name = (r.owned and ownedName) or rec.Name;
                 r.raceWarning = not oracle.raceAllowed(rec);
                 if not r.owned and not wished[id] then
                     missing[#missing + 1], wished[id] = r, true;
@@ -155,7 +175,11 @@ local function resolve(p, services)
     end
     if usable == 0 then return nil, 'No usable items. ' .. rows[1].skip; end
     for _, row in ipairs(rows) do row.copies = used[row.id]; end
-    return rows, missing;
+    local function copiesFor(id)
+        local rec = index[id];
+        if rec and touched[rec.Slot] then return used[id] or 1; end
+    end
+    return rows, missing, next(touched) and copiesFor;
 end
 
 -- These are DLAC's own local data files, never the clipboard text.
@@ -172,17 +196,18 @@ end
 function M.preview(text, services)
     local p, err = M.parse(text, services);
     if not p then return nil, err; end
-    local rows, missing = resolve(p, services);
-    if not rows then return nil, missing; end
     local target, issue = sets.previewPlan(p.job, p.name);
     if not target then return nil, issue; end
-    p.rows, p.missing, p.target = rows, missing, target;
+    p.target = target;
+    local rows, missing, copiesFor = resolve(p, services);
+    if not rows then return nil, missing; end
+    p.rows, p.missing = rows, missing;
     p.added, p.linked = 0, 0;
-    if #missing > 0 then
+    if #missing > 0 or copiesFor then
         local before, data = localTable(wishlist.path());
         if not before then return nil, data; end
         p.wishBefore = before;
-        p.wishText, p.added, p.linked = wishlist.planLinks(data, missing, p.job, p.name);
+        p.wishText, p.added, p.linked, p.adjusted = wishlist.planLinks(data, missing, p.job, p.name, copiesFor);
     end
     if next(p.weights) then
         local before, problem = localTable(optim.weightsPath());
@@ -214,7 +239,8 @@ function M.confirm(p, weapons, services)
     local slots = {};
     for i, r in ipairs(rows) do
         local old = p.rows[i];
-        if r.owned ~= old.owned or r.name ~= old.name or r.skip ~= old.skip or r.raceWarning ~= old.raceWarning then
+        if r.owned ~= old.owned or r.name ~= old.name or r.copy ~= old.copy or r.copies ~= old.copies
+                or r.skip ~= old.skip or r.raceWarning ~= old.raceWarning then
             return nil, 'Inventory changed. Preview the plan again.';
         end
         if M.includes(r, weapons) then
@@ -255,8 +281,8 @@ function M.confirm(p, weapons, services)
         undo(original, updated);
         return nil, message .. ' Set backup: ' .. tostring(backup);
     end
-    if linked then wishlist.afterImport(p.missing); end
-    return { backup = backup, added = p.added, linked = p.linked, slots = #slots };
+    if linked then wishlist.afterImport(p.missing, p.adjusted); end
+    return { backup = backup, added = p.added, linked = p.linked, slots = #slots, weapons = weapons == true };
 end
 
 return M;

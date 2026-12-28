@@ -239,6 +239,25 @@ local sfDirty = dofile('gear/syncflags.lua');
 sfDirty.configure({ hasUnsavedGearEdits = function() return true; end,
     callImport = function() error('repair must not run while set edits are pending'); end });
 assert(sfDirty.repairGear() == 0 and #queued == 1);
+-- Import can happen between the actual pickup and the five-second
+-- add-only index scan. A confirmed set needs that index immediately.
+local scanCount = 0;
+local pending = dofile('gear/syncflags.lua');
+pending.configure({ callImport = function(kind)
+        assert(kind == 'sync');
+        scanCount = scanCount + 1;
+        return 1;
+    end, refreshGear = function() refreshed = refreshed + 1; end });
+assert(pending.flushInventorySync() == 0);
+pending.invDirty();
+pending.flags.autosync = false;
+assert(pending.flushInventorySync() == 0 and scanCount == 0);
+pending.flags.autosync = true;
+assert(pending.flushInventorySync() == 1 and scanCount == 1 and refreshed == 2);
+assert(pending.flushInventorySync() == 0 and scanCount == 1, 'a pending pickup must be indexed once');
+sf.flags.autosync = true;
+sf.invDirty();
+assert(sf.flushInventorySync() == 0 and #calls == 1, 'repair reload is pending');
 package.loaded['dlac\\lib\\cmdqueue'] = realQueue;
 
 -- A renamed item (AXI-157): AscensionXI's Courier's Ring became the Lifter's

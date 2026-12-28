@@ -160,7 +160,7 @@ end
 
 -- Prepare one import in memory. Keep notes and unrelated links. Writing one
 -- complete file makes the whole list recoverable if the weights write fails.
-function M.planLinks(existing, items, job, name)
+function M.planLinks(existing, items, job, name, copiesFor)
     local entries, added, linked = M.fromRaw(existing), 0, 0;
     for _, item in ipairs(items) do
         local e = entries[item.id];
@@ -171,7 +171,25 @@ function M.planLinks(existing, items, job, name)
         local _, changed = M.addLinkTo(e.links, job, name, item.copies);
         if changed then linked = linked + 1; end
     end
-    return M.serialize(entries), added, linked;
+    -- Replacing one or both halves of a pair may change a requirement
+    -- without adding a missing piece. Keep the wish, notes and other sets.
+    local adjusted = {};
+    if copiesFor then
+        local target = { job = job, set = name };
+        for id, e in pairs(entries) do
+            local n = copiesFor(id);
+            if n then
+                for _, l in ipairs(e.links) do
+                    if M.sameLink(l, target) and (l.copies or 1) ~= n then
+                        l.copies = n == 2 and 2 or nil;
+                        linked = linked + 1;
+                        adjusted[#adjusted + 1] = { id = id, name = e.name, copies = n };
+                    end
+                end
+            end
+        end
+    end
+    return M.serialize(entries), added, linked, adjusted;
 end
 
 -- ---------------------------------------------------------------------------
@@ -382,10 +400,12 @@ end
 
 function M._resetSeen() _seenOwned, _primed = {}, false; end   -- test seam
 
-function M.afterImport(missing)
+function M.afterImport(missing, adjusted)
     M.load(true);
     if not _primed then M.newlyOwned(); end
     for _, item in ipairs(missing) do _seenOwned[item.id] = nil; end
+    -- A quantity edit is not an acquisition.
+    for _, item in ipairs(adjusted or {}) do _seenOwned[item.id] = M.isOwned(item.id) or nil; end
 end
 
 -- ---------------------------------------------------------------------------

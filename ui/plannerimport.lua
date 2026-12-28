@@ -41,6 +41,9 @@ local function details(p)
     end
     imgui.Separator();
     imgui.Text(string.format('New Wishlist entries: %d. Links to update: %d.', p.added, p.linked));
+    for _, item in ipairs(p.adjusted or {}) do
+        imgui.TextWrapped(esc(string.format('Wishlist for this set   %s   x%d', item.name, item.copies)));
+    end
     if next(p.weights) then
         imgui.TextWrapped('Replace weights and switch this set to points. Keep its Set Type and build slots.');
         local keys = {};
