@@ -329,9 +329,8 @@ end
 
 -- The pack's hand-kept changes to feature\useitem's shared teleport table
 -- (servers\<id>\teleports.lua): { [itemId] = { dest = ..., lbl = ... } }, each
--- field replacing that row's. For an item this server sends somewhere else
--- (AscensionXI's Return Ring repatriates). nil when the pack ships none. Do
--- not cache a pre-init miss.
+-- field replacing that row's. The optional additions array lists extra items
+-- available on that server. Return nil when absent and retry after init.
 function M.teleports()
     if not state.ready or not state.active then return nil; end
     if not state.telesRead then

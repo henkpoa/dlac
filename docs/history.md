@@ -12874,3 +12874,16 @@ Run tests/gear_planner.lua, tests/run_tests.lua and tests/smoke_ui.lua.
 The AscensionXI repository contains the matching export, launcher pin,
 generation inputs and the release procedure in
 documentation/custom/dlac-gear-planner-release.md.
+
+## 2026-12-28 · AscensionXI town earrings (2026.12.28a)
+
+AXI-436 adds Safehold and Empire to Teleport Earrings through the
+[server pack](reference/server-pack-contract.md#teleportslua--teleport-row-changes-optional-hand-maintained).
+The old shared list predated their availability from Zaldon. The AXI
+catalog now lists all twelve at level 1. The server still checks for a
+prior visit before spending a charge. Use /dl t safehold or /dl t whitegate.
+The short /dl t tav stays with Tavnazian Ring.
+
+The matching server row changes, client item tables and launcher pin ship
+together in the AXI ticket batch. The menu and gear picker read one list.
+UTP in tests/run_tests.lua checks both server packs and the two items.

@@ -349,7 +349,7 @@ you update: your sets, rules and settings live there.
 | `/dl ls` | Open Lockstyle |
 | `/dl w`, `/dl iw`, `/dl ir`, `/dl c`, `/dl sprint` | Use your Warp Ring, Instant Warp, Instant Retrace, Chocobo Whistle or Sprinter's Shoes. Add `off` to cancel |
 | `/dl lift` | AscensionXI: use your Lifter's Ring. The first use warps you home, the second takes you back. `/dl lift off` works too: it uses the ring, or cancels a use that is waiting |
-| `/dl t <where>` | Use a teleport item for that place. With no place, it lists what you own |
+| `/dl t <where>` | Use a teleport item for that place. With no place, it lists what you own. On AscensionXI, `/dl t safehold` uses Safehold Earring and `/dl t whitegate` uses Empire Earring. `/dl t tav` still uses Tavnazian Ring. |
 | `/dl xp <ring>` | Use an EXP ring or band |
 | `/dl unused` | Gear sitting in your Mog Wardrobes that nothing asks for |
 | `/dl check` | Which version you're running, and whether everything loaded |

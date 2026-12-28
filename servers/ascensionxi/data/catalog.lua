@@ -114503,7 +114503,7 @@ return {
         },
         DuchyEarring = {
             Name = "Duchy Earring",
-            Level = 30,
+            Level = 1,
             Id = 16042,
             Jobs = {"All"},
             Type = "Ear",
@@ -114615,7 +114615,7 @@ return {
         },
         EmpireEarring = {
             Name = "Empire Earring",
-            Level = 40,
+            Level = 1,
             Id = 16049,
             Jobs = {"All"},
             Type = "Ear",
@@ -114913,7 +114913,7 @@ return {
         },
         FederationEarring = {
             Name = "Federation Earring",
-            Level = 20,
+            Level = 1,
             Id = 16041,
             Jobs = {"All"},
             Type = "Ear",
@@ -116062,7 +116062,7 @@ return {
         },
         KazhamEarring = {
             Name = "Kazham Earring",
-            Level = 30,
+            Level = 1,
             Id = 16046,
             Jobs = {"All"},
             Type = "Ear",
@@ -116092,7 +116092,7 @@ return {
         },
         KingdomEarring = {
             Name = "Kingdom Earring",
-            Level = 20,
+            Level = 1,
             Id = 16039,
             Jobs = {"All"},
             Type = "Ear",
@@ -116688,7 +116688,7 @@ return {
         },
         MhauraEarring = {
             Name = "Mhaura Earring",
-            Level = 25,
+            Level = 1,
             Id = 16044,
             Jobs = {"All"},
             Type = "Ear",
@@ -116872,7 +116872,7 @@ return {
         },
         NashmauEarring = {
             Name = "Nashmau Earring",
-            Level = 50,
+            Level = 1,
             Id = 16050,
             Jobs = {"All"},
             Type = "Ear",
@@ -117002,7 +117002,7 @@ return {
         },
         NorgEarring = {
             Name = "Norg Earring",
-            Level = 40,
+            Level = 1,
             Id = 16047,
             Jobs = {"All"},
             Type = "Ear",
@@ -117623,7 +117623,7 @@ return {
         },
         RabaoEarring = {
             Name = "Rabao Earring",
-            Level = 30,
+            Level = 1,
             Id = 16045,
             Jobs = {"All"},
             Type = "Ear",
@@ -117760,7 +117760,7 @@ return {
         },
         RepublicEarring = {
             Name = "Republic Earring",
-            Level = 20,
+            Level = 1,
             Id = 16040,
             Jobs = {"All"},
             Type = "Ear",
@@ -117899,7 +117899,7 @@ return {
         },
         SafeholdEarring = {
             Name = "Safehold Earring",
-            Level = 40,
+            Level = 1,
             Id = 16048,
             Jobs = {"All"},
             Type = "Ear",
@@ -118025,7 +118025,7 @@ return {
         },
         SelbinaEarring = {
             Name = "Selbina Earring",
-            Level = 25,
+            Level = 1,
             Id = 16043,
             Jobs = {"All"},
             Type = "Ear",

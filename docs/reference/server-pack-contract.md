@@ -131,6 +131,21 @@ applied when useitem loads, after `serverpack.init()`. Only rows with an `id`
 can change. AscensionXI ships the Return Ring above (AXI-91, `2026.12.07b`).
 `cexi` ships no file and keeps the outpost warp.
 
+A pack can also supply `additions`, an ordered array of complete teleport
+rows. Use new item ids only. Each row specifies `id`, fallback `name`, `dest`,
+`slot`, `grp` and lowercase `aliases`. The first alias drives the menu
+command. The client resolves names by id on a copy of each row. This keeps
+the pack unchanged and feeds the same menu, ownership checks, commands and
+gear picker as the shared list.
+
+AscensionXI adds Safehold (16048) and Empire (16049) through this list.
+Both come from Zaldon. Check `lua tests/run_tests.lua` under UTP, then
+open Teleport Earrings with the AscensionXI pack. There should be twelve
+rows including unowned items. Verify the two right-ear commands and the
+existing Tavnazian Ring shortcut with both items owned. With the CatsEyeXI
+pack the same menu still has ten rows. Removing the two additions reverts
+the change. No saved data needs migration.
+
 ## catalog.lua — the contract that matters most
 
 One nested table, walked ONLY by `gear/catalogindex.lua`:
