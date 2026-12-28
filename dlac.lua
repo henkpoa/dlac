@@ -18,7 +18,7 @@
 
 addon.name    = 'dlac';
 addon.author  = 'Mindie';
-addon.version = '2026.12.27b';  -- date of the last shipped change (Ashita prints it at
+addon.version = '2026.12.28a';  -- date of the last shipped change (Ashita prints it at
                                 -- load) -- bump alongside every commit that changes behavior
                                 -- (03f = engine v163: the contest explains its own plan;
                                 --  03g = one floating tray: Teleports + the E-Box crates;
@@ -614,7 +614,9 @@ addon.version = '2026.12.27b';  -- date of the last shipped change (Ashita print
                                 --  a piece to the MW layouts of every job that
                                 --  can use it, AXI-258;
                                 --  12.25a = shared AutoAcc choices per job and
-                                --  Keep AutoAcc on both set builders, AXI-375)
+                                --  Keep AutoAcc on both set builders, AXI-375;
+                                --  12.27c = AscensionXI Gear Planner import,
+                                --  Wishlist and stat direction fixes, AXI-284)
 addon.desc    ='Gear sets, triggers and live stats with level scaling -- dlac equips your gear itself.';
 
 -- Load BEACON ('/dl check' field round, 2026-07-23): written by PLAIN io at

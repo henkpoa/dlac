@@ -87,6 +87,48 @@ function M.replaceLua(path, newText, opts)
     return true;
 end
 
+-- Multi-file edits pin the path and bytes at Preview. Treat an inaccessible
+-- file as an error, never as an invitation to start a new one.
+function M.snapshot(path)
+    if not path then return nil, 'character folder unavailable'; end
+    local file, err, code = io.open(path, 'r');
+    if not file then
+        if code == 2 then return { path = path }; end
+        return nil, err;
+    end
+    local text, issue = file:read('*a'); file:close();
+    if not text then return nil, issue; end
+    return { path = path, text = text };
+end
+
+function M.unchanged(before, path)
+    if before and before.path == path then
+        local now, err = M.snapshot(path);
+        if not now then return nil, err; end
+        if now.text == before.text then return true; end
+    end
+    return nil, 'file or profile changed. Preview again.';
+end
+
+function M.replaceSnapshot(before, path, text)
+    local same, err = M.unchanged(before, path);
+    if not same then return false, err; end
+    if text == before.text then return true; end
+    return M.replaceLua(path, text, { origText = before.text, validate = function(_, tmp)
+        return readFile(tmp) == text, 'temporary file differs from requested changes';
+    end });
+end
+
+-- A later file failed. Never roll back past a concurrent editor's changes.
+function M.restore(before, written)
+    if before.text == written then return true; end
+    local after = { path = before.path, text = written };
+    if before.text then return M.replaceSnapshot(after, before.path, before.text); end
+    local same, err = M.unchanged(after, before.path);
+    if not same then return false, err; end
+    return os.remove(before.path);
+end
+
 -- Copy src -> dst, verify the copy byte-identical by reading it back, and only
 -- then remove src. A failed remove reports where the intact copy lives.
 function M.verifiedMove(src, dst)

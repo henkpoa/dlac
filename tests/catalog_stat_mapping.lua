@@ -40,12 +40,14 @@ for raw, canonical in pairs(aliases) do
  assert(sd.byKey[canonical], 'unregistered canonical stat: ' .. canonical)
  assert(sd.canon(raw) == canonical, 'stat metadata alias: ' .. raw)
  assert(found[canonical], 'catalog lost stat: ' .. canonical)
- assert(optim.score({[canonical]=15}, {[raw]={perUnit=2}}) == 30,
+ local benefit = sd.byKey[canonical].lowerBetter and -15 or 15
+ assert(optim.score({[canonical]=benefit}, {[raw]={perUnit=2}}) == 30,
   'legacy weight must still score: ' .. raw)
- assert(optim.score({[raw]=15}, {[canonical]={perUnit=2}}) == 30,
+ assert(optim.score({[raw]=benefit}, {[canonical]={perUnit=2}}) == 30,
   'old stat table must still score: ' .. raw)
  checked = checked + 1
 end
+assert(optim.score({BlueMagicRecast=-14}, {BLUE_MAGIC_RECAST={perUnit=2}}) == 28)
 assert(optim.score(r.Stats, {EnfeeblingMagicSkill={perUnit=2,cap=10}}) == 20)
 assert(optim.score({EvasionSkill=5}, {Evasion={perUnit=2}}) == 0,
  'evasion skill must not be conflated with evasion')

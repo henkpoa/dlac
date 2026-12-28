@@ -8,7 +8,7 @@
 --   aff[baitid] = { [fishid]=power 1..3 }   (no entry = cannot hook)
 --   rods[id]  = the fishing_rod row (verdict math)
 --   pools[zone][area] = sorted fishid list; zones[zone]={n,dif}; areaNames[zone][area]=name
---   mobs[zone] = { {n,a,b,ab,nm,lv} } (b=required bait id, 0 = any)
+--   mobs[zone] = { {n,a,b,ab,nm,lv,quest} } (b=required bait id, 0 = any)
 --   gearBonus[itemid] = { n,sl,lv, fish/skillupPoints/biteSeconds/penguin/albatross/pelican }
 --   rules  = the static-progression hook limit and skill-up rules
 --   points = Fishing points a landed fish pays, by its skill level
@@ -902,7 +902,7 @@ mobs = {
     { n = "Ghost Crab", lv = 10 },
     { n = "Greater Pugil", lv = 30 },
     { n = "Grindylow", lv = 20 },
-    { n = "Lancet Jagil", nm = 1, lv = 60 },
+    { n = "Lancet Jagil", nm = 1, lv = 60, quest = 1 },
   },
   [11] = {
     { n = "Amoebic Nodule", lv = 10 },
@@ -1138,6 +1138,8 @@ mobs = {
     { n = "Qufim Pugil", lv = 10 },
     { n = "Sea Bishop", lv = 10 },
     { n = "Vepar", lv = 10 },
+    { n = "Kraken", nm = 1, lv = 10, quest = 1 },
+    { n = "Kraken", nm = 1, lv = 10, quest = 1 },
   },
   [140] = {
     { n = "Giant Pugil", lv = 10 },
@@ -1168,7 +1170,7 @@ mobs = {
     { n = "Oil Spill", lv = 50 },
   },
   [151] = {
-    { n = "Odontotyrannus", a = 1, b = 17001, nm = 1, lv = 20 },
+    { n = "Odontotyrannus", a = 1, b = 17001, nm = 1, lv = 20, quest = 1 },
   },
   [153] = {
     { n = "Bouncing Ball", lv = 40 },

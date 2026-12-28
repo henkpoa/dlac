@@ -25,6 +25,8 @@
     October 25: Divine Elements, the Paladin's Divine Fury helper (what the
     divine elements on the weapon give, and what each level 2 property
     costs); read-only, like DNC Status.
+    December 27: Wishlist for Gear Planner imports. Field checked on the
+    AscensionXI test shard, including the second copy of a planned pair.
 ]]--
 return {
     tabs = {
@@ -38,7 +40,7 @@ return {
         hobbybar  = true,
         teleports = true,
         nm        = false,
-        wishlist  = false,
+        wishlist  = true,
     },
     -- Also controls the shared hobby bar. Add helpers as they are enabled.
     helpers = { helm = true, choco = true, autoacc = true, fish = true, maxmp = true },

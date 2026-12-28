@@ -735,7 +735,8 @@ function M.render()
     local NAME_X = 26;
     local nameW  = 120;
     for _, r in ipairs(rows) do
-        local tw = textW(r.entry.name) + 18;
+        r.display = r.entry.name .. (wl.required(r.entry) == 2 and ' x2' or '');
+        local tw = textW(r.display) + 18;
         if tw > nameW then nameW = tw; end
     end
     nameW = math.min(nameW, 300);
@@ -763,7 +764,7 @@ function M.render()
         -- Nearly every row on a wishlist is one you do not own yet, so the loud
         -- colour belongs to the RARE state -- the day the piece lands. Ownership is
         -- re-read live (r.own), never remembered, so a sale greys the row straight back.
-        imgui.TextColored(r.own and COL.HAVE or COL.UNOWN, fmt.esc(e.name or '?'));
+        imgui.TextColored(r.own and COL.HAVE or COL.UNOWN, fmt.esc(r.display));
         imgui.SameLine(LV_X);
         imgui.TextColored(COL.LEVEL, string.format('Lv%d', (r.rec and r.rec.Level) or 0));
         imgui.SameLine(SLOT_X);
@@ -811,12 +812,13 @@ function M.checkObtained()
                 want[#want + 1] = f.job .. '/' .. f.set;
             end
         end
+        local obtained = (wl.required(e) == 2 and 'the second ' or '') .. tostring(e.name);
         if #want > 0 then
             say(string.format('[dlac] Wishlist: you got %s -- %s %s it and %s not added yet (/dl wish).',
-                tostring(e.name), table.concat(want, ', '),
+                obtained, table.concat(want, ', '),
                 (#want == 1) and 'wants' or 'want', (#want == 1) and 'is' or 'are'));
         else
-            say(string.format('[dlac] Wishlist: you got %s (/dl wish).', tostring(e.name)));
+            say(string.format('[dlac] Wishlist: you got %s (/dl wish).', obtained));
         end
     end
 end

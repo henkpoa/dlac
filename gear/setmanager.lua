@@ -209,6 +209,108 @@ local function matchBrace(text, i)
     return nil;
 end
 
+-- A Planner import replaces a few slot VALUES in an existing Dynamic Set.
+-- Work only at the two named table levels. A nested Head must not count as a
+-- set named Head. Keep untouched candidates, wrappers, comments and unknown
+-- slot names verbatim. Decline computed keys and other shapes we cannot edit.
+local function fields(text, open)
+    local i, out = open + 1, {};
+    local function spaces()
+        repeat
+            i = text:match('^%s*()', i);
+            if text:sub(i, i + 1) ~= '--' then break; end
+            i = skipLiteral(text, i);
+        until i > #text;
+    end
+    while i <= #text do
+        spaces();
+        if text:sub(i, i) == '}' then return out; end
+        local key, after = text:match('^([%a_][%w_]*)()', i);
+        if key then i = after;
+        elseif text:sub(i, i) == '[' then
+            i = i + 1;
+            spaces();
+            if not text:sub(i, i):match('["\']') then break; end
+            local finish = skipLiteral(text, i);
+            -- Only decode the single quoted token, never run the sets file.
+            local literal = loadstring('return ' .. text:sub(i, finish - 1));
+            if not literal then break; end
+            key, i = literal(), finish;
+            spaces();
+            if text:sub(i, i) ~= ']' then break; end
+            i = i + 1;
+        else break; end
+        if out[key] then return nil, 'duplicate key in sets file: ' .. key; end
+        spaces();
+        if text:sub(i, i) ~= '=' then break; end
+        i = i + 1;
+        spaces();
+        local start = i;
+        if text:sub(i, i) == '{' then
+            local last = matchBrace(text, i);
+            if not last then break; end
+            i = last + 1;
+        else
+            -- A simple non-table field can be preserved, never overwritten.
+            i = skipLiteral(text, i) or text:match('^[%w_%.]+()', i);
+            if not i then break; end
+        end
+        out[key] = { start = start, finish = i - 1 };
+        spaces();
+        local c = text:sub(i, i);
+        if c == '}' then return out; end
+        if c ~= ',' and c ~= ';' then break; end
+        i = i + 1;
+    end
+    return nil, 'cannot safely edit this Dynamic table. Use literal field names and slot tables.';
+end
+
+local function locatePlan(text, name)
+    local _, open = findDynamic(text);
+    if not open then return nil, 'no Dynamic table in sets file'; end
+    local all, err = fields(text, open);
+    if not all then return nil, err; end
+    if not all[name] then return { open = open }; end
+    local set = all[name].start;
+    if text:sub(set, set) ~= '{' then return nil, 'the existing set is not a literal table'; end
+    local slots, serr = fields(text, set);
+    if not slots then return nil, serr; end
+    return { open = set, slots = slots };
+end
+
+function M.splicePlannedSlots(text, name, slots)
+    local at, err = locatePlan(text, name);
+    if not at then return nil, err; end
+    local nl = text:find('\r\n', 1, true) and '\r\n' or '\n';
+    local insert = {};
+    if not at.slots then
+        insert = M.renderSetLines(name, slots);
+    else
+        local changes = {};
+        for _, slot in ipairs(slots) do
+            local field = at.slots[slot.name];
+            local lines = M.renderSetLines(name, { slot });
+            local block = table.concat(lines, nl, 2, #lines - 1);
+            if not field then
+                insert[#insert + 1] = block;
+            else
+                if text:sub(field.start, field.start) ~= '{' then
+                    return nil, 'cannot replace non-table slot ' .. slot.name;
+                end
+                changes[#changes + 1] = { field = field, value = block:sub(block:find('{', 1, true), -2) };
+            end
+        end
+        table.sort(changes, function(a, b) return a.field.start > b.field.start; end);
+        for _, c in ipairs(changes) do
+            text = text:sub(1, c.field.start - 1) .. c.value .. text:sub(c.field.finish + 1);
+        end
+    end
+    if #insert > 0 then
+        text = text:sub(1, at.open) .. nl .. table.concat(insert, nl) .. text:sub(at.open + 1);
+    end
+    return text, at.slots and 'updated planned slots' or 'created set';
+end
+
 local function byteToLine(text, idx)
     local _, n = text:sub(1, idx):gsub('\n', '');
     return n + 1;
@@ -725,7 +827,7 @@ _pok = _pok and type(_prof) == 'table';
 -- Resolve where a commit edits sets for `job`: the profile sets file (created
 -- and seeded on first use), else -- only when profiles.lua is unavailable --
 -- the legacy <JOB>.lua. Returns path, text, note|nil  or  nil, errmsg.
-local function commitTarget(job)
+local function commitTarget(job, inspect)
     local jpath = M.jobPath(job);
     if jpath == nil then return nil, 'not logged in (no profile path)'; end
     if _pok then
@@ -751,8 +853,10 @@ local function commitTarget(job)
                 framed = _prof.frameSetsText(nil);
                 dyn, starter = nil, nil;
             end
-            _prof.ensureStorage();
-            if not writeFile(ppath, framed) then return nil, 'could not create ' .. ppath; end
+            if not inspect then
+                _prof.ensureStorage();
+                if not writeFile(ppath, framed) then return nil, 'could not create ' .. ppath; end
+            end
             local note = string.format('  NOTE: sets now live in dlac\\profiles\\%s\\sets\\%s.lua (%s)%s',
                 _prof.activeName(), job,
                 dyn ~= nil and 'existing Dynamic block imported'
@@ -767,16 +871,33 @@ local function commitTarget(job)
 end
 M._commitTarget = commitTarget;   -- headless seam (SCT: the first-commit seed)
 
-M.commitSet = function(job, setName, slots)
-    local path, text, note = commitTarget(job);
+-- Inspecting a never-played job must not seed it until Confirm.
+function M.previewPlan(job, name)
+    local path, text, note = commitTarget(job, true);
+    if not path then return nil, text; end
+    local chunk, err = loadstring(text, '@' .. path);
+    if not chunk then return nil, 'cannot parse sets file: ' .. tostring(err); end
+    local at, locateErr = locatePlan(text, name);
+    if not at then return nil, locateErr; end
+    return { path = path, text = text, name = name, job = job, seed = note ~= nil, slots = at.slots };
+end
+
+M.commitSet = function(job, setName, slots, preview)
+    local path, text, note = commitTarget(job, preview ~= nil);
     if path == nil then return false, text; end
-    local newText, action = M.spliceSet(text, setName, slots);
+    if preview and (preview.job ~= job or preview.name ~= setName or preview.path ~= path
+            or preview.text ~= text or preview.seed ~= (note ~= nil)) then
+        return false, 'sets or profile changed. Preview the plan again.';
+    end
+    local splice = preview and M.splicePlannedSlots or M.spliceSet;
+    local newText, action = splice(text, setName, slots);
     if not newText then return false, action; end
     local chunk, cerr = loadstring(newText, '@' .. path);
     if not chunk then return false, 'edit would not parse: ' .. tostring(cerr) .. ' (file untouched)'; end
-    local ok, err, backup = M._saveSetsEdit(job, path, text, newText);
+    if preview and preview.seed then _prof.ensureStorage(); end
+    local ok, err, backup = M._saveSetsEdit(job, path, text, newText, preview and preview.seed);
     if not ok then return false, err; end
-    return true, action .. (note or ''), backup;
+    return true, action .. (note or ''), backup, newText;
 end
 
 -- One backup and one write for a cross-set edit; a failed splice leaves every
@@ -794,16 +915,18 @@ M.commitSets = function(job, edits)
     return M._saveSetsEdit(job, path, text, updated);
 end
 
-function M._saveSetsEdit(job, path, text, updated)
-    if updated == text then return true, nil, 'unchanged'; end
+function M._saveSetsEdit(job, path, text, updated, seed)
+    if not seed and updated == text then return true, nil, 'unchanged'; end
     local chunk, err = loadstring(updated, '@' .. path);
     if not chunk then return false, 'edit would not parse: ' .. tostring(err); end
     local backup, berr = M._backupWithRotation(text, job, 20);
     if not backup then return false, berr; end
     if readFile(backup) ~= text then return false, 'backup verification failed'; end
-    if readFile(path) ~= text then return false, 'sets changed during save. Reload sets and try again.'; end
+    local expected;
+    if not seed then expected = text; end
+    if readFile(path) ~= expected then return false, 'sets changed during save. Reload sets and try again.'; end
     local safe = require('dlac\\lib\\safewrite');
-    local saved, serr = safe.replaceLua(path, updated, { origText = text,
+    local saved, serr = safe.replaceLua(path, updated, { origText = expected,
         validate = function(_, tmp)
             return readFile(tmp) == updated, 'temporary file differs from requested set changes';
         end });

@@ -136,8 +136,7 @@ local TELEPORTS = {
     -- teleport enchant the server carries (scripts/items sweep). All grp
     -- 'util' -- one "Other Teleports" cascade, owned rows only. Weapons
     -- (Warp Cudgel, the [S] Retrace staves) are deliberately OUT: equipping
-    -- a main weapon wipes TP. Empire/Safehold Earrings exist server-side but
-    -- are not obtainable here (Henrik) -- also out.
+    -- a main weapon wipes TP. Server-only earrings come from the active pack.
     -- Maat's Cap keeps +7 all stats (item_mods) -- the ONLY entry that is
     -- real gear, so it alone stays visible in the set-building picker
     -- (keepInPicker; everything else is DEF 1-2 trinketry the travel filter
@@ -197,7 +196,7 @@ local TELEPORTS = {
 -- client string ("Maat's Cap") -- the hardcoded-names-must-pin-ids law (HELM
 -- hats, 2026-07-22). The literals above are only the headless fallback; same
 -- pattern as SCROLLS below.
-for _, t in ipairs(TELEPORTS) do
+local function resolveTeleportName(t)
     if t.id ~= nil then
         pcall(function()
             local r = AshitaCore:GetResourceManager():GetItemById(t.id);
@@ -206,6 +205,8 @@ for _, t in ipairs(TELEPORTS) do
         end);
     end
 end
+
+for _, t in ipairs(TELEPORTS) do resolveTeleportName(t); end
 
 -- Where the active server sends an item differently, its pack says so by item
 -- id (servers\<id>\teleports.lua). serverpack.init() runs before this module
@@ -218,6 +219,13 @@ pcall(function()
         if type(change) == 'table' then
             for field, value in pairs(change) do t[field] = value; end
         end
+    end
+    -- Copy each extra row so name resolution leaves the cached pack intact.
+    for _, row in ipairs(changes.additions or {}) do
+        local t = {};
+        for field, value in pairs(row) do t[field] = value; end
+        resolveTeleportName(t);
+        TELEPORTS[#TELEPORTS + 1] = t;
     end
 end);
 

@@ -1142,6 +1142,8 @@ check('G12 past maxLevel: banded item takes over', gMax.TP and gMax.TP.Body, 'La
 --    budget to the piece that brings the most ALONGSIDE it, prefer EMPTY on
 --    ties, and respect paired-slot conflicts.
 -- ---------------------------------------------------------------------------
+-- The score direction comes from the same definitions as the Equipped tab.
+package.preload['dlac\\gear\\statdefs'] = function() return dofile('gear/statdefs.lua'); end;
 local optim = dofile('gear/gearoptim.lua');
 local W = {
     Haste      = { perUnit = 100, cap = 5 },
@@ -17363,7 +17365,7 @@ end)();
 --      The stub serverpack answers teleports() with the shipped AXI file.
 -- ---------------------------------------------------------------------------
 (function()
-    local function load(changes)
+    local function load(changes, withTravelItems)
         local savedReg, savedSp = ashita.events.register, package.loaded['dlac\\gear\\serverpack'];
         local cmdHandler = nil;
         ashita.events.register = function(evt, name, fn)
@@ -17376,6 +17378,13 @@ end)();
         package.loaded['dlac\\chatfmt'] = { print = function(s) said[#said + 1] = s; end };
         local nameById = { [15542] = 'Return Ring', [15541] = 'Homing Ring' };
         local bag0 = { { Id = 15542, Count = 1, Extra = '' }, { Id = 15541, Count = 1, Extra = '' } };
+        if withTravelItems then
+            nameById[16048], nameById[16049], nameById[14672] = 'Safehold Earring', 'Empire Earring', 'Tavnazian Ring';
+            bag0[#bag0 + 1] = { Id = 16048, Count = 1, Extra = string.char(0, 17) };
+            bag0[#bag0 + 1] = { Id = 16049, Count = 1, Extra = string.char(0, 30) };
+            bag0[#bag0 + 1] = { Id = 14672, Count = 1, Extra = '' };
+        end
+        local queued = {};
         local inv = {
             GetContainerCountMax = function(self, bag) return (bag == 0) and #bag0 or 0; end,
             GetContainerItem = function(self, bag, i) return (bag == 0) and bag0[i] or nil; end,
@@ -17385,15 +17394,15 @@ end)();
             GetResourceManager = function(self) return {
                 GetItemById = function(self2, id)
                     if nameById[id] == nil then return nil; end
-                    return { Name = { nameById[id] }, MaxCharges = 0 };
+                    return { Name = { nameById[id] }, MaxCharges = (id == 16048 or id == 16049) and 30 or 0 };
                 end,
             }; end,
-            GetChatManager = function(self) return { QueueCommand = function() end }; end,
+            GetChatManager = function(self) return { QueueCommand = function(_, _, line) queued[#queued + 1] = line; end }; end,
         };
         local useitem = dofile('feature/useitem.lua');
         ashita.events.register = savedReg;
         package.loaded['dlac\\gear\\serverpack'] = savedSp;
-        return useitem, cmdHandler, said;
+        return useitem, cmdHandler, said, queued;
     end
     local function labels(useitem)
         local out = {};
@@ -17418,10 +17427,59 @@ end)();
           useitem.pending() and useitem.pending().name, 'Return Ring');
     pcall(cmd, { command = '/dl t off' });
 
+    local function earrings(module)
+        local rows, count = {}, 0;
+        for _, row in ipairs(module.menu()) do
+            if row.grp == 'ear' then
+                rows[row.name], count = row, count + 1;
+            end
+        end
+        return rows, count;
+    end
+    local ears, count = earrings(useitem);
+    check('UTP6 all AXI town earrings are listed', count, 12);
+    check('UTP7 Safehold reminder when unowned', ears['Safehold Earring'] and ears['Safehold Earring'].owned, false);
+    check('UTP8 Empire reminder when unowned', ears['Empire Earring'] and ears['Empire Earring'].owned, false);
+
+    local queued;
+    useitem, cmd, said, queued = load(dofile('servers/ascensionxi/teleports.lua'), true);
+    ears = earrings(useitem);
+    local function verify(name, dest, id, charges, alias)
+        local row = ears[name];
+        check('UTP9 ' .. name .. ' label', row and row.label, dest);
+        check('UTP9 ' .. name .. ' available', row and row.avail, true);
+        check('UTP9 ' .. name .. ' id', row and row.id, id);
+        check('UTP9 ' .. name .. ' charges', row and row.charges, charges);
+        check('UTP9 ' .. name .. ' picker', useitem.menuNames()[string.lower(name)], true);
+        check('UTP9 ' .. name .. ' command', row and row.cmd, '/dl t ' .. alias);
+        if row then
+            cmd({ command = row.cmd });
+            check('UTP9 ' .. name .. ' right ear', queued[#queued], '/equip ear2 "' .. name .. '"');
+            check('UTP9 ' .. name .. ' pending', useitem.pending() and useitem.pending().name, name);
+            cmd({ command = '/dl t off' });
+            check('UTP9 ' .. name .. ' cancels', useitem.pending(), nil);
+        end
+    end
+    verify('Safehold Earring', 'Safehold', 16048, 17, 'safehold');
+    verify('Empire Earring', 'Whitegate', 16049, 30, 'whitegate');
+    cmd({ command = '/dl t empire' });
+    check('UTP10 Empire alias', useitem.pending() and useitem.pending().name, 'Empire Earring');
+    cmd({ command = '/dl t off' });
+    for _, alias in ipairs({ 'tav', 'tavnazia' }) do
+        cmd({ command = '/dl t ' .. alias });
+        check('UTP11 ' .. alias .. ' keeps the ring', queued[#queued], '/equip ring2 "Tavnazian Ring"');
+        cmd({ command = '/dl t off' });
+    end
+
     -- The suite's CEXI baseline ships no teleports.lua: the shared row stands.
     useitem = load(nil);
     lbl = labels(useitem);
     check('UTP5 CEXI: the Return Ring row still reads Outpost', lbl['Return Ring'], 'Outpost');
+
+    ears, count = earrings(useitem);
+    check('UTP12 shared earring count', count, 10);
+    check('UTP13 no AXI Safehold row', ears['Safehold Earring'], nil);
+    check('UTP14 no AXI Empire row', ears['Empire Earring'], nil);
 
     AshitaCore = nil;
 end)();
@@ -30724,9 +30782,10 @@ end)();
     for _, id in ipairs({ 'bst-helper', 'bludex', 'future' }) do
         check('FGT22c ascensionxi: Job helper not listed ' .. id, fg4.jobHelperEnabled(id), false);
     end
-    check('FGT23 ascensionxi: lockstyle, hobby bar, macro book and teleports enabled in menu', (function()
+    check('FGT23 ascensionxi: lockstyle, hobby bar, macro book, teleports and Wishlist enabled in menu', (function()
+        local enabled = { lockstyle = true, hobbybar = true, macrobook = true, teleports = true, wishlist = true };
         for _, r in ipairs(fg4.MENU) do
-            if fg4.menuEnabled(r.key) ~= (r.key == 'lockstyle' or r.key == 'hobbybar' or r.key == 'macrobook' or r.key == 'teleports') then return r.key; end
+            if fg4.menuEnabled(r.key) ~= (enabled[r.key] == true) then return r.key; end
         end
         return true;
     end)(), true);
