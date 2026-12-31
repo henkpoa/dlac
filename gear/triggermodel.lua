@@ -134,6 +134,8 @@ function M.fromRaw(raw, canonEvent)
                     if type(v) == 'string' then e.values = e.values or {}; e.values[#e.values + 1] = v; end
                 end
                 if type(def.bind) == 'string' then e.bind = def.bind; end
+                if def.floating == true then e.floating = true; end
+                if not e.values and type(def.startOn) == 'boolean' then e.startOn = def.startOn; end
                 -- Mode locks (2026-08-03): { ['Weapon:Melee'] = { Main = 'Set' } }
                 -- carried through or Commit WIPES them -- the same lesson, and
                 -- worse here than for a keybind: a wiped lock leaves the mode

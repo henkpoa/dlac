@@ -450,7 +450,7 @@ local trig = {
 -- Mode builder popup state (create or edit one mode: toggle / cycle, values, bind).
 local modeUI = {
     name = { '' }, kind = 'toggle', values = {}, valInput = { '' },
-    bind = { '' }, set = nil, editing = nil,
+    bind = { '' }, floating = { false }, set = nil, editing = nil,
     -- Mode Locks window (2026-08-03): { mode = '<name>', cond = '<Name>'|'<Name:Value>' }
     -- while open. Its own movable window, independent of the editor popup.
     locks = nil,
@@ -920,10 +920,15 @@ end
 -- '/dl triggers reload' makes the engine purge a stale cycle value; the queued
 -- 'off' (processed after the reload) clears a live toggle flag.
 local function deleteModeNow(name)
+    local old = trig.data and trig.data.Modes and trig.data.Modes[name];
     if trig.data ~= nil and trig.data.Modes ~= nil then trig.data.Modes[name] = nil; end
     trig.dirty = true;
     trigCommit();
-    pcall(function() AshitaCore:GetChatManager():QueueCommand(1, '/dl mode ' .. name .. ' off'); end);
+    -- A job-local definition releases its override on reload. An extra Off
+    -- here would clear the underlying shared value or another job's mode.
+    if not (old and old.startOn ~= nil) and not (deps.browsing and deps.browsing()) then
+        pcall(function() AshitaCore:GetChatManager():QueueCommand(1, '/dl mode ' .. name .. ' off'); end);
+    end
 end
 
 -- Mode display state: the LAC-state engine mirrors its session flags to
@@ -1437,6 +1442,9 @@ end
 
 local function openModeEditor(m, def)
     modeUI.editing = m;
+    modeUI.startOn = nil;
+    if def and type(def.startOn) == 'boolean' then modeUI.startOn = def.startOn; end
+    modeUI.floating[1] = def ~= nil and def.floating == true;
     modeUI.name[1] = m;
     modeUI.bind[1] = (def ~= nil and def.bind ~= nil) and def.bind or '';
     modeUI.set = nil;
@@ -1514,6 +1522,25 @@ local function renderModePopup()
         end
     end
 
+    if modeUI.kind == 'toggle' then
+        local selected = modeUI.startOn;
+        local label = selected == nil and 'Shared' or (selected and 'Start ON' or 'Start OFF');
+        imgui.PushItemWidth(125);
+        if imgui.BeginCombo('Default state##modestart', label) then
+            if imgui.Selectable('Shared##mshared', selected == nil) then modeUI.startOn = nil; end
+            if imgui.Selectable('Start ON##mon', selected == true) then modeUI.startOn = true; end
+            if imgui.Selectable('Start OFF##moff', selected == false) then modeUI.startOn = false; end
+            imgui.EndCombo();
+        end
+        imgui.PopItemWidth();
+        if imgui.IsItemHovered() then
+            imgui.SetTooltip('Shared follows the same toggle across jobs. Start ON or OFF applies on login and when switching to this job. You can still flip it.');
+        end
+    end
+    imgui.Checkbox('Show in floating menu##modefloat', modeUI.floating);
+    if imgui.IsItemHovered() then
+        imgui.SetTooltip('Save and Commit to show this mode while playing this job. Click it to cycle or toggle.');
+    end
     imgui.TextColored(COL_DIM, 'Keybind (optional)'); imgui.SameLine(0, 8);
     imgui.PushItemWidth(70); imgui.InputText('##modebind', modeUI.bind, 16); imgui.PopItemWidth();
     if imgui.IsItemHovered() then
@@ -1526,20 +1553,29 @@ local function renderModePopup()
     if imgui.Button((editing and 'Save mode' or 'Create mode') .. '###modego', { 0, 0 }) and can then
         local bind = (modeUI.bind[1] ~= nil and modeUI.bind[1] ~= '') and modeUI.bind[1] or nil;
         trig.data.Modes = trig.data.Modes or {};
+        local old = trig.data.Modes[nm];
+        local updated = { bind = bind, floating = modeUI.floating[1] or nil, locks = old and old.locks };
         if modeUI.kind == 'cycle' then
             -- Values removed by this edit kill their 'Name:Value' condition
             -- everywhere it is applied (Henrik 2026-07-18: a changed cycle left
             -- dead gates on the weapons). Diff BEFORE the overwrite lands.
             local removed = {};
             if editing then
-                local old = trig.data.Modes[nm];
                 local keep = {};
                 for _, v in ipairs(modeUI.values) do keep[string.lower(v)] = true; end
                 for _, v in ipairs((old ~= nil and type(old.values) == 'table') and old.values or {}) do
                     if not keep[string.lower(v)] then removed[#removed + 1] = v; end
                 end
             end
-            trig.data.Modes[nm] = { values = modeUI.values, bind = bind };
+            updated.values = modeUI.values;
+            if updated.locks and #removed > 0 then
+                local dead = {};
+                for _, v in ipairs(removed) do dead[string.lower(nm .. ':' .. v)] = true; end
+                for cond in pairs(updated.locks) do
+                    if dead[string.lower(cond)] then updated.locks[cond] = nil; end
+                end
+            end
+            trig.data.Modes[nm] = updated;
             if #removed > 0 then
                 -- Same cleanup + commit-now discipline as mode deletion: the
                 -- reload also purges a removed value that is active right now
@@ -1567,12 +1603,13 @@ local function renderModePopup()
                 trigSetStatus(string.format('Cycle mode "%s": wire values with the rule condition  mode = %s:<value>,  then Commit.', nm, nm), false);
             end
         else
+            updated.startOn = modeUI.startOn;
             -- A bind-less toggle keeps an EXPLICIT empty definition (Henrik
             -- 2026-07-20, Mindie BLU: created a plain toggle and it never
             -- showed in the Modes list -- it used to store nothing, so only a
             -- rule referencing it made it visible). serializeTriggers and
             -- triggermodel.fromRaw carry the {} through (TM20-22).
-            trig.data.Modes[nm] = (bind ~= nil) and { bind = bind } or {};
+            trig.data.Modes[nm] = updated;
             -- Overlay-set sync, on CREATE and EDIT alike: own the exact-shape
             -- rule (see findOverlayRule) -- picking a set writes/updates it,
             -- (none) removes it. Editing used to ignore the pick entirely.
@@ -2468,6 +2505,50 @@ end
 -- proves nothing about it. smoke_ui TC* drives it against a stub imgui.
 M.renderTrigRuleBox = renderTrigRuleBox;
 
+-- This window stays independent of the Triggers editor and its draft.
+function M.renderModeMenu(ui)
+    if not hasDispatch or not hasImgui then return; end
+    local names, defs, live = dsp.floatingModes();
+    if not names then return; end
+
+    local flags = (ImGuiWindowFlags_NoTitleBar or 0) + (ImGuiWindowFlags_AlwaysAutoResize or 0)
+                + (ImGuiWindowFlags_NoCollapse or 0) + (ImGuiWindowFlags_NoFocusOnAppearing or 0)
+                + (ImGuiWindowFlags_NoSavedSettings or 0);
+    if ui._modePos then imgui.SetNextWindowPos(ui._modePos, ImGuiCond_Once or 0); end
+    ui._modeOpenT = ui._modeOpenT or { true };
+    local clicked;
+    if imgui.Begin('##dlac_modefloat', ui._modeOpenT, flags) then
+        for i, key in ipairs(names) do
+            if i > 1 and ui._modeVertical == false then imgui.SameLine(); end
+            local name, value = defs[key].name, live[key];
+            local label = name .. ': ' .. (value == true and 'ON' or value or 'off');
+            if imgui.SmallButton(label .. '###modefloat_' .. key) then
+                clicked = name;
+            end
+            if imgui.IsItemHovered() then
+                imgui.SetTooltip(defs[key].values and 'Click for next value' or 'Click to toggle');
+            end
+        end
+        local x, y = imgui.GetWindowPos();
+        if type(x) == 'table' then y = x[2] or x.y; x = x[1] or x.x; end
+        if type(x) == 'number' and type(y) == 'number' then
+            x, y = math.floor(x), math.floor(y);
+            if not ui._modePos or ui._modePos[1] ~= x or ui._modePos[2] ~= y then
+                ui._modePos = { x, y };
+                ui._modeMovedAt = os.clock() + 1;
+            end
+        end
+    end
+    imgui.End();
+    if clicked then
+        dsp.changeMode(clicked);
+        trig._modeStateAt = -1;
+    end
+    if ui._modeMovedAt and os.clock() >= ui._modeMovedAt then
+        ui._modeMovedAt, ui._flagsDirty = nil, true;
+    end
+end
+
 -- One mode box (rule-box language, content-fit height): identity + cycle values
 -- on the left (current value highlighted), live button + bind + edit on the right.
 local function renderModeBox(m, def, cur, colX)
@@ -2602,6 +2683,23 @@ local function renderModeBox(m, def, cur, colX)
 end
 
 local function renderModesSection(defs, modes)
+    if deps.ui ~= nil then
+        local vertical = deps.ui._modeVertical ~= false;
+        imgui.PushItemWidth(require('dlac\\ui\\uiscale').px(120));
+        if imgui.BeginCombo('Floating menu layout##modelayout', vertical and 'Vertical' or 'Horizontal') then
+            if imgui.Selectable('Vertical##modevertical', vertical) then vertical = true; end
+            if imgui.Selectable('Horizontal##modehorizontal', not vertical) then vertical = false; end
+            imgui.EndCombo();
+            if vertical ~= (deps.ui._modeVertical ~= false) then
+                deps.ui._modeVertical = vertical;
+                deps.ui._flagsDirty = true;
+            end
+        end
+        imgui.PopItemWidth();
+        if imgui.IsItemHovered() then
+            imgui.SetTooltip('Vertical puts each mode on its own row. Horizontal places them side by side.');
+        end
+    end
     local mstate = trigModeState();
     local toggles, cycles = {}, {};
     for _, m in ipairs(modes) do
@@ -2640,6 +2738,8 @@ local function renderModesSection(defs, modes)
 
     imgui.Spacing();
     if imgui.Button('+ Mode...##trgaddmode', { 0, require('dlac\\ui\\uiscale').px(26) }) then
+        modeUI.startOn = nil;
+        modeUI.floating[1] = false;
         modeUI.name[1] = ''; modeUI.kind = 'toggle'; modeUI.values = {};
         modeUI.valInput[1] = ''; modeUI.bind[1] = ''; modeUI.set = nil; modeUI.editing = nil;
         trig._openModePopup = true;

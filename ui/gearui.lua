@@ -6350,6 +6350,8 @@ M._renderFrame = function()
     if has.imgui then
         local pnThemed = style ~= nil and style.push();
         pcall(function() require('dlac\\feature\\padnav').drawHost(M._padHost); end);
+        -- Share this theme bracket. The mode menu survives closing the editor.
+        if trigui ~= nil then pcall(trigui.renderModeMenu, ui); end
         if pnThemed then style.pop(); end
     end
     -- Floating Trigger Monitor: INDEPENDENT of the main box, like the lockstyle

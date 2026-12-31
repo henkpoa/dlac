@@ -29,6 +29,32 @@
 ]]--
 
 local M = {};
+local hasRecord, record = pcall(require, 'dlac\\gear\\gearrecord');
+
+M.weaponSlots = { 'Main', 'Sub', 'Range' };
+function M.weaponType(kind, name)
+    if type(kind) ~= 'string' or not hasRecord then return nil; end
+    kind = record.canonType(kind);
+    if kind == 'Sub' then return record.subTypeFromName(name); end
+    for _, v in ipairs(record.TYPES) do if kind == v then return v; end end
+end
+
+-- Keep this data separate from set, whose values must all be item names.
+function M.copyLooks(src)
+    local result = {};
+    for _, slot in ipairs(M.weaponSlots) do
+        local choices = type(src) == 'table' and src[slot] or nil;
+        if type(choices) == 'table' then
+            for kind, name in pairs(choices) do
+                if type(name) == 'string' and name ~= '' and M.weaponType(kind, name) == kind then
+                    result[slot] = result[slot] or {};
+                    result[slot][kind] = name;
+                end
+            end
+        end
+    end
+    return result;
+end
 
 local _cfok, _cfmt = pcall(require, 'dlac\\chatfmt');
 local print = (_cfok and type(_cfmt) == 'table' and type(_cfmt.print) == 'function') and _cfmt.print or print;
@@ -66,7 +92,7 @@ function M._lockstyleFrom(t, n)
     for slot, v in pairs(e.set) do
         if type(v) == 'string' and v ~= '' then out[slot] = v; any = true; end
     end
-    if not any then return nil, string.format('lockstyle box %d has no items', n); end
+    if not any and not next(M.copyLooks(e.byType)) then return nil, string.format('lockstyle box %d has no items', n); end
     return out, ((type(e.name) == 'string' and e.name ~= '') and e.name or ('box ' .. n)), n;
 end
 
@@ -157,7 +183,7 @@ end
 -- The worn item's weapon category (Type) for the same-category warning.
 local function liveWornType(slot)
     local w = liveWorn(slot);
-    return (w ~= nil and type(w.rec) == 'table') and w.rec.Type or nil;
+    if w and type(w.rec) == 'table' then return M.weaponType(w.rec.Type, w.rec.Name); end
 end
 
 -- The character's live job levels (abbr -> current level) for the silent
@@ -169,6 +195,75 @@ end
 -- A style piece's record (Jobs + Level) for the job-gate warning wording.
 local function liveRec(name)
     return _gok and gear.NameToObject and gear.NameToObject[name] or nil;
+end
+
+-- A type selection overrides only its own slot. A compatible fixed look
+-- still works as fallback. Otherwise use the weapon the character is wearing.
+local function selection(entry, slot, kind, deps)
+    if not kind then return nil; end
+    local name = entry.byType[slot][kind];
+    local function usable(n)
+        if not n or M.weaponType((deps.recType or liveRecType)(n), n) ~= kind then return false; end
+        if deps.owned and not deps.owned(n) then return false; end
+        local rec = (deps.rec or liveRec)(n);
+        local levels = (deps.jobLevels or liveJobLevels)();
+        return not (rec and levels and _orok) or oracle.anyJobCanWear(rec, levels);
+    end
+    if usable(name) then return name; end
+    name = entry.set[slot];
+    if name == 'remove' or usable(name) then return name; end
+end
+
+function M.forWorn(entry, deps)
+    deps = deps or {};
+    local set, types = {}, {};
+    for slot, name in pairs(entry.set) do set[slot] = name; end
+    for slot in pairs(entry.byType) do
+        local kind = M.weaponType((deps.wornType or liveWornType)(slot));
+        types[slot] = kind;
+        set[slot] = selection(entry, slot, kind, deps);
+    end
+    return set, types;
+end
+
+-- AXI reads the unused seven entries of a full Set. Other packs get the
+-- original packet and follow settled swaps locally. The server independently
+-- validates slot, ownership, job and actual weapon skill for every candidate.
+local function serverChoices(w, pkt, resolveId)
+    local pack = w.deps.server;
+    if not pack then
+        local ok, packs = pcall(require, 'dlac\\gear\\serverpack');
+        if ok and packs.active then pack = packs.active(); end
+    end
+    if pack ~= 'ascensionxi' then return; end
+    local offset = 85;
+    for _, slot in ipairs(M.weaponSlots) do
+        local limit = offset + (slot == 'Main' and 24 or 14);
+        local choices = w.byType[slot];
+        if choices then
+            local kinds = {};
+            for k in pairs(choices) do kinds[#kinds + 1] = k; end
+            table.sort(kinds);
+            local fixed = w.set[slot];
+            if fixed and fixed ~= 'remove' then
+                local k = M.weaponType((w.deps.recType or liveRecType)(fixed), fixed);
+                if k and not choices[k] then kinds[#kinds + 1] = k; end
+            end
+            for _, kind in ipairs(kinds) do
+                local name = selection(w, slot, kind, w.deps);
+                local id = name and name ~= 'remove' and tonumber(resolveId(name));
+                if id and id > 0 and id <= 65535 and id % 1 == 0 then
+                    pkt[offset], pkt[offset + 1] = id % 256, math.floor(id / 256);
+                    offset = offset + 2;
+                    if offset == limit then break; end
+                end
+            end
+        end
+        offset = limit;
+    end
+    pkt[8] = 0xA7;
+    pkt[81], pkt[82], pkt[83], pkt[84] = string.byte('AXW1', 1, 4);
+    w.server = true;
 end
 
 -- The 0x053 injection -- the process-wide SDK, from THIS state. Returns ok.
@@ -207,6 +302,16 @@ function M.apply(boxTable, box, deps)
         return { ok = false, why = why };
     end
 
+    local looks = M.copyLooks(boxTable.slots[boxN].byType);
+    local watch;
+    if next(looks) then
+        watch = { byType = looks, set = set, deps = deps, box = boxN };
+        set, watch.types = M.forWorn(watch, deps);
+        if not next(set) then
+            emit('[dlac] lockstyle: no compatible weapon equipped for this box.');
+            return { ok = false, why = 'no compatible weapon' };
+        end
+    end
     local pkt, r = M._lockstylePacket(set, resolveId, equippedId);
 
     -- Predict the server's SILENT job gate (canEquipItemOnAnyJob) through the
@@ -243,6 +348,7 @@ function M.apply(boxTable, box, deps)
         emit(string.format('[dlac] lockstyle: "%s" did not resolve to an item id -- its slot will show EMPTY.', nm));
     end
 
+    if watch then serverChoices(watch, pkt, resolveId); end
     if not inject(pkt) then
         emit('[dlac] lockstyle: packet send failed.');
         return { ok = false, why = 'packet send failed' };
@@ -255,11 +361,76 @@ function M.apply(boxTable, box, deps)
     M._lsLastSend = { at = os.clock(), box = boxN, n = n, name = why };
     emit(string.format('[dlac] lockstyle "%s" (box %d) sent -- %d styled slot%s; unnamed slots hold your'
         .. ' current gear\'s look.', tostring(why), boxN, n, n == 1 and '' or 's'));
-    return { ok = true, box = boxN, name = why, styled = n, missing = r.missing };
+    if watch then watch.packet = pkt; end
+    return { ok = true, box = boxN, name = why, styled = n, missing = r.missing, watch = watch };
 end
 
 -- Sender-side witness accessor (parallels the Engine's debug ls readout; the
 -- '/dl debug ls' addon-half integration is a later slice).
+-- Poll only a box explicitly applied with type choices. Wait for the
+-- equipment to settle and keep the original snapshot of unrelated slots,
+-- including the armor frozen on Apply. Never turn a transient empty read
+-- into a request to hide a weapon.
+function M.follow(w, now)
+    if now < (w.poll or 0) then return; end
+    if w.server then
+        -- A fresh zone can have a fresh character entity. Replay the applied
+        -- snapshot once, without picking up edits or changing frozen armor.
+        if w.resync then
+            w.resync = nil;
+            local set = M.forWorn(w, w.deps);
+            local packet = M._lockstylePacket(set, w.deps.resolveId or liveResolveId, w.deps.equippedId or liveEquippedId);
+            for i = 9, 32 do w.packet[i] = packet[i]; end
+            if (w.deps.inject or liveInject)(w.packet) then M._lsLastSend = now; end
+        end
+        return;
+    end
+    w.poll = now + 0.15;
+    local deps, pending, changed = w.deps, {}, false;
+    for slot in pairs(w.byType) do
+        local k = M.weaponType((deps.wornType or liveWornType)(slot));
+        if k and k ~= w.types[slot] then pending[slot] = k; end
+        if (w.pending or {})[slot] ~= pending[slot] then changed = true; end
+    end
+    if changed then w.pending, w.due = pending, now + 0.45; return; end
+    if not next(pending) or now < w.due or now < (w.cooldown or 0) then return; end
+    local pkt = {};
+    for i, v in ipairs(w.packet) do pkt[i] = v; end
+    local changes = {};
+    for slot, kind in pairs(pending) do
+        local name = selection(w, slot, kind, deps);
+        local id;
+        if name == 'remove' then id = 0;
+        elseif name then id = (deps.resolveId or liveResolveId)(name);
+        else id = (deps.equippedId or liveEquippedId)(slot); end
+        if not id or id < 0 or id >= 65535 or (id == 0 and name ~= 'remove') then return; end
+        local i = 13 + EQUIP_SLOT[slot] * 8;
+        if id ~= pkt[i] + pkt[i + 1] * 256 then changes[slot] = true; end
+        pkt[i], pkt[i + 1] = id % 256, math.floor(id / 256);
+    end
+    local send = next(changes) ~= nil;
+    if send then
+        -- The server keeps unaffected slots. Send only changed weapon slots,
+        -- in EquipKind order, so a now-empty offhand never gets a stale id.
+        local delta = {};
+        for i = 1, #pkt do delta[i] = i <= 8 and pkt[i] or 0; end
+        delta[5] = 0;
+        for _, slot in ipairs(M.weaponSlots) do
+            if changes[slot] then
+                local src, dst = 8 + EQUIP_SLOT[slot] * 8, 8 + delta[5] * 8;
+                for i = 1, 8 do delta[dst + i] = pkt[src + i]; end
+                delta[5] = delta[5] + 1;
+            end
+        end
+        w.cooldown = now + 2;
+        if not (deps.inject or liveInject)(delta) then return; end
+        w.packet = pkt;
+    end
+    for slot, k in pairs(pending) do w.types[slot] = k; end
+    w.pending = nil;
+    return send;
+end
+
 function M.lastSend() return M._lsLastSend; end
 
 return M;

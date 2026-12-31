@@ -231,6 +231,20 @@ A mode is a switch you flip with a button, a key or a macro (`/dl mode TH`).
 - **Cycles** (Weapon: Melee → Ranged → Caster) step through a list, and your rules follow
   the one that's active.
 
+**Default state** for a toggle starts at **Shared**, so the same name keeps its value
+across jobs. Choose **Start ON** or **Start OFF** to set a starting value for this job.
+For example, LockTP can start on for Red Mage and off for White Mage. Your change
+lasts through zoning and reloading. Switching back to that job starts it at its default.
+
+**Floating mode menu** (optional). Open **Triggers > Modes**, create or edit a mode,
+check **Show in floating menu**, then save the mode and **Commit**. Each selected mode
+appears as a small button for that job and profile, even with the editor closed.
+Click to advance a cycle (the last value wraps to the first) or switch a toggle on
+or off. Macros and keybinds update the same buttons. Drag the window by its edge.
+Each mode gets its own row by default. In **Triggers > Modes**, set **Floating menu layout**
+to **Vertical** or **Horizontal**. The layout changes immediately and DLAC saves it
+and the position per character. Clear the last mode's checkbox and commit to hide it.
+
 ### Blueprints: share rules like macros
 
 Save any rule as a **Blueprint** and stamp it onto your other jobs. Blueprints travel as
@@ -272,6 +286,11 @@ DLAC equips gear. It never acts for you: you still cast, craft, fish and dig.
 
 - **Lockstyle**: build your look in 30 boxes per job, preview gear you don't own yet, and
   have it put on when you log in. It can stay on through subjob changes, or step aside in town.
+  In **Main**, **Sub** or **Range**, check **Use pick for its weapon type** and pick one
+  appearance for each weapon type you use. Save and Apply the box. Switching from
+  sword and shield to dual wielding changes the matching looks. AscensionXI chooses
+  the look during the swap. Other server packs wait for your gear to settle first.
+  Use **x** to forget a choice. A compatible fixed look or your worn weapon fills the gaps.
 - **Macro book**: DLAC switches your macro book and page when you change job or subjob.
 - **Teleports**: click a warp ring, a teleport earring or an EXP ring, and DLAC equips it,
   waits until it's ready, and uses it. You can keep running while it waits: two seconds before
