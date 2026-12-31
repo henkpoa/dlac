@@ -920,10 +920,15 @@ end
 -- '/dl triggers reload' makes the engine purge a stale cycle value; the queued
 -- 'off' (processed after the reload) clears a live toggle flag.
 local function deleteModeNow(name)
+    local old = trig.data and trig.data.Modes and trig.data.Modes[name];
     if trig.data ~= nil and trig.data.Modes ~= nil then trig.data.Modes[name] = nil; end
     trig.dirty = true;
     trigCommit();
-    pcall(function() AshitaCore:GetChatManager():QueueCommand(1, '/dl mode ' .. name .. ' off'); end);
+    -- A job-local definition releases its override on reload. An extra Off
+    -- here would clear the underlying shared value or another job's mode.
+    if not (old and old.startOn ~= nil) and not (deps.browsing and deps.browsing()) then
+        pcall(function() AshitaCore:GetChatManager():QueueCommand(1, '/dl mode ' .. name .. ' off'); end);
+    end
 end
 
 -- Mode display state: the LAC-state engine mirrors its session flags to
@@ -1437,6 +1442,8 @@ end
 
 local function openModeEditor(m, def)
     modeUI.editing = m;
+    modeUI.startOn = nil;
+    if def and type(def.startOn) == 'boolean' then modeUI.startOn = def.startOn; end
     modeUI.floating[1] = def ~= nil and def.floating == true;
     modeUI.name[1] = m;
     modeUI.bind[1] = (def ~= nil and def.bind ~= nil) and def.bind or '';
@@ -1515,6 +1522,21 @@ local function renderModePopup()
         end
     end
 
+    if modeUI.kind == 'toggle' then
+        local selected = modeUI.startOn;
+        local label = selected == nil and 'Shared' or (selected and 'Start ON' or 'Start OFF');
+        imgui.PushItemWidth(125);
+        if imgui.BeginCombo('Default state##modestart', label) then
+            if imgui.Selectable('Shared##mshared', selected == nil) then modeUI.startOn = nil; end
+            if imgui.Selectable('Start ON##mon', selected == true) then modeUI.startOn = true; end
+            if imgui.Selectable('Start OFF##moff', selected == false) then modeUI.startOn = false; end
+            imgui.EndCombo();
+        end
+        imgui.PopItemWidth();
+        if imgui.IsItemHovered() then
+            imgui.SetTooltip('Shared follows the same toggle across jobs. Start ON or OFF applies on login and when switching to this job. You can still flip it.');
+        end
+    end
     imgui.Checkbox('Show in floating menu##modefloat', modeUI.floating);
     if imgui.IsItemHovered() then
         imgui.SetTooltip('Save and Commit to show this mode while playing this job. Click it to cycle or toggle.');
@@ -1581,6 +1603,7 @@ local function renderModePopup()
                 trigSetStatus(string.format('Cycle mode "%s": wire values with the rule condition  mode = %s:<value>,  then Commit.', nm, nm), false);
             end
         else
+            updated.startOn = modeUI.startOn;
             -- A bind-less toggle keeps an EXPLICIT empty definition (Henrik
             -- 2026-07-20, Mindie BLU: created a plain toggle and it never
             -- showed in the Modes list -- it used to store nothing, so only a
@@ -2715,6 +2738,7 @@ local function renderModesSection(defs, modes)
 
     imgui.Spacing();
     if imgui.Button('+ Mode...##trgaddmode', { 0, require('dlac\\ui\\uiscale').px(26) }) then
+        modeUI.startOn = nil;
         modeUI.floating[1] = false;
         modeUI.name[1] = ''; modeUI.kind = 'toggle'; modeUI.values = {};
         modeUI.valInput[1] = ''; modeUI.bind[1] = ''; modeUI.set = nil; modeUI.editing = nil;

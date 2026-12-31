@@ -28,10 +28,12 @@ loadfile = function(p, ...)
     if p:sub(1, #base) ~= base then return origLoad(p, ...); end
     if files[p] then return (loadstring or load)(files[p]); end
 end;
-ashita = { events = { register = function(ev, id, f) if id == 'dlac-dispatch' then handlers[ev] = f; end end } };
+ashita = { events = { register = function(ev, id, f) if id == 'dlac-dispatch' or id == 'dlac-mode-session' then handlers[ev] = f; end end } };
 gData = { GetPlayer = function() return player; end };
 local function command(line) handlers.command({ command = line }); end
-AshitaCore = { GetChatManager = function() return { QueueCommand = function(_, _, line) command(line); end }; end };
+AshitaCore = { GetMemoryManager = function()
+    return { GetPlayer = function() return { GetMainJob = function() return player.MainJob == 'WHM' and 3 or 5; end }; end };
+end, GetChatManager = function() return { QueueCommand = function(_, _, line) command(line); end }; end };
 package.loaded['dlac\\profiles'] = { dataDir = dir, triggersPath = path, storageExists = function() return false; end };
 package.loaded['dlac\\feature\\equipengine'] = { nativeOn = function() return true; end };
 
@@ -55,7 +57,7 @@ imgui.Checkbox = function(id, t)
     end
 end;
 imgui.BeginCombo = function(id, preview)
-    if id == 'Floating menu layout##modelayout' then seen[id] = preview; return true; end
+    if id == 'Default state##modestart' or id == 'Floating menu layout##modelayout' then seen[id] = preview; return true; end
     return false;
 end;
 imgui.Selectable = function(id) return id == click; end;
@@ -202,4 +204,68 @@ check('horizontal survives reload', roundTrip({ _modeVertical = false })._modeVe
 check('first save defaults to vertical', roundTrip({})._modeVertical, true);
 files[base .. 'uiflags.lua'] = 'return { debug = false }';
 check('older settings default to vertical', roundTrip()._modeVertical, true);
-print('OK -- ' .. checks .. ' floating mode menu checks passed');
+-- AXI-426. Exercise the real popup, including false vs absent on disk.
+files[path('WHM')] = 'return { Modes = { LockTP = {}, Weapon = { values = { "A", "B" } } } }';
+edit('Revert##trgrevert');
+edit('edit##trgmedit_LockTP');
+check('legacy shared', seen['Default state##modestart'], 'Shared');
+edit('Start OFF##moff');
+edit('Save mode###modego');
+edit('Commit##trgcommit');
+local whm = D.readTriggersRaw(path('WHM')).Modes;
+check('explicit false saved', whm.LockTP.startOn, false);
+check('cycle no default', whm.Weapon.startOn, nil);
+local library = require('dlac\\gear\\modeslibrary');
+for _, how in ipairs({ 'append', 'overwrite' }) do
+    check('stamp retains start off ' .. how, library.applyStamp({name='LockTP'}, whm, how).LockTP.startOn, false);
+end
+files[path('RDM')] = [[return { Modes = { LOCKTP = { startOn = true, floating = true },
+    Alpha = { startOn = true }, Weapon = { values = { 'A', 'B' }, startOn = false } } }]];
+player.MainJob = 'RDM';
+reload();
+check('RDM starts on', D.modes.locktp, true);
+check('sorted default activations', D.modeSeq.alpha < D.modeSeq.locktp, true);
+check('cycle ignores toggle setting', D.modes.weapon, 'A');
+command('/dl mode LockTP off');
+check('manual off', draw(), 'LOCKTP: off');
+handlers.packet_in({ id = 0x00B, data = string.char(0,0,0,0,2) });
+player.MainJob = 'NON';
+reload();
+player.MainJob = 'RDM';
+handlers.packet_in({id = 0x00A});
+reload();
+check('zone keeps off', D.modes.locktp, nil);
+local beforeSeq = D.modeSeq.alpha;
+local restoredEngine = dofile('dispatch.lua');
+restoredEngine.dispatch('Default');
+check('reload preserves explicit off', restoredEngine.modes.locktp, nil);
+check('reload retains activation order', restoredEngine.modeSeq.alpha, beforeSeq);
+D = restoredEngine;
+player.MainJob = 'WHM';
+D.dispatch('Default');
+check('WHM starts off', D.modes.locktp, nil);
+command('/dl mode LockTP');
+check('WHM can toggle', D.modes.locktp, true);
+player.MainJob = 'BRD';
+reload();
+check('missing job releases local value', D.modes.locktp, nil);
+command('/dl mode LockTP on');
+local sharedSeq = D.modeSeq.locktp;
+player.MainJob = 'WHM';
+reload();
+check('local off overrides shared on', D.modes.locktp, nil);
+player.MainJob = 'BRD';
+reload();
+check('shared on restored', D.modes.locktp, true);
+check('shared order restored', D.modeSeq.locktp, sharedSeq);
+player.MainJob = 'RDM';
+reload();
+check('RDM re-entry starts on', D.modes.locktp, true);
+command('/dl mode LockTP off');
+handlers.packet_in({ id = 0x00B, data = string.char(0,0,0,0,1) });
+D.dispatch('Default');
+check('no defaults on character select', D.modes.alpha, nil);
+handlers.packet_in({id = 0x00A});
+reload();
+check('fresh login starts on', D.modes.locktp, true);
+print('OK -- ' .. checks .. ' mode menu and toggle checks passed');

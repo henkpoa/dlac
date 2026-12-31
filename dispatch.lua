@@ -47,7 +47,8 @@ M._loadStamp = M._loadStamp or string.format('%d:%.3f', os.time(), os.clock());
 -- against the addon-state copy and shows "Reload LAC" when LAC is running stale
 -- code. From v32 the engine self-swaps when the seeded file's version moves, so
 -- the banner should only persist when a swap FAILED (or pre-v32 code is live).
-M.VERSION = 184;  -- 184: opt-in clickable menu for committed modes.
+M.VERSION = 185;  -- 185: optional per-job toggle defaults.
+                  -- 184: opt-in clickable menu for committed modes.
                   -- 183: a job's shared AutoAcc choices can feed opted-in sets.
                   -- 181: Incoming Protection on Default, supplied by the AscensionXI pack.
                   -- 180: Arcane Resonance on Default, supplied by the AscensionXI pack.
@@ -1659,20 +1660,74 @@ end
 -- per second; between checks the cached rules are used, so per-frame dispatch never
 -- touches the disk. On a parse/run error the PREVIOUS good rules are kept and the
 -- error is printed once (per content change) + surfaced in /dl why.
+-- A job-local toggle temporarily covers the shared value. Membership in
+-- covered persists even when the effective toggle is OFF (absent in modes).
+-- This keeps an explicit Off across trigger edits and addon reloads.
+_trig.covered = {};
+function M._syncToggleDefaults(job, defs)
+    local names, wanted = {}, {};
+    for key, def in pairs(defs or {}) do
+        if not def.values and type(def.startOn) == 'boolean' and key ~= '' and key:sub(1, 2) ~= '__' then
+            wanted[key] = def.startOn;
+            names[#names + 1] = key;
+        end
+    end
+    for key, saved in pairs(_trig.covered) do
+        if job ~= _trig.defaultJob or wanted[key] == nil then
+            M.modeSet(key, saved.value);
+            if saved.value and saved.seq then M.modeSeq[key] = saved.seq; end
+            _trig.covered[key] = nil;
+        end
+    end
+    _trig.defaultJob = job;
+    table.sort(names); -- simultaneous activations have a stable lock order
+    for _, key in ipairs(names) do
+        if not _trig.covered[key] then
+            _trig.covered[key] = { value = M.modes[key], seq = M.modeSeq[key] };
+            M.modeSet(key, nil);
+            if wanted[key] then M.modeSet(key, true); end
+        end
+    end
+end
+
+function M._clearModeSession()
+    _trig.covered, _trig.defaultJob, _trig.owner = {}, nil, nil;
+    _trig.path, _trig.raw, _trig.rules, _trig.lastCheck = nil, nil, nil, -1;
+    _trig.menu, _trig.modeDefs = {}, {};
+    M.modes, M.modeSeq, M.modeSeqN = {}, {}, 0;
+    M.modesRev = M.modesRev + 1;
+end
+
 local function ensureLoaded()
     local now = os.time();
-    if _trig.rules ~= nil and now == _trig.lastCheck then return _trig.rules; end
+    if _trig.leaving then return nil; end
+    local getPlayer = gData and (gData.GetPlayerFrame or gData.GetPlayer);
+    local player = getPlayer and getPlayer();
+    local job = player and player.MainJob;
+    if not job or job == 'NON' or job == '?' or job == '' then return _trig.rules; end
+    if _trig.rules ~= nil and job == _trig.menuJob and now == _trig.lastCheck then return _trig.rules; end
     _trig.lastCheck = now;
 
     local path = triggersPath();
     if path == nil then return _trig.rules; end
+    local owner = charDir();
+    if _trig.owner and owner and owner ~= _trig.owner then M._clearModeSession(); end
+    _trig.owner = owner;
+    job = path:match('([^\\/]+)%.lua$');
+    if not job or job == 'NON' then return _trig.rules; end
+    if _trig.defaultJob and job ~= _trig.defaultJob then
+        M._syncToggleDefaults(job);
+        _trig.modeDefs = {};
+        pcall(saveModeState);
+    end
     if path ~= _trig.path then   -- job change / first resolve -> drop the cache
         _trig.path, _trig.raw, _trig.rules, _trig.err = path, nil, nil, nil;
     end
 
     local raw = readFile(path);
     if raw == nil then           -- no trigger file (yet) -> nothing to dispatch
-        _trig.raw, _trig.rules, _trig.err = nil, nil, nil;
+        _trig.raw, _trig.rules, _trig.err, _trig.modeDefs = nil, nil, nil, {};
+        if next(_trig.covered) then M._syncToggleDefaults(job); pcall(saveModeState); end
         return nil;
     end
     if raw == _trig.raw then return _trig.rules; end
@@ -1698,7 +1753,7 @@ local function ensureLoaded()
     --             DT = { bind = 'F9' } }          (array shorthand = values)
     _trig.modeDefs = {};
     _trig.menu = {};
-    _trig.menuJob = path:match('([^\\/]+)%.lua$');
+    _trig.menuJob = job;
     local md = t.Modes or t.modes;
     if type(md) == 'table' then
         for nm, def in pairs(md) do
@@ -1711,7 +1766,7 @@ local function ensureLoaded()
                 _trig.modeDefs[string.lower(nm)] = {
                     name = nm, values = values,
                     bind = (type(def.bind) == 'string') and def.bind or nil,
-                    floating = def.floating == true,
+                    floating = def.floating == true, startOn = def.startOn,
                     locks = M.modeLocksOf(def),
                 };
             end
@@ -1735,6 +1790,7 @@ local function ensureLoaded()
         end
     end
     -- A cycle mode ALWAYS has a value: default to its first on load / new definition.
+    M._syncToggleDefaults(job, _trig.modeDefs);
     local modeBinds = {};
     for ln, def in pairs(_trig.modeDefs) do
         if def.floating and ln ~= '' and ln:sub(1, 2) ~= '__' then
@@ -8180,6 +8236,9 @@ function M.serializeTriggers(data)
                 if #vals > 0 then bits[#bits + 1] = 'values = { ' .. table.concat(vals, ', ') .. ' }'; end
                 if type(def.bind) == 'string' then bits[#bits + 1] = string.format('bind = %q', def.bind); end
                 if def.floating == true then bits[#bits + 1] = 'floating = true'; end
+                if #vals == 0 and type(def.startOn) == 'boolean' then
+                    bits[#bits + 1] = 'startOn = ' .. tostring(def.startOn);
+                end
                 -- Mode locks (2026-08-03) ride INSIDE the definition, so deleting
                 -- the mode or dropping a cycle value takes its locks with it --
                 -- the ADR 0019 cascade for free. Sanitized through the one
@@ -8299,6 +8358,16 @@ saveModeState = function()
         -- GUI computes the same plan in the other Lua state and must queue the
         -- losers in the same order; `__`-namespaced, so loadModeState's own
         -- filter keeps it out of the flags map.
+        if next(_trig.covered) then
+            local entries = {};
+            for key, saved in pairs(_trig.covered) do
+                local value = type(saved.value) == 'string' and string.format('%q', saved.value) or tostring(saved.value == true);
+                entries[#entries + 1] = string.format('[%q] = { value = %s, seq = %d },', key, value, saved.seq or 0);
+            end
+            table.sort(entries);
+            parts[#parts + 1] = string.format('["__defaultJob"] = %q, ["__covered"] = { %s },',
+                _trig.defaultJob, table.concat(entries, ' '));
+        end
         local sq = {};
         for m, n in pairs(M.modeSeq or {}) do
             if M.modes[m] ~= nil then sq[#sq + 1] = string.format('[%q] = %d,', m, n); end
@@ -8364,6 +8433,18 @@ local function loadModeState()
                 local ks = string.lower(tostring(k));
                 if type(n) == 'number' and M.modes[ks] ~= nil then
                     M.modeSeq[ks] = n;
+                    if n > hi then hi = n; end
+                end
+            end
+        end
+        _trig.owner = dir;
+        if type(t.__defaultJob) == 'string' and type(t.__covered) == 'table' then
+            _trig.defaultJob = t.__defaultJob;
+            for k, saved in pairs(t.__covered) do
+                if type(k) == 'string' and type(saved) == 'table' then
+                    local v, n = saved.value, tonumber(saved.seq) or 0;
+                    if v ~= true and type(v) ~= 'string' then v = nil; end
+                    _trig.covered[k] = { value = v, seq = n > 0 and n or nil };
                     if n > hi then hi = n; end
                 end
             end
@@ -8698,6 +8779,18 @@ end
 -- HandleEquipEvent wrap, lockstyle engine halves -- died in the purge,
 -- Phase 1-2: it existed to cross two Lua states, and there is one.)
 if engineActive() then
+    -- 0x00B state 1 is LOGOUT. State 2 is a zone transition, which
+    -- must never reset manual choices. An addon can survive character select.
+    ashita.events.register('packet_in', 'dlac-mode-session', function(e)
+        if e.id == 0x00B and type(e.data) == 'string' and e.data:byte(5) == 1 then
+            M._clearModeSession();
+            _trig.leaving = true;
+            saveModeState();
+        elseif e.id == 0x00A then
+            _trig.leaving = nil;
+            _trig.lastCheck = -1;
+        end
+    end);
     loadModeState();        -- dlac-owned flags: restore (same job only) BEFORE the first mirror
     pcall(saveModeState);   -- then mirror whatever we start with for the GUI
 

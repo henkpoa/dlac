@@ -360,6 +360,7 @@ function M.applyStamp(entry, modesMap, how)
     end
     -- Visibility belongs to the destination job, even on a library overwrite.
     if type(existing) == 'table' and existing.floating == true then def.floating = true; end
+    if not def.values and existing and type(existing.startOn) == 'boolean' then def.startOn = existing.startOn; end
     if type(existing) == 'table' and type(existing.locks) == 'table' then
         -- ...but an OVERWRITE that kills a cycle VALUE must take that value's
         -- locks with it -- the ADR 0019 cascade. Everywhere else that cascade is

@@ -283,6 +283,20 @@ function M._serialize(d)
                     L[#L + 1] = string.format('            %s = %q,', k, e.set[k]);
                 end
             end
+            local byType = _laok and lsapply.copyLooks(e.byType) or {};
+            if next(byType) then
+                L[#L + 1] = '        }, byType = {';
+                for _, slot in ipairs(lsapply.weaponSlots) do
+                    if byType[slot] then
+                        local entries = {};
+                        for kind, name in pairs(byType[slot]) do
+                            entries[#entries + 1] = string.format('[%q] = %q,', kind, name);
+                        end
+                        table.sort(entries);
+                        L[#L + 1] = '            ' .. slot .. ' = { ' .. table.concat(entries, ' ') .. ' },';
+                    end
+                end
+            end
             L[#L + 1] = '        } },';
         end
     end
@@ -357,7 +371,7 @@ function M._curDirty() return cur ~= nil and cur.dirty == true; end
 
 local function loadBox()
     local e = data.slots[data.active];
-    cur = { set = {}, dirty = false };
+    cur = { set = {}, byType = _laok and lsapply.copyLooks(e and e.byType) or {}, dirty = false };
     if type(e) == 'table' and type(e.set) == 'table' then
         for k, v in pairs(e.set) do if VISUAL[k] and type(v) == 'string' then cur.set[k] = v; end end
     end
@@ -754,8 +768,16 @@ M._modelOf = modelOf;   -- test seam: smoke_ui resolves a real catalog item thro
 
 -- Every mutation of the working copy funnels through here: while a preview is
 -- live it re-pushes immediately, so the look on screen tracks every edit.
+local function previewSet()
+    if not cur then return {}; end
+    if next(cur.byType) then
+        return (lsapply.forWorn(cur, { recType = function(n) local r = recOf(n); return r and r.Type; end }));
+    end
+    return cur.set;
+end
+
 local function touched()
-    if _preview and _lvok and cur ~= nil then look.update(cur.set, modelOf); end
+    if _preview and _lvok and cur ~= nil then look.update(previewSet(), modelOf); end
 end
 M._touched = touched;   -- switchTo is defined above this section and publishes through here
 
@@ -766,7 +788,7 @@ local function startPreview()
     -- visual, painted over whatever shows, and lookpreview intercepts incoming
     -- appearance packets while active -- a live lockstyle cannot stomp it. The
     -- off-command was also the start-up "flash" (the server redressed you).
-    local ok, n = look.start(cur ~= nil and cur.set or {}, modelOf);
+    local ok, n = look.start(previewSet(), modelOf);
     if ok then
         _preview = true;
         if (n or 0) > 0 then
@@ -811,7 +833,7 @@ end
 -- window
 -- ---------------------------------------------------------------------------
 local ui = { selSlot = nil, pick = { '' }, pendingBox = nil, openPick = false, openConfirm = false,
-             openArr = { true }, showAll = { false } };
+             openArr = { true }, showAll = { false }, byType = { false } };
 
 local function boxColumn(from, to)
     local clickedBox = nil;
@@ -870,7 +892,30 @@ local function renderPicker()
             .. 'nothing. Orange = you do not own it.');
     end
     imgui.Separator();
-    imgui.BeginChild('##lspicklist', { 340, 300 }, false);
+    local weapon = _laok and (slot == 'Main' or slot == 'Sub' or slot == 'Range');
+    if weapon then
+        imgui.Checkbox('Use pick for its weapon type##lsbytype', ui.byType);
+        if imgui.IsItemHovered() then
+            imgui.SetTooltip('Pick one appearance per weapon type, then Save and Apply.\nLeave unchecked to choose the fixed look for this slot.');
+        end
+    end
+    imgui.BeginChild('##lspicklist', { 365, 300 }, false);
+    if weapon and cur.byType[slot] then
+        local keys = {};
+        for key in pairs(cur.byType[slot]) do keys[#keys + 1] = key; end
+        table.sort(keys);
+        for _, key in ipairs(keys) do
+            local name = cur.byType[slot][key];
+            if imgui.SmallButton('x##lsdrop_' .. key) then
+                cur.byType[slot][key] = nil;
+                if not next(cur.byType[slot]) then cur.byType[slot] = nil; end
+                cur.dirty = true; touched();
+            end
+            imgui.SameLine();
+            imgui.TextColored(COL_HEADER, esc(key .. ' - ' .. name));
+        end
+        imgui.Separator();
+    end
     if imgui.Selectable('(clear -- no lockstyle piece for this slot)##lsclear', false) then
         cur.set[slot] = nil; cur.dirty = true; touched();
         imgui.CloseCurrentPopup();
@@ -902,9 +947,20 @@ local function renderPicker()
         if not own then imgui.PushStyleColor(ImGuiCol_Text, COL_WARN); end
         if imgui.Selectable(string.format('%s   Lv%d%s##lsi%d', tostring(rec.Name),
                 tonumber(rec.Level) or 0, own and '' or '   (not owned -- preview only)', i), false) then
-            cur.set[slot] = own and mine.Name or rec.Name;   -- your spelling when it's yours
-            cur.dirty = true; touched();
-            imgui.CloseCurrentPopup();
+            local piece = own and mine or rec;
+            local kind = weapon and lsapply.weaponType(piece.Type, piece.Name);
+            if weapon and ui.byType[1] and not kind then
+                _status = 'Cannot identify this weapon type.';
+            else
+                if weapon and ui.byType[1] then
+                    cur.byType[slot] = cur.byType[slot] or {};
+                    cur.byType[slot][kind] = piece.Name;
+                else
+                    cur.set[slot] = piece.Name;
+                end
+                cur.dirty = true; touched();
+                imgui.CloseCurrentPopup();
+            end
         end
         if not own then imgui.PopStyleColor(1); end
         if imgui.IsItemHovered() and W.tooltip ~= nil then pcall(W.tooltip, rec); end
@@ -1018,6 +1074,7 @@ function M.render()
                     if not VISUAL[sl.label] then return '(not part of lockstyle)'; end
                     local v = cur.set[sl.label];
                     if v == 'remove' then return '(hidden -- lockstyled empty)'; end
+                    if cur.byType[sl.label] then return (v or 'Worn') .. ' + by type'; end
                     return v or '(no lockstyle piece)';
                 end,
                 function(label)   -- click
@@ -1026,6 +1083,7 @@ function M.render()
                         return;
                     end
                     ui.selSlot = label;
+                    ui.byType[1] = cur.byType[label] ~= nil;
                     ui.pick[1] = '';
                     ui.openPick = true;
                 end,
@@ -1040,6 +1098,9 @@ function M.render()
         -- Refuse the save and say which slots, rather than disabling a dead
         -- button: a button that explains itself beats one that just ignores you.
         local bad = unownedSlots(cur.set);
+        for slot, picks in pairs(cur.byType) do
+            for _, kind in ipairs(unownedSlots(picks)) do bad[#bad + 1] = slot .. ' ' .. kind; end
+        end
         imgui.PushItemWidth(108);
         imgui.InputText('##lsname', nameBuf, 24);
         imgui.PopItemWidth();
@@ -1054,7 +1115,7 @@ function M.render()
             else
                 local copy = {};
                 for k, v in pairs(cur.set) do copy[k] = v; end
-                data.slots[data.active] = { name = tostring(nameBuf[1] or ''), set = copy };
+                data.slots[data.active] = { name = tostring(nameBuf[1] or ''), set = copy, byType = _laok and lsapply.copyLooks(cur.byType) or nil };
                 cur.dirty = false;
                 save();
                 _status = string.format('saved box %d as "%s".', data.active, tostring(nameBuf[1] or ''));
@@ -1093,7 +1154,7 @@ function M.render()
                         local S = profsets.getSetsRoot();
                         local src = (type(S) == 'table') and S[nm] or nil;
                         if type(src) ~= 'table' then return; end
-                        cur.set = {};
+                        cur.set, cur.byType = {}, {};
                         for k, v in pairs(src) do
                             if VISUAL[k] then
                                 if type(v) == 'string' then cur.set[k] = v;
@@ -1393,9 +1454,11 @@ function M._applyDirect(box)
     -- never went out. On success the order and effect are byte-identical to
     -- before (note lastBox, then arm): the executor reads `data`, never lastBox
     -- or the guard, so moving these below the call cannot change a good apply.
-    local pok, res = pcall(function() return lsapply.apply(data, box); end);
+    local pok, res = pcall(function() return lsapply.apply(data, box, { owned = nameOwned }); end);
     if pok and type(res) == 'table' and res.ok == true then
         M._noteApplied(box);
+        M._weaponWatch = res.watch;
+        if res.watch then res.watch.job, res.watch.profile = dataJob, dataProf; end
         M._guardArm();
         return;
     end
@@ -1530,6 +1593,13 @@ function M.pump()
         applyTownPick(pick, lastBox);
         if it ~= nil then lastTownPick = pick; end
     end
+    local w = M._weaponWatch;
+    if w and (w.job ~= job or w.profile ~= dataProf or w.box ~= lastBox or not M._guardOn()) then
+        M._weaponWatch = nil;
+    elseif w and not _preview and not M._nakedArmed() and not pendingJob and not townDueAt and not subDueAt
+        and not M._townSuppress() and not M._zoning then
+        lsapply.follow(w, os.clock());
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1656,7 +1726,7 @@ function M._keepHeal(verdict, keepSub, box)
 end
 
 local guard = { active = false, zoneInAt = -1e9, userOffAt = -1e9 };
-function M._guardUserOff() guard.userOffAt = os.clock(); M._capNote('user-off stamped'); end
+function M._guardUserOff() M._weaponWatch = nil; guard.userOffAt = os.clock(); M._capNote('user-off stamped'); end
 function M._guardOn() return guard.active; end   -- window readout
 
 -- The guard handler's own observation log ('/dl debug ls' reports it): the
@@ -1687,7 +1757,18 @@ end
 function M._guardArm() guard.active = true; guard.zoneInAt = os.clock(); M._capNote('guard armed (blockable window open)'); end
 
 ashita.events.register('packet_in', 'dlac-lockstyle-pin', function(e)
-    if e.id == 0x00A then guard.zoneInAt = os.clock(); M._capNote('zone-in (0x00A)'); end
+    if e.id == 0x00B then
+        M._zoning = true;
+        if e.data and e.data:byte(5) == 1 then M._weaponWatch = nil; end
+    end
+    if e.id == 0x00A then
+        M._zoning = nil;
+        if M._weaponWatch then
+            M._weaponWatch.poll = os.clock() + 3;
+            M._weaponWatch.pending = nil;
+            M._weaponWatch.resync = M._weaponWatch.server;
+        end
+        guard.zoneInAt = os.clock(); M._capNote('zone-in (0x00A)'); end
 end);
 
 ashita.events.register('packet_out', 'dlac-lockstyle-pout', function(e)
@@ -1714,6 +1795,7 @@ ashita.events.register('packet_out', 'dlac-lockstyle-pout', function(e)
     outLog[OUT_KEEP + 1] = nil;
     M._capNote(string.format('0x053 out: %s -> %s', MODE_WORD[mode] or ('mode ' .. tostring(mode)), tostring(act)));
     if act == 'activate' then
+        if not e.injected then M._weaponWatch = nil; end
         guard.active = true;
     elseif act == 'adopt' then
         guard.active = true;   -- native enable: live style = worn gear now
