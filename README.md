@@ -231,6 +231,14 @@ A mode is a switch you flip with a button, a key or a macro (`/dl mode TH`).
 - **Cycles** (Weapon: Melee → Ranged → Caster) step through a list, and your rules follow
   the one that's active.
 
+**Floating mode menu** (optional). Open **Triggers > Modes**, create or edit a mode,
+check **Show in floating menu**, then save the mode and **Commit**. Each selected mode
+appears as a small button for that job and profile, even with the editor closed.
+Click to advance a cycle (the last value wraps to the first) or switch a toggle on
+or off. Macros and keybinds update the same buttons. Drag the window by its edge.
+Check **Vertical floating menu** in Modes for a column instead of a row. The position
+and layout are saved per character. Clear the last mode's checkbox and commit to hide it.
+
 ### Blueprints: share rules like macros
 
 Save any rule as a **Blueprint** and stamp it onto your other jobs. Blueprints travel as

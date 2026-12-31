@@ -23,6 +23,9 @@ jobs:
       - name: UI smoke-load
         run: lua5.4 tests/smoke_ui.lua
 
+      - name: Floating mode menu
+        run: lua5.4 tests/mode_menu.lua
+
       - name: Personal mob tags and Treasure Hunter triggers
         run: lua5.4 tests/mobtag.lua
 

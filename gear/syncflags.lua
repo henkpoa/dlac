@@ -162,13 +162,14 @@ sf.saveUiFlags = function()
         -- captured buttons, as one token string the module reads back.
         local pad = '';
         pcall(function() pad = require('dlac\\feature\\padnav').export(); end);
-        D.writeFileText(p, string.format('return { debug = %s, autosync = %s, viewids = %s, buildmax = %s, tgmon = %s, arbmon = %s, tpfloat = %s, tpx = %d, tpy = %d, tmx = %d, tmy = %d, gearfloat = %s, gfx = %d, gfy = %d, gfscale = %.2f, gftransparency = %.2f, pmx = %d, pmy = %d, ifx = %d, ify = %d, openui = %q, showall = %s, autobuildimport = %s, gearwarn = %s, buildstored = %s, featson = %q, featsoff = %q, uiscale = %.2f, padnav = %q }\n',
+        D.writeFileText(p, string.format('return { debug = %s, autosync = %s, viewids = %s, buildmax = %s, tgmon = %s, arbmon = %s, tpfloat = %s, tpx = %d, tpy = %d, tmx = %d, tmy = %d, gearfloat = %s, gfx = %d, gfy = %d, gfscale = %.2f, gftransparency = %.2f, pmx = %d, pmy = %d, ifx = %d, ify = %d, modevertical = %s, mfx = %d, mfy = %d, openui = %q, showall = %s, autobuildimport = %s, gearwarn = %s, buildstored = %s, featson = %q, featsoff = %q, uiscale = %.2f, padnav = %q }\n',
             tostring(sf.flags.debug), tostring(sf.flags.autosync), tostring(sf.flags.viewids), tostring(bm),
             tostring(ui._tgMon == true),
             tostring(ui._arbMon == true),
             tostring(ui._tpFloat == true), tpx, tpy, tmx, tmy,
             tostring(ui._gearFloat == true), gfx, gfy,
             tonumber(ui._gfScale) or 1.0, tonumber(ui._gfTransparency) or 0, pmx, pmy, ifx, ify,
+            tostring(ui._modeVertical == true), ui._modePos and ui._modePos[1] or -1, ui._modePos and ui._modePos[2] or -1,
             openui, tostring(showall), tostring(sf.flags.autobuildimport ~= false),
             tostring(sf.flags.gearwarn ~= false),
             tostring(sf.flags.buildstored ~= false),
@@ -242,6 +243,11 @@ sf.loadUiFlags = function()
             -- leaves the default at-click placement.
             if type(t.pmx) == 'number' and type(t.pmy) == 'number' and (t.pmx ~= 0 or t.pmy ~= 0) then
                 ui._gfMenuOff = { t.pmx, t.pmy };
+            end
+            ui._modeVertical = t.modevertical == true;
+            ui._modePos = nil;
+            if type(t.mfx) == 'number' and type(t.mfy) == 'number' and t.mfx >= 0 and t.mfy >= 0 then
+                ui._modePos = { t.mfx, t.mfy };
             end
             -- The idle-hobby badge's remembered position (visibility is not stored).
             if type(t.ifx) == 'number' and type(t.ify) == 'number' and (t.ifx ~= 0 or t.ify ~= 0) then
