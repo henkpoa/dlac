@@ -169,7 +169,7 @@ sf.saveUiFlags = function()
             tostring(ui._tpFloat == true), tpx, tpy, tmx, tmy,
             tostring(ui._gearFloat == true), gfx, gfy,
             tonumber(ui._gfScale) or 1.0, tonumber(ui._gfTransparency) or 0, pmx, pmy, ifx, ify,
-            tostring(ui._modeVertical == true), ui._modePos and ui._modePos[1] or -1, ui._modePos and ui._modePos[2] or -1,
+            tostring(ui._modeVertical ~= false), ui._modePos and ui._modePos[1] or -1, ui._modePos and ui._modePos[2] or -1,
             openui, tostring(showall), tostring(sf.flags.autobuildimport ~= false),
             tostring(sf.flags.gearwarn ~= false),
             tostring(sf.flags.buildstored ~= false),
@@ -244,7 +244,7 @@ sf.loadUiFlags = function()
             if type(t.pmx) == 'number' and type(t.pmy) == 'number' and (t.pmx ~= 0 or t.pmy ~= 0) then
                 ui._gfMenuOff = { t.pmx, t.pmy };
             end
-            ui._modeVertical = t.modevertical == true;
+            ui._modeVertical = t.modevertical ~= false;
             ui._modePos = nil;
             if type(t.mfx) == 'number' and type(t.mfy) == 'number' and t.mfx >= 0 and t.mfy >= 0 then
                 ui._modePos = { t.mfx, t.mfy };

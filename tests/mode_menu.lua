@@ -49,11 +49,16 @@ imgui.OpenPopup = function(id) popup = id; end;
 imgui.CloseCurrentPopup = function() popup = nil; end;
 imgui.SameLine = function() joins = joins + 1; end;
 imgui.Checkbox = function(id, t)
-    if id:find('##modefloat', 1, true) or id:find('##modevertical', 1, true) then
+    if id:find('##modefloat', 1, true) then
         seen[id] = t[1];
         if want[id] ~= nil then t[1] = want[id]; return true; end
     end
 end;
+imgui.BeginCombo = function(id, preview)
+    if id == 'Floating menu layout##modelayout' then seen[id] = preview; return true; end
+    return false;
+end;
+imgui.Selectable = function(id) return id == click; end;
 imgui.InputText = function(id, t)
     if want[id] then t[1] = want[id]; return true; end
 end;
@@ -82,7 +87,7 @@ local function reload()
     D.dispatch('Default');
 end
 local floating = 'Show in floating menu##modefloat';
-local vertical = 'Vertical floating menu##modevertical';
+local layout = 'Floating menu layout##modelayout';
 files[path('WHM')] = [[return { Modes = {
     ['Idle Gear'] = { values = { 'Refresh', 'Defense', 'Rest' }, bind = '^F3',
         locks = { ['Idle Gear:Refresh'] = { Main = 'Staff' }, ['Idle Gear:Rest'] = { Head = 'Hat' } } },
@@ -93,9 +98,9 @@ check('old files have no menu', draw(), '');
 check('no empty window', draws, 0);
 edit('edit##trgmedit_Idle Gear');
 check('edit starts hidden', seen[floating], false);
-edit('Save mode###modego', { [floating] = true, [vertical] = true });
+edit('Save mode###modego', { [floating] = true });
 check('draft only', draw(), '');
-check('vertical setting', ui._modeVertical, true);
+check('default layout in editor', seen[layout], 'Vertical');
 edit('Commit##trgcommit');
 reload();
 check('first cycle value on commit', draw(), 'Idle Gear: Refresh');
@@ -110,7 +115,11 @@ reload();
 check('toggle lock survives', D.readTriggersRaw(path('WHM')).Modes.DT.locks.DT.Head, 'Tank');
 check('sorted and shows off', draw(), 'DT: off | Idle Gear: Refresh');
 check('vertical', joins, 0);
-ui._modeVertical = false;
+edit('Horizontal##modehorizontal');
+check('horizontal selection', ui._modeVertical, false);
+check('layout change scheduled for save', ui._flagsDirty, true);
+edit(nil);
+check('horizontal preview', seen[layout], 'Horizontal');
 local dispatch, refreshes = D.dispatch, 0;
 D.dispatch = function(event, ...)
     if event == 'Default' then refreshes = refreshes + 1; end
@@ -120,6 +129,10 @@ draw('Idle Gear: Refresh###modefloat_idle gear');
 check('single gear refresh', refreshes, 1);
 check('click advances one', draw(), 'DT: off | Idle Gear: Defense');
 check('horizontal', joins, 1);
+edit('Vertical##modevertical');
+check('vertical selection', ui._modeVertical, true);
+draw();
+check('vertical again without a commit', joins, 0);
 command('/dl mode Idle Gear Rest');
 check('external macro updates button', draw(), 'DT: off | Idle Gear: Rest');
 draw('Idle Gear: Rest###modefloat_idle gear');
@@ -170,14 +183,23 @@ reload();
 check('internal fields excluded', draw(), '');
 check('no empty window after reload', draws, 0);
 
-local flags = require('dlac\\gear\\syncflags');
-ui._modeVertical = true;
-flags.configure({ ui = ui, dataDir = dir, writeFileText = function(p, text) files[p] = text; end });
-flags.saveUiFlags();
-local restored = {};
-flags = dofile('gear/syncflags.lua');
-flags.configure({ ui = restored, dataDir = dir, refreshGear = function() end });
-flags.loadUiFlags();
+local function roundTrip(settings)
+    local flags = dofile('gear/syncflags.lua');
+    if settings then
+        flags.configure({ ui = settings, dataDir = dir, writeFileText = function(p, text) files[p] = text; end });
+        flags.saveUiFlags();
+        flags = dofile('gear/syncflags.lua');
+    end
+    local restored = {};
+    flags.configure({ ui = restored, dataDir = dir, refreshGear = function() end });
+    flags.loadUiFlags();
+    return restored;
+end
+local restored = roundTrip(ui);
 check('orientation restored', restored._modeVertical, true);
 check('position restored', restored._modePos[2], 45);
+check('horizontal survives reload', roundTrip({ _modeVertical = false })._modeVertical, false);
+check('first save defaults to vertical', roundTrip({})._modeVertical, true);
+files[base .. 'uiflags.lua'] = 'return { debug = false }';
+check('older settings default to vertical', roundTrip()._modeVertical, true);
 print('OK -- ' .. checks .. ' floating mode menu checks passed');

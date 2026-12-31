@@ -236,8 +236,9 @@ check **Show in floating menu**, then save the mode and **Commit**. Each selecte
 appears as a small button for that job and profile, even with the editor closed.
 Click to advance a cycle (the last value wraps to the first) or switch a toggle on
 or off. Macros and keybinds update the same buttons. Drag the window by its edge.
-Check **Vertical floating menu** in Modes for a column instead of a row. The position
-and layout are saved per character. Clear the last mode's checkbox and commit to hide it.
+Each mode gets its own row by default. In **Triggers > Modes**, set **Floating menu layout**
+to **Vertical** or **Horizontal**. The layout changes immediately and DLAC saves it
+and the position per character. Clear the last mode's checkbox and commit to hide it.
 
 ### Blueprints: share rules like macros
 

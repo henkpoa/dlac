@@ -2496,7 +2496,7 @@ function M.renderModeMenu(ui)
     local clicked;
     if imgui.Begin('##dlac_modefloat', ui._modeOpenT, flags) then
         for i, key in ipairs(names) do
-            if i > 1 and not ui._modeVertical then imgui.SameLine(); end
+            if i > 1 and ui._modeVertical == false then imgui.SameLine(); end
             local name, value = defs[key].name, live[key];
             local label = name .. ': ' .. (value == true and 'ON' or value or 'off');
             if imgui.SmallButton(label .. '###modefloat_' .. key) then
@@ -2661,13 +2661,20 @@ end
 
 local function renderModesSection(defs, modes)
     if deps.ui ~= nil then
-        local vertical = { deps.ui._modeVertical == true };
-        if imgui.Checkbox('Vertical floating menu##modevertical', vertical) then
-            deps.ui._modeVertical = vertical[1];
-            deps.ui._flagsDirty = true;
+        local vertical = deps.ui._modeVertical ~= false;
+        imgui.PushItemWidth(require('dlac\\ui\\uiscale').px(120));
+        if imgui.BeginCombo('Floating menu layout##modelayout', vertical and 'Vertical' or 'Horizontal') then
+            if imgui.Selectable('Vertical##modevertical', vertical) then vertical = true; end
+            if imgui.Selectable('Horizontal##modehorizontal', not vertical) then vertical = false; end
+            imgui.EndCombo();
+            if vertical ~= (deps.ui._modeVertical ~= false) then
+                deps.ui._modeVertical = vertical;
+                deps.ui._flagsDirty = true;
+            end
         end
+        imgui.PopItemWidth();
         if imgui.IsItemHovered() then
-            imgui.SetTooltip('Choose Show in floating menu when creating or editing a mode. Leave this unchecked for a row.');
+            imgui.SetTooltip('Vertical puts each mode on its own row. Horizontal places them side by side.');
         end
     end
     local mstate = trigModeState();
