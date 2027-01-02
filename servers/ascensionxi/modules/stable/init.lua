@@ -61,7 +61,7 @@ end
 local messages = {
     OK = 'Stable updated.', UNCHANGED = 'That slot already has this companion.',
     STALE = 'Your Stable changed. Review the refreshed roster and try again.',
-    STABLE = 'Stand near a Stable Master to register or change your roster.',
+    STABLE = 'Stand within 6 yalms of a Stable Master or an available Nomad Moogle in Sky. If the moogle is closed, wait for the local boss to disappear.',
     IN_ROSTER = 'That companion already occupies a roster slot.', NOT_OWNED = 'Register that companion first.',
     OWNED = 'That form is already registered.', JUG_IN_INVENTORY = 'Move the filled jug into your inventory.',
     INVALID_TOKEN = 'This capture jug is unavailable. Refresh your Stable.',
@@ -271,7 +271,13 @@ local function onPacket(data)
         if not decoded then audit('bst-state', op, seq, string.format('invalid body bytes=%d', #body)); return true; end
         state = decoded;
         for id = 2, 135 do names[id][1] = state.owned[id] and state.owned[id].name or ''; end
-        notice = messages[state.result] or 'The Stable could not complete that request. Refresh and try again.';
+        if op == 0xF3 and state.result == 'STABLE' then
+            notice = 'Register jugs within 6 yalms of a Stable Master in town.';
+        elseif (op == 0xF1 or op == 0xF5) and state.result == 'BUSY' then
+            notice = 'Put your pet away and finish your current interaction before changing rosters.';
+        else
+            notice = messages[state.result] or 'The Stable could not complete that request. Refresh and try again.';
+        end
     end
     transport.received(op, seq);
     pending = nil;

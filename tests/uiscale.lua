@@ -250,4 +250,26 @@ check('80%: cards are narrower', small.card < full.card, true);
 check('80%: more cards fit the same grid', small.cards > full.cards, true);
 check('font stack balanced after the tab', #stack, 0);
 
+-- Hover actual Stable controls in a saved roster with a captured jug.
+local current, tips = nil, {};
+stub.Button = function(label) current = label; return false; end;
+stub.SmallButton = stub.Button;
+stub.RadioButton = function(label) current = label; return label == 'II##roster2'; end;
+stub.IsItemHovered = function() return current ~= nil; end;
+stub.TextUnformatted = function(text)
+    if current then tips[current], current = text, nil; end
+end;
+local stable = ctx();
+stable.state.presets[2] = { name = 'Sky', roster = { 3, 0, 0 } };
+stable.state.captures = { { companion = 4, token = 7 } };
+view.render(stable);
+for _, label in ipairs({ '?##bsthelp', 'II##roster2', 'Use roster', 'Rename##roster',
+    'Assign selected##slot', 'X##remove', 'I##assign' }) do
+    local text = assert(tips[label], label);
+    check(label .. ' explains Sky access', text:find('Nomad Moogle in Sky', 1, true) ~= nil, true);
+    check(label .. ' explains range', text:find('6 yalms', 1, true) ~= nil, true);
+end
+check('Use roster explains the Kirin lock', tips['Use roster']:find('Kirin', 1, true) ~= nil, true);
+check('registration stays in town', tips['Register##jug7']:find('Stable Master in town', 1, true) ~= nil, true);
+
 print(string.format('UI scale: %d checks passed (both Ashita font paths, uiflags round trip, Stable tab layout).', n));
