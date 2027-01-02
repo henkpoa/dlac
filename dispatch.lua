@@ -19,7 +19,7 @@
     inert — no gFunc means no command handler, no mode state, and dispatch() no-ops.
 
     Commands (LAC state only; prefix /dl or /dlac):
-        /dl pin <trigger> <slot> <item>    temporarily override one matching rule
+        /dl pin <trigger> <slot> <item> [seconds]  override one matching rule
         /dl unpin <trigger> <slot>         release that override
         /dl mode <name> [on|off|toggle]   flip a mode flag (session-only; no args lists)
         /dl why                            trace of the last dispatch per handler
@@ -6332,6 +6332,17 @@ function M._pinEntriesOf(p)
     return out;
 end
 
+-- No queued unpin callback: replacing a pin also replaces its deadline.
+function M.liveMacroPins(rule, now)
+    local pins = rule.macroPins;
+    if not pins then return nil; end
+    for slot, pin in pairs(pins) do
+        if pin.untilTime and now >= pin.untilTime then pins[slot] = nil; end
+    end
+    if not next(pins) then rule.macroPins = nil; end
+    return rule.macroPins;
+end
+
 -- The pin equip table for a given pin-state, or nil when nothing is in scope.
 -- Split out so tests can pass an explicit state instead of the on-disk file.
 --
@@ -6342,13 +6353,17 @@ end
 -- written LAST, matching both the file's own set order and the engine's
 -- last-writer-wins rule everywhere else.
 local function pinOverlayFor(ps, hits, event)
-    local equip, ranks;
+    local equip, ranks, now;
     -- Hits are in application order. The last matching pin wins each slot.
     for rank, rule in ipairs(hits or {}) do
         if rule.macroPins then
-            equip, ranks = equip or {}, ranks or {};
-            for slot, name in pairs(rule.macroPins) do
-                equip[slot], ranks[slot] = name, rank;
+            now = now or os.clock();
+            local pins = M.liveMacroPins(rule, now);
+            if pins then
+                equip, ranks = equip or {}, ranks or {};
+                for slot, pin in pairs(pins) do
+                    equip[slot], ranks[slot] = pin.name, rank;
+                end
             end
         end
     end
@@ -8786,7 +8801,7 @@ function M.pinCommand(sub, tail)
     if not selector then selector, rest = tail:match('^(%S+)%s+(.+)$'); end
     local slot, item = (rest or ''):match('^(%S+)%s*(.-)%s*$');
     local listing = sub == 'pin' and tail == '';
-    local usage = '[dlac] /dl pin <section:rule> <slot> <item> | /dl unpin <section:rule> <slot>';
+    local usage = '[dlac] /dl pin <section:rule> <slot> <item> [seconds] | /dl unpin <section:rule> <slot>';
     if listing then
         print(usage);
     else
@@ -8810,7 +8825,11 @@ function M.pinCommand(sub, tail)
             if listing then
                 local ref = rule.key and (' ' .. event .. ':' .. rule.key) or '';
                 local line = key .. ref .. ' ' .. rule.label .. ' -> ' .. table.concat(rule.sets or {}, ', ');
-                for s, name in pairs(rule.macroPins or {}) do line = line .. ' [' .. s .. '=' .. name .. ']'; end
+                local now = os.clock();
+                for s, pin in pairs(M.liveMacroPins(rule, now) or {}) do
+                    local left = pin.untilTime and (' ' .. math.ceil(pin.untilTime - now) .. 's') or '';
+                    line = line .. ' [' .. s .. '=' .. pin.name .. left .. ']';
+                end
                 print('[dlac] ' .. line);
             elseif not section or section == event:lower() then
                 local explicit = rule.key and rule.key:lower() == alias and not alias:match('^%d+$');
@@ -8849,18 +8868,33 @@ function M.pinCommand(sub, tail)
         print('[dlac] ' .. id .. ' ' .. slot .. ': temporary pin off');
         return;
     end
-    item = item:match('^"(.+)"$') or item;
     local ok, pool = pcall(function() return require('dlac\\ui\\floatgear').pinCandidates(slot); end);
     if not ok then print('[dlac] cannot read pin candidates: ' .. tostring(pool)); return; end
-    for _, rec in ipairs(pool) do
-        if rec.Name:lower() == item:lower() then
-            found.macroPins = found.macroPins or {};
-            found.macroPins[slot] = rec.Name;
-            print('[dlac] ' .. id .. ' ' .. slot .. ': pinned ' .. rec.Name);
+    local function candidate(text)
+        local wanted = (text:match('^"(.+)"$') or text):lower();
+        for _, rec in ipairs(pool) do
+            if rec.Name:lower() == wanted then return rec.Name; end
+        end
+    end
+    -- Prefer a complete item name, including any numeric suffix or +1.
+    local name, seconds = candidate(item);
+    if not name then
+        local prefix, suffix = item:match('^(.+)%s+(%S+)$');
+        if prefix then name = candidate(prefix); end
+        if not name then
+            print('[dlac] ' .. item .. ' is not available for ' .. slot .. ' in the pin menu.');
+            return;
+        end
+        seconds = suffix:match('^%d+%.?%d*$') and tonumber(suffix);
+        if not seconds or seconds <= 0 or seconds == math.huge then
+            print('[dlac] pin duration must be a positive number of seconds.');
             return;
         end
     end
-    print('[dlac] ' .. item .. ' is not available for ' .. slot .. ' in the pin menu.');
+    found.macroPins = found.macroPins or {};
+    found.macroPins[slot] = { name = name, untilTime = seconds and (os.clock() + seconds) };
+    local duration = seconds and (' for ' .. seconds .. 's') or '';
+    print('[dlac] ' .. id .. ' ' .. slot .. ': pinned ' .. name .. duration);
 end
 
 local function argStart(raw)

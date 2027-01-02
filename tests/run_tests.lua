@@ -21745,7 +21745,7 @@ end)();
         do
             local prior, float = D.pinRules, package.loaded['dlac\\ui\\floatgear'];
             package.loaded['dlac\\ui\\floatgear'] = { pinCandidates = function(slot)
-                return slot == 'Head' and { { Name = 'Optical Hat' }, { Name = 'Walahra Turban' } } or {};
+                return slot == 'Head' and { { Name = 'Optical Hat' }, { Name = 'Walahra Turban' }, { Name = 'Hat +1' } } or {};
             end };
             local raw = { Default = {
                 { when = { status = 'Engaged' }, set = { 'TP', 'Extra' }, key = 'fight' },
@@ -21789,6 +21789,41 @@ end)();
             check('PIN16 unpin leaves sibling', head({a,b}), 'Optical Hat');
             run('/dl unpin Default:fight Head');
             check('PIN17 saved pin returns', head({a}, savedPins), 'Old');
+            local clock, now = os.clock, 100;
+            os.clock = function() return now; end
+            run('/dl pin Default:fight Head "Optical Hat" 10');
+            now = 109.9;
+            check('PIN24 timed pin active', head({a}, savedPins), 'Optical Hat');
+            run('/dl pin');
+            check('PIN25 listing rounds remaining time up', saidHas('Optical Hat 1s'), true);
+            now = 110;
+            check('PIN26 saved pin returns at deadline', head({a}, savedPins), 'Old');
+            run('/dl pin Default:fight Head Optical Hat 2.5');
+            now = 111;
+            run('/dl pin Default:1 Head Walahra Turban 4');
+            now = 112.5;
+            check('PIN27 renewal outlives first deadline', head({a}), 'Walahra Turban');
+            for _, bad in ipairs({ '0', '-2', 'oops' }) do
+                run('/dl pin Default:fight Head Optical Hat ' .. bad);
+                check('PIN28 invalid duration ' .. bad, saidHas('positive number'), true);
+            end
+            check('PIN29 invalid duration preserves existing pin', head({a}), 'Walahra Turban');
+            now = 115;
+            check('PIN30 renewed deadline', head({a}), nil);
+            run('/dl pin Default:1 Head Hat +1 1.5');
+            check('PIN31 timed HQ item', head({a}), 'Hat +1');
+            now = 116.5;
+            run('/dl pin');
+            check('PIN32 listing prunes inactive expired pins', saidHas('Hat +1'), false);
+            check('PIN33 fractional deadline', head({a}), nil);
+            run('/dl pin Default:1 Head Optical Hat 8');
+            run('/dl unpin Default:1 Head');
+            check('PIN34 manual release before deadline', head({a}), nil);
+            run('/dl pin Default:1 Head Optical Hat 3');
+            run('/dl pin Default:1 Head Hat +1');
+            now = 130;
+            check('PIN35 untimed replacement cancels deadline', head({a}), 'Hat +1');
+            os.clock = clock;
             run('/dl pin Engaged head Optical Hat');
             check('PIN18 status alias', head({a}), 'Optical Hat');
             model.Default[1], model.Default[2] = model.Default[2], model.Default[1];

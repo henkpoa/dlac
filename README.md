@@ -230,10 +230,17 @@ the rule and commit. Use a unique key within each section. Start with a letter
 or underscore and use letters, numbers, underscores or hyphens.
 
 ```text
-/dl pin Default:fight Head "Optical Hat"
-/wait 10
-/dl unpin Default:fight Head
+/dl pin Default:fight Head "Optical Hat" 10
 ```
+
+The optional last number is a duration in seconds. This example releases the
+pin after 10 seconds, even if the rule stops matching or the macro is interrupted.
+The clock starts when you issue the command. Positive decimals such as `2.5`
+work too. Run `/dl pin` to see the seconds left.
+
+Omit the duration to keep the pin until you release it. Use
+`/dl unpin Default:fight Head` to release either kind early. Pinning the same
+slot on the same rule again replaces the item and its timer.
 
 Choose an item available in the pin menu. The pin only applies when the rule
 matches. It wins over a saved pin for that same rule. A later matching rule
@@ -248,7 +255,6 @@ also be used alone. A bare name can match a unique set or simple condition
 such as `Engaged` if no key matches. Use `Section:key` to require an exact
 key. Names ignore case. Quote names containing spaces.
 Temporary pins clear when DLAC reloads the rules, changes jobs or logs out.
-If a macro is interrupted before the wait ends, run the unpin line manually.
 
 ### Modes
 
@@ -391,7 +397,7 @@ you update: your sets, rules and settings live there.
 | `/dl lock set <name>`, `/dl lock set off` | Wear a set locked, then unlock it |
 | `/dl lock all off` | Release every lock |
 | `/dl pin` | List trigger references and temporary pins |
-| `/dl pin <trigger> <slot> <item>` | Pin a piece when that rule matches |
+| `/dl pin <trigger> <slot> <item> [seconds]` | Pin a piece when that rule matches |
 | `/dl unpin <trigger> <slot>` | Release that temporary pin |
 | `/dl prio` | Show the Claim Priority order |
 | `/dl sync` | Look for new gear in your bags right now |
