@@ -82,6 +82,7 @@ local function riskTag(v)
     if v.itemExcluded then return 'item excluded'; end
     if v.needs then return string.format('need +%d Fishing', v.needs); end
     if v.ok then return 'SAFE'; end
+    if v.warning and v.snap == 0 and v.brk == 0 and v.lose == 0 then return v.warning; end
     local parts = {};
     if (v.lose or 0) > 0 then parts[#parts + 1] = string.format('lose %d%%', v.lose); end
     if (v.snap or 0) > 0 then parts[#parts + 1] = string.format('snap %d%%', v.snap); end
@@ -158,7 +159,7 @@ local function baitPopup()
     if imgui.Selectable('AUTO -- best bait for the target##fbbaitauto') then fw.setBait(nil); end
     if imgui.IsItemHovered() then
         imgui.SetTooltip(tid ~= nil
-            and 'Back to automatic: best-power owned bait for the target\n(an isolation-row pick stays while its stack lasts).'
+            and 'Back to automatic: best owned bait for the target\n(an isolation-row pick stays while its stack lasts).'
             or 'Back to automatic. Without a target fish, auto equips NO bait.');
     end
     local db = _fcok and fcalc.db() or nil;
@@ -169,12 +170,15 @@ local function baitPopup()
         local any = db.curves and fcalc.anyBait(tid, fw.getRod());
         if any then imgui.TextDisabled('Item draw: any bait');
         elseif tid ~= nil then
-            for _, e in ipairs(fcalc.baitsFor(tid)) do
+            local choices = db.curves and fw.rankedBaits(tid, counts) or fcalc.baitsFor(tid);
+            for _, e in ipairs(choices) do
                 if (counts[e.id] or 0) > 0 then
                     affine[e.id] = true;
                     shownAffine = shownAffine + 1;
-                    if imgui.Selectable(string.format('%s x%d  (power %d)##fbbait%d',
-                            itemName(e.id, (e.bait or {}).n), counts[e.id], e.power or 0, e.id)) then
+                    local note = e.share and string.format('%.1f%% fish share%s', e.share,
+                        e.quantity > 1 and (' / 1-' .. e.quantity) or '') or ('power ' .. (e.power or 0));
+                    if imgui.Selectable(string.format('%s x%d  (%s)##fbbait%d',
+                            itemName(e.id, (e.bait or {}).n), counts[e.id], note, e.id)) then
                         fw.setBait(e.id);
                     end
                 end

@@ -11,7 +11,7 @@
 
     Rod + bait are TARGET-FISH-specific: fishcalc ranks every rod with the
     server's own fail math (line snap / rod break / lose) and the bait picker
-    prefers the target's best-power owned bait; both land in fishstate as
+    ranks the target's owned bait using the active pack; both land in fishstate as
     CLIENT item names for the engine to wear. A ~2s bag heartbeat re-picks
     when the rod vanishes or the bait stack runs dry (the overlay re-asserts
     per dispatch, so a fresh stack of the SAME bait re-equips with no help).
@@ -220,17 +220,38 @@ local function ownedRodSet(avail)
     return set;
 end
 
--- Pick rod + bait for the current target from what the bags hold. keepBait:
--- an explicit still-stocked bait choice survives re-picks (the user picked an
--- ISOLATION bait; silently trading it for a higher-power one would defeat
--- the point). Returns true when anything changed.
+-- Read the existing snapshot only. The bag heartbeat must not poll the server.
+local function currentSkill(db)
+    local svc = db.curves and M.packFishing();
+    local snap = svc and svc.status and svc.status.value and svc.status.value();
+    return (snap and snap.skill) or M.playerFishSkill(), snap and snap.rank;
+end
+
+function M.rankedBaits(id, counts)
+    local db = fc.db();
+    local svc = db.curves and M.packFishing();
+    local forecast = svc and svc.forecast;
+    if not forecast or not forecast.baits or not db.fish[id] or db.fish[id].item then return fc.baitsFor(id); end
+    local skill, rank = currentSkill(db);
+    if not skill or not db.rods[M.rodId] then return fc.baitsFor(id); end
+    local function hasKey(ki)
+        local ok, value = pcall(function() return AshitaCore:GetMemoryManager():GetPlayer():HasKeyItem(ki); end);
+        if ok then return value; end
+    end
+    local effective = math.floor(skill) + fc.wornFishTotal(counts, nil, M.rodId);
+    local setup = forecast.live(db, effective, M.rodId, rank or M.playerFishRank(), hasKey);
+    return forecast.baits(db, fc, id, setup, require('dlac\\feature\\location').zoneId());
+end
+
+-- A manual choice overrides the ranking. Older packs also preserve the
+-- last chosen bait while it remains compatible and in stock.
 function M.autoPick(keepBait)
     local db = _fcok and fc.db() or nil;
     if db == nil then return false; end
     local avail = ownedAvail();
     if avail == nil then return false; end   -- cannot tell: change nothing
     local changed = false;
-    local skill = M.playerFishSkill() or 0;
+    local skill = currentSkill(db) or 0;
     local f = (M.target ~= nil) and db.fish[M.target] or nil;
 
     -- Rod: a MANUAL pick (fish bar dropdown) holds while it's in the bags;
@@ -278,7 +299,7 @@ function M.autoPick(keepBait)
                          and (db.aff[M.baitId] or {})[M.target] ~= nil);
         if not keep then
             local pick = nil;
-            for _, e in ipairs(fc.baitsFor(M.target)) do
+            for _, e in ipairs(M.rankedBaits(M.target, avail)) do
                 if (avail[e.id] or 0) > 0 then pick = e.id; break; end
             end
             if pick ~= M.baitId then
@@ -313,7 +334,10 @@ function M.setTarget(fishid, baitid)
         M.baitId = baitid;
         M.bait = M._clientName(baitid) or (db.baits[baitid] or {}).n;
     end
-    M.autoPick(baitid ~= nil);   -- rod always; bait only if none was forced
+    M.autoPick(baitid ~= nil);
+    -- A chosen water row is an explicit bait choice. Keep it until empty
+    -- while allowing AUTO to adapt to a change in water, rod or skill.
+    if db.curves and baitid and baitid == M.baitId then M.baitPin = true; end
     ensureManifestFresh();
     saveState();
 end
@@ -327,7 +351,7 @@ function M.setRod(id)
     local db = _fcok and fc.db() or nil;
     if id == nil then
         M.rodPin = false;
-        M.autoPick(true);
+        M.autoPick(not (db and db.curves));
         saveState();
         return;
     end
@@ -335,6 +359,7 @@ function M.setRod(id)
     M.rodId = id;
     M.rod = M._clientName(id) or (db.rods[id] or {}).n;
     M.rodPin = true;
+    if db.curves then M.autoPick(false); end
     saveState();
 end
 function M.setBait(id)
@@ -417,7 +442,8 @@ function M.setEnabled(on)
     if M.enabled then
         M._enabledAt = os.time();
         ensureManifestFresh();
-        M.autoPick(true);
+        local db = _fcok and fc.db();
+        M.autoPick(not (db and db.curves));
     end
     saveState();
 end
@@ -444,7 +470,8 @@ function M.revalidate()
     -- keepBait unless the BAIT is what emptied: a rod-side change must never
     -- trade the user's explicit isolation bait up to a stronger one (the
     -- whole point of keepBait; false here did exactly that, silently).
-    local changed = M.autoPick(not baitGone);
+    local db = _fcok and fc.db();
+    local changed = M.autoPick(not baitGone and not (db and db.curves));
     if not changed and not rodGone and not baitGone then return; end
     if M.rodId ~= oldRodId then
         if rodGone then

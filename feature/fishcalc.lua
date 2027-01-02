@@ -194,13 +194,27 @@ function M.pointsFor(fish)
     return last;
 end
 
+-- AXI wiki rodWarning. The timer flags and hook weight matter even
+-- when the rolled loss, snap and break chances have fallen to zero.
+local function rodWarning(f, r)
+    local size, rodSize, rank = f.sz or 0, r.sz or 0, f.rank or 0;
+    local ordinary = (r.leg or 0) == 0;
+    if (r.brk or 0) ~= 0 and rank > (r.maxR or 0) then return 'Can break'; end
+    if ordinary and size < rodSize and rank < (r.minR or 0) then return 'Fish too small'; end
+    if ordinary and size > rodSize and rank > (r.maxR or 0) then return 'Fish too large'; end
+    if math.floor((r.fl or 0) / (size == 0 and 1 or 2)) % 2 == 1 then return '10s less time'; end
+    if ordinary and size ~= rodSize then return 'Lower hook weight'; end
+end
+
 -- The full verdict for one fish + rod + effective skill.
 function M.verdictFor(fish, rod, skill)
     local lose, why = M.loseChance(fish, rod, skill);
     local snap = M.snapChance(fish, rod, skill);
     local brk = M.breakChance(fish, rod, skill);
-    return { lose = lose, loseWhy = why, snap = snap, brk = brk,
-             ok = (lose == 0 and snap == 0 and brk == 0) };
+    local db = M.db();
+    local warning = db and db.curves and not fish.item and rodWarning(fish, rod) or nil;
+    return { lose = lose, loseWhy = why, snap = snap, brk = brk, warning = warning,
+             ok = (lose == 0 and snap == 0 and brk == 0 and not warning) };
 end
 
 -- The legendary rods outrank everything at equal risk (Henrik's ruling
@@ -255,6 +269,7 @@ function M.rodsFor(fish, skill, ownedSet)
         if a.v.needs ~= b.v.needs then return (a.v.needs or 0) < (b.v.needs or 0); end
         if a.v.ok ~= b.v.ok then return a.v.ok; end
         if a.risk ~= b.risk then return a.risk < b.risk; end
+        if (a.v.warning == nil) ~= (b.v.warning == nil) then return a.v.warning == nil; end
         local aRank, bRank = LEG_RANK[a.id] or 0, LEG_RANK[b.id] or 0;
         if aRank ~= bRank then return aRank > bRank; end
         local aLeg = ((fish.leg or 0) ~= 0 and (a.rod.leg or 0) ~= 0) and 1 or 0;
