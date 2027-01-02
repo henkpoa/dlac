@@ -213,6 +213,38 @@ local function cast(skill, rod, hasBook, day, hour, rank, ring)
     return forecast.setup(db, skill, rod or 17381, rank or 0, function() return hasBook; end,
         { day = day or 16, hour = hour or 12 }, function(slot) if slot == 15 then return { Id = ring }; end end);
 end
+-- AXI #1933. Composite clears the rank gate but shortens the timer.
+local sand = db.fish[4291];
+local composite = fcalc.bestOwnedRod(sand, 50, { [17381] = true });
+assert(not composite.v.ok and composite.v.warning == '10s less time', 'Composite still recommended for Sandfish');
+assert(fcalc.bestOwnedRod(sand, 50, { [17381] = true, [17384] = true }).id == 17384);
+local sandRows = forecast.rows(db, fcalc, 4291, cast(50, 17384, true));
+local seen = {};
+for _, row in ipairs(sandRows) do
+    if not seen[row.url] then
+        assert(row.bait == 17399 and row.share == 100 and row.quantity == 2, 'Sabiki wins in ' .. row.url);
+        seen[row.url] = true;
+    end
+end
+assert(#sandRows > 6);
+-- AUTO must use local competition even if another zone has a better share.
+local localChoices = 0;
+for id, fish in pairs(db.fish) do
+    if not fish.item then
+        local setup = cast(fish.sk or 0, 17384, true);
+        local rows = forecast.rows(db, fcalc, id, setup);
+        local byZone = {};
+        for _, row in ipairs(rows) do
+            if not byZone[row.z] then
+                byZone[row.z] = row.bait;
+                local best = forecast.baits(db, fcalc, id, setup, row.z)[1];
+                assert(best.id == row.bait and best.share == row.share, fish.n);
+                if row.bait ~= rows[1].bait then localChoices = localChoices + 1; end
+            end
+        end
+    end
+end
+assert(localChoices > 0, 'local water must change at least one first choice');
 local function merc(skill, setup)
     local matches = {};
     for _, row in ipairs(forecast.rows(db, fcalc, 5454, setup or cast(skill))) do

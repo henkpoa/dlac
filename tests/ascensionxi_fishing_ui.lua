@@ -303,6 +303,47 @@ selectFish('Hydrogauge');
 check('Hydrogauge active quest', has('Navigating the Unfriendly Seas'), true);
 selectFish('Mithra Snare');
 check('snare event', has("Pirate's Chart"), true);
+-- Real AUTO and manual selection on the AXI pack. Both baits are stocked.
+stamp, snap.skill = { day = 16, hour = 12 }, 50;
+for id in pairs(owned) do owned[id] = nil; end
+owned[17381], owned[17384], owned[17399], owned[17404] = 1, 1, 1, 1;
+fw.setTarget(4291);
+check('Sandfish uses Carbon over Composite', fw.getRod(), 17384);
+check('Sandfish uses Sabiki over Worm Lure', fw.getBait(), 17399);
+fw.setTarget(4291, 17404);
+fw.setRod(17381);
+check('selected water bait wins over AUTO', fw.getBait(), 17404);
+fw.setBait(nil);
+check('AUTO returns to Sabiki', fw.getBait(), 17399);
+local header, width = IM.CollapsingHeader, IM.GetContentRegionAvail;
+IM.CollapsingHeader = function() return false; end;
+IM.GetContentRegionAvail = function() return 420, 400; end;
+texts, boxes = {}, {};
+fu.render(deps, 420);
+check('compact panel shows active gear', has('Sabiki Rig'), true);
+check('compact panel keeps the shelf and switches folded', not has('Angler') and #boxes == 0, true);
+selectFish('Sandfish');
+check('active target keeps its name', has('target: Sandfish'), true);
+check('active target name only appears once', select(2, all():gsub('Sandfish', '')), 1);
+check('timer penalty visible without expanding', has('10s less time'), true);
+check('multiple catches visible', has('Sabiki Rig x1-2'), true);
+check('skill detail stays folded', has('no skill-ups'), false);
+check('compact view does not repeat other bait options', has('Worm Lure'), false);
+local clicks = 0;
+IM.Button = function(label)
+    if label:find('##isomore', 1, true) then clicks = clicks + 1; return clicks == 1; end
+    return false;
+end;
+fu.renderSearch(deps);
+texts = {};
+fu.renderSearch(deps);
+check('expanded list still offers Worm Lure', has('Worm Lure'), true);
+check('compact stacks balance after expanding', balanced(), true);
+IM.Button, IM.CollapsingHeader, IM.GetContentRegionAvail = nil, header, width;
+owned[17399] = nil;
+fw.autoPick(false);
+check('out of Sabiki, choose the owned alternative', fw.getBait(), 17404);
+fw.setTarget(nil);
 package.loaded['dlac\\feature\\nativedata'], package.loaded['dlac\\feature\\equipengine'] = oldNative, oldEngine;
 AshitaCore = oldCore;
 

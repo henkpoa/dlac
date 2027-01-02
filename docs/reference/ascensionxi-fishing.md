@@ -1,16 +1,41 @@
-# AscensionXI Fishing Gear, December 27, 2026
+# AscensionXI Fishing Gear
 
-Version 2026.12.27b. Under Gear Helpers > Fishing Gear open Target fish.
+Version 2027.01.02b. Under Gear Helpers > Fishing Gear open Target fish.
 For AXI, spots are ordered by share among eligible fish in stocked
 ordinary waters. The UI previews the selected rod once with the best
 owned fishing outfit. Without a selected owned rod it previews the first
 owned rod in the verdict list. The effective skill truncates the server
 snapshot to whole points before adding gear. The forecast reads the
 existing client clock, key items and equipped rings. No new packets.
-Puffin requires Journeyman and a worn ring. Auto bait retains its affinity
-ordering. Click a specific row to target its bait. Right-click a row to
+Puffin requires Journeyman and a worn ring. AUTO and the bait menu use
+the current zone when the fish lives here. The exact fishing area is
+unknown, so compare each bait's best water here or across all waters
+when elsewhere. Break ties by maximum catch, target weight and ID. Missing
+forecast inputs fall back to affinity. Explicit choices hold while stocked.
+The two max-hook fields and rod flags are already in the AXI pack.
+
+The main panel folds storage, rods, baits, rewards and guild information.
+The target view shows up to five waters, nearby first, with one top bait
+per water. Open **All waters and baits** for alternatives. Click a row to
+target its bait if owned. **Make target** uses your best available gear.
+Check Sandfish with Carbon, Composite, Sabiki Rig and Worm Lure at skill
+50. Carbon avoids Composite's ten-second penalty. Sabiki wins tied fish
+shares because it can land one or two. Switch to Composite by hand to
+see the warning. Test **Compare rods**, **Skill-ups and points** and
+clearing the target at 420 and 760 pixels wide. Right-click a row to
 copy its zone and water URL for the wiki map. The link needs the website
 update in [AXI #1838](https://github.com/henkpoa/AscensionXI/pull/1838).
+
+Local client check on January 2, 2027 at 1440 x 900 in Windurst Walls
+with Fishing 50 and Fish Idle off. Run `/dl fish target Sandfish` and
+`/dl fish find`. With both rods and both baits present, the helper
+selected Carbon and Sabiki. The initial 580 x 400 window now shows all
+five waters and the wiki hint. The previous build repeated the target
+name and clipped row five. Remove Carbon and Sabiki from the test bags
+and retarget. Composite showed the orange ten-second warning with Worm
+Lure. The table still showed unowned Sabiki in grey. This tested the
+target window and gear selection. Actual casts and manual controls
+remain to be checked.
 
 `servers/ascensionxi/modules/fishing/forecast.lua` implements the normal
 weighted candidate draw from `src/map/utils/fishingutils.cpp`. The
@@ -33,7 +58,7 @@ Regenerate using AXI `tools/dlac-pack/gen_pack.py` with the paired
 `fishdb.py` changes. Run `lua tests/ascensionxi_fishing.lua <AXI-root>`,
 `lua tests/ascensionxi_fishing_ui.lua`, `lua tests/pack_lint.lua ascensionxi`,
 `lua tests/run_tests.lua` and `lua tests/smoke_ui.lua`. Also run the
-remaining headless tests from CI. All 55 passed offline. The compiled
+remaining headless tests from CI. The earlier December 27 run passed all 55 offline. The compiled
 server comparison used the reference cases from AXI's
 `documentation/custom/fishing-wiki-waters.md`. Both Lua 5.4 and LuaJIT
 matched all 1,340,928 weights. The tests cover 3,948 ordinary

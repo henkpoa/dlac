@@ -480,10 +480,32 @@ end
 -- A server can provide a conditional fish roll and exact water links.
 -- The other packs retain their original isolation picker below.
 local copiedRow, copiedAt;
+local function fit(text, width)
+    if imgui.CalcTextSize(text) <= width then return text; end
+    local limit = #text;
+    repeat limit = limit - 1; until limit <= 1 or imgui.CalcTextSize(text:sub(1, limit) .. '...') <= width;
+    return text:sub(1, limit) .. '...';
+end
+
+-- Keep the highest ranked bait per water. Show nearby waters first and
+-- retain the full ranked list for players planning a trip or using other bait.
+local function highlights(rows)
+    local zone = require('dlac\\feature\\location').zoneId();
+    local here, away, seen = {}, {}, {};
+    for _, row in ipairs(rows) do
+        if not seen[row.url] then
+            local list = row.z == zone and here or away;
+            list[#list + 1], seen[row.url] = row, true;
+        end
+    end
+    for _, row in ipairs(away) do here[#here + 1] = row; end
+    return here;
+end
+
 local function renderForecast(model, setup, db, fid, state, availW, oc)
     local f = db.fish[fid];
-    local rows = model.rows(db, fcalc, fid, setup);
-    imgui.Spacing();
+    local all = model.rows(db, fcalc, fid, setup);
+    local rows = state.showAllIso and all or highlights(all);
     if f.item then
         coloredLine(COL_TEXT, model.itemNote(fid, f, setup.rodId));
         coloredLine(COL_DIM, 'Separate item roll. No Fishing Points or skill-ups.');
@@ -493,33 +515,33 @@ local function renderForecast(model, setup, db, fid, state, availW, oc)
         elseif not setup.time then coloredLine(COL_WARN, 'Waiting for the Vana\'diel clock.');
         else
             local time = setup.time;
-            coloredLine(COL_TEXT, string.format('Fish roll  |  %s  |  skill %d  |  %02d:00  %s  M%d%s',
-                setup.rod.n, setup.skill, time.hour, time.phase, time.month, setup.puffin and '  |  Puffin' or ''));
+            coloredLine(COL_DIM, string.format('skill %d  |  %02d:00  %s  M%d%s',
+                setup.skill, time.hour, time.phase, time.month, setup.puffin and '  |  Puffin' or ''));
         end
-        coloredLine(COL_DIM, 'Share among eligible fish in stocked water with your best owned gear.');
-        coloredLine(COL_DIM, 'Even 100% can mean no bite, an item, a monster or a lost catch.');
+        coloredLine(COL_HEADER, 'Share among eligible fish (not per cast)');
+        if imgui.IsItemHovered() then
+            imgui.SetTooltip('Assumes stocked water. Even 100%% can mean no bite, an item, a monster or a lost catch.');
+        end
         if setup.rodId == 19321 then
             coloredLine(COL_DIM, 'Ebisu +1 guarantees an eligible bite. Quests and charts have separate rules.');
         end
     end
-    coloredLine(COL_DIM, 'Click a row to target. Right-click to copy its wiki water link.');
-    local nShow = state.showAllIso and #rows or math.min(#rows, 10);
+    local nShow = state.showAllIso and #rows or math.min(#rows, 5);
+    local x = math.max(145, math.floor(availW * 0.62));
+    if #all > nShow or state.showAllIso then
+        local label = state.showAllIso and 'Show top waters' or ('All waters and baits (' .. #all .. ')');
+        if imgui.Button(label .. '##isomore') then state.showAllIso = not state.showAllIso; end
+    end
+    coloredLine(COL_DIM, f.item and 'Roll' or 'Share');
+    imgui.SameLine(80); coloredLine(COL_DIM, 'Water');
+    imgui.SameLine(x); coloredLine(COL_DIM, 'Bait');
     for i = 1, nShow do
         local r = rows[i];
         local place = r.zoneName .. (r.areaName and r.areaName ~= 'Whole Zone' and (' - ' .. r.areaName) or '');
-        local bait = r.baitName .. string.rep('*', r.power);
+        local multi = r.share and r.quantity > 1 and (' x1-' .. r.quantity) or '';
+        local bait = r.baitName .. multi;
         local value = r.item and 'Item' or r.blocked and 'Locked' or r.share and string.format('%.1f%%', r.share) or '--';
-        local x = math.max(110, availW - 208);
-        -- Keep the selectable and all visible columns on one line. The
-        -- hover text always includes the full zone and water names.
-        local short = place;
-        if imgui.CalcTextSize(short) + 94 > x then
-            local limit = #short;
-            repeat
-                limit = limit - 1;
-                short = place:sub(1, limit) .. '...';
-            until limit <= 1 or imgui.CalcTextSize(short) + 94 <= x;
-        end
+        local short = fit(place, x - 90);
         imgui.PushID('iso' .. i);
         local picked = imgui.Selectable('##isorow', false, (ImGuiSelectableFlags_None or 0), { 0, 20 });
         if imgui.IsItemClicked(1) and type(imgui.SetClipboardText) == 'function' then
@@ -527,9 +549,9 @@ local function renderForecast(model, setup, db, fid, state, availW, oc)
             copiedRow, copiedAt = r.url, os.time();
         end
         if imgui.IsItemHovered() then
-            local tip = { place };
+            local tip = { place, 'Click to target. Right-click to copy the wiki link.' };
             if r.bait then
-                tip[#tip + 1] = string.format('%s (affinity %d/3)%s', r.baitName, r.power,
+                tip[#tip + 1] = string.format('%s (affinity %d/3)%s', bait, r.power,
                     owned(oc, r.bait) and ' - owned' or ' - not in your bags');
             end
             if r.share then
@@ -544,18 +566,16 @@ local function renderForecast(model, setup, db, fid, state, availW, oc)
             imgui.SetTooltip(esc(table.concat(tip, '\n')));
         end
         if picked and _fwok then fw.setTarget(fid, r.bait); end
-        imgui.SameLine(2);
+        imgui.SameLine(8);
         coloredLine(r.blocked and COL_ERR or r.share == 100 and COL_GOLD or COL_TEXT, value);
-        imgui.SameLine(84);
+        imgui.SameLine(80);
         coloredLine(COL_TEXT, short);
         imgui.SameLine(x);
-        coloredLine(owned(oc, r.bait) and GREEN_OWNED or COL_TEXT, bait);
+        coloredLine(owned(oc, r.bait) and GREEN_OWNED or COL_TEXT, fit(bait, availW - x - (r.mob and 34 or 6)));
         if r.mob then imgui.SameLine(0, 5); coloredLine(COL_WARN, '[!]'); end
         imgui.PopID();
     end
-    if nShow < #rows and imgui.Selectable(string.format('... %d more spots##isomore', #rows - nShow)) then
-        state.showAllIso = true;
-    end
+    coloredLine(COL_DIM, 'Click a row to target. Right-click for wiki link.');
 end
 
 function M.renderTargetBody(deps, availW)
@@ -576,27 +596,34 @@ function M.renderTargetBody(deps, availW)
     local rules = fcalc.rules();
     -- The spot list places its bait column at availW * 0.55, so a too-narrow
     -- value crushes the zone names rather than wrapping them.
-    if type(availW) ~= 'number' or availW < 420 then availW = 740; end
+    local compact = db.curves ~= nil;
+    if type(availW) ~= 'number' or (not compact and availW < 420) then availW = 740; end
 
     -- ---- target fish ------------------------------------------------------
-    imgui.TextColored(COL_HEADER, 'TARGET FISH');
+    imgui.TextColored(COL_HEADER, compact and 'Find fish' or 'TARGET FISH');
     imgui.SameLine(0, 12);
-    imgui.PushItemWidth(220);
+    imgui.PushItemWidth(compact and math.min(254, math.max(90, availW - 242)) or 220);
     imgui.InputText('##fishsearch', sel.q, 48);
     imgui.PopItemWidth();
     local tgtId, tgtName = nil, nil;
     if _fwok then tgtId, tgtName = fw.getTarget(); end
+    if compact and _fwok then
+        if availW > 340 then imgui.SameLine(0, 10); end
+        local on = fw.isEnabled();
+        if imgui.Button(on and 'Fish Idle: ON##fishpill' or 'Fish Idle: off##fishpill') then fw.setEnabled(not on); end
+        if imgui.IsItemHovered() then imgui.SetTooltip('Wear fishing gear while idle. Combat gear returns on engage.'); end
+    end
     -- Make target lives ON this row (Henrik: burying it under the spot list
     -- was confusing) -- shown while viewing a fish that isn't the target yet.
     if _fwok and sel.id ~= nil and sel.id ~= tgtId and db.fish[sel.id] ~= nil then
-        imgui.SameLine(0, 8);
+        if not compact then imgui.SameLine(0, 8); end
         if imgui.Button('Make target##fishmk') then fw.setTarget(sel.id); end
         if imgui.IsItemHovered() then
-            imgui.SetTooltip('Rod and bait auto-pick for this fish (best owned by the\nserver\'s own break math); the fish bar and overlay follow.');
+            imgui.SetTooltip('Pick from your owned rods and bait for this fish. The fish bar and idle gear follow.');
         end
     end
     if tgtId ~= nil then
-        imgui.SameLine(0, 12);
+        if not compact or (sel.id and sel.id ~= tgtId and availW >= 520) then imgui.SameLine(0, 12); end
         imgui.TextColored(GREEN_GLOW, esc('target: ' .. tostring(tgtName)));
         imgui.SameLine(0, 10);
         if imgui.Button('Clear##fishtgt') and _fwok then
@@ -612,7 +639,7 @@ function M.renderTargetBody(deps, availW)
     end
     -- the pill, right here where the eye already is (label shortened so the
     -- row survives Make-target + target + Clear in the themed font)
-    if _fwok then
+    if _fwok and not compact then
         imgui.SameLine(0, 20);
         local on = fw.isEnabled();
         if imgui.Button(on and 'Fish Idle: ON##fishpill' or 'Fish Idle: off##fishpill') then
@@ -641,10 +668,15 @@ function M.renderTargetBody(deps, availW)
             end
         end
         if #hits == 0 then imgui.TextColored(COL_DIM, 'no fish matches.'); end
+        if compact and sel.q[1] ~= '' then return; end
     elseif sel.id == nil and tgtId ~= nil then
         sel.id = tgtId;   -- the window opens on the active target
     end
 
+    if compact and not sel.id then
+        coloredLine(COL_DIM, 'Search by fish name to compare gear and waters.');
+        return;
+    end
     local fid = sel.id;
     if fid ~= nil and db.fish[fid] ~= nil then
         local f = db.fish[fid];
@@ -657,24 +689,35 @@ function M.renderTargetBody(deps, availW)
         for id in pairs(db.rods) do if owned(oc, id) then ownedRods[id] = true; end end
         local beforeRod = math.floor(base + 0.0001) + fcalc.wornFishTotal(oc, nil, false);
         local ranked = fcalc.rodsFor(f, beforeRod, ownedRods);
-        local selected = model and _fwok and fw.getRod();
+        local selected = model and _fwok and tgtId == fid and fw.getRod();
         if model then
             if not selected or not ownedRods[selected] then
                 selected = nil;
-                for _, r in ipairs(ranked) do if r.owned then selected = r.id; break; end end
+                for _, r in ipairs(ranked) do if r.owned and not r.v.itemExcluded then selected = r.id; break; end end
             end
             eff = beforeRod + fcalc.rodSkill(selected);
         end
-        imgui.Spacing();
-        imgui.TextColored(COL_GOLD, esc(f.n));
-        imgui.SameLine(0, 10);
+        local active = model and tgtId == fid;
+        if not active then
+            imgui.Spacing();
+            imgui.TextColored(COL_GOLD, esc(f.n));
+            imgui.SameLine(0, 10);
+        end
         local skCol = (eff >= (f.sk or 0)) and GREEN_OWNED or COL_WARN;
         if rules ~= nil and not fcalc.canHook(f, eff) then skCol = COL_ERR; end
         if model then
             local suffix = current and string.format(' (you: %d)', eff) or ' (skill pending)';
-            coloredLine(skCol, f.item and 'item draw' or ('skill ' .. (f.sk or 0) .. suffix));
+            local skillText = f.item and 'item draw' or ('skill ' .. (f.sk or 0) .. suffix);
+            local sizeText = ((f.sz or 0) == 1 and 'LARGE' or 'small') .. (f.leg and ', LEGENDARY' or '');
+            -- Keep the five water rows visible at the initial 580 x 400 size.
+            -- Leave room after Clear and wrap long names or larger fonts.
+            if active and q == '' and imgui.CalcTextSize('target: ' .. tostring(tgtName)
+                    .. 'Clear' .. skillText .. sizeText) + 48 <= availW then
+                imgui.SameLine(0, 16);
+            end
+            coloredLine(skCol, skillText);
             imgui.SameLine(0, 10);
-            coloredLine(COL_DIM, ((f.sz or 0) == 1 and 'LARGE' or 'small') .. (f.leg and ', LEGENDARY' or ''));
+            coloredLine(COL_DIM, sizeText);
         else
             imgui.TextColored(skCol, string.format('skill %d (you: %d)', f.sk or 0, eff));
             imgui.SameLine(0, 10);
@@ -707,7 +750,8 @@ function M.renderTargetBody(deps, availW)
             local up = fcalc.skillupFor(f, base, rank, svc and svc.skillupPoints and svc.skillupPoints(db) or 0);
             local pts = fcalc.pointsFor(f);
             local tail = (pts ~= nil and pts > 0) and string.format('  |  pays %d Fishing points', pts) or '';
-            if up ~= nil and up.gains then
+            local details = not model or imgui.CollapsingHeader('Skill-ups and points');
+            if details and up ~= nil and up.gains then
                 local why = ({ fish = "this fish's skill", guild = 'your guild cap -- then take the rank test',
                                max = 'the skill ceiling' })[up.limit] or '';
                 local each = '';
@@ -717,12 +761,12 @@ function M.renderTargetBody(deps, availW)
                 end
                 coloredLine(GREEN_OWNED, string.format('skill-ups: %d%% a catch%s, up to %d (%s)%s',
                     up.chance, each, up.ceiling, why, tail));
-            elseif up ~= nil then
+            elseif details and up ~= nil then
                 coloredLine(COL_DIM, (string.format('no skill-ups from this fish (%s)%s',
                     (f.item or 0) ~= 0 and 'a junk catch'
                     or (up.limit == 'guild' and string.format('your guild cap is %d -- take the rank test', up.ceiling))
                     or string.format('your skill has reached %d', up.ceiling), tail)));
-            elseif pts ~= nil and pts > 0 then
+            elseif details and pts ~= nil and pts > 0 then
                 imgui.TextColored(COL_GOLD, string.format('pays %d Fishing points', pts));
             end
         else
@@ -732,7 +776,7 @@ function M.renderTargetBody(deps, availW)
                     (d >= 9 and d <= 13) and ' -- the ~+11 sweet spot' or ''));
             end
         end
-        if _fwok and tgtId == fid then
+        if _fwok and tgtId == fid and not model then
             local _, rodN = fw.getRod();
             local _, baitN = fw.getBait();
             local rp = type(fw.rodPinned) == 'function' and fw.rodPinned();
@@ -742,17 +786,38 @@ function M.renderTargetBody(deps, availW)
                 tostring(baitN or 'none'), bp and ' (manual)' or '')));
         end
 
+        -- One selected rod on AXI. Keep alternatives available on demand.
+        local compare = not model;
+        if model and selected then
+            for _, r in ipairs(ranked) do
+                if r.id == selected then
+                    local v = r.v;
+                    local note = v.itemExcluded and 'Item excluded' or v.needs and ('Need +' .. v.needs .. ' Fishing')
+                        or v.warning or (not v.ok and 'Risk of loss');
+                    local line = r.rod.n .. (note and ('  /  ' .. note) or '');
+                    if tgtId == fid then
+                        local _, bait = fw.getBait();
+                        if bait then line = line .. '  /  ' .. bait; end
+                    end
+                    coloredLine(note and COL_WARN or GREEN_OWNED, fit(line, availW - 6));
+                    if imgui.IsItemHovered() then imgui.SetTooltip(esc(line)); end
+                    break;
+                end
+            end
+            compare = imgui.CollapsingHeader('Compare rods');
+        end
         -- rod verdicts (server fail math)
         local shownOwned, suggest, ownedSafe = 0, nil, false;
         for _, r in ipairs(ranked) do
             if r.owned and r.v.ok then ownedSafe = true; end
-            if r.owned and shownOwned < 3 then
+            if compare and r.owned and (model or shownOwned < 3) then
                 shownOwned = shownOwned + 1;
                 local v = r.v;
                 local label, col;
                 if v.itemExcluded then label, col = 'item excluded', COL_WARN;
                 elseif v.needs then label, col = string.format('need +%d Fishing', v.needs), COL_ERR;
                 elseif v.ok then label, col = 'SAFE', GREEN_OWNED;
+                elseif v.warning and r.risk == 0 then label, col = v.warning, COL_WARN;
                 elseif v.loseWhy == 'toobig' then label, col = 'TOO LARGE for it', COL_ERR;
                 elseif v.loseWhy == 'toosmall' then label, col = 'too small for it', COL_WARN;
                 else
@@ -769,7 +834,7 @@ function M.renderTargetBody(deps, availW)
             -- now, and "go quest Ebisu" is no shopping hint for a carp.
             if suggest == nil and r.v.ok and not NO_SUGGEST[r.id] and not LEG_ANY[r.id] then suggest = r; end
         end
-        if shownOwned == 0 then imgui.TextColored(COL_ERR, 'you own no fishing rod.'); end
+        if not next(ownedRods) then imgui.TextColored(COL_ERR, 'you own no fishing rod.'); end
         -- Only pitch a buy when you actually lack a safe rod for this fish.
         if not ownedSafe and suggest ~= nil and not suggest.owned then
             imgui.TextColored(COL_DIM, esc(string.format('safest rod for this fish: %s (unowned)', nameOf(suggest.id))));
@@ -868,7 +933,7 @@ end
 -- TARGET FISH section that used to sit below is a floating window now
 -- (M.renderSearch) -- this panel is "what I own", that window is "what am I
 -- hunting". The caller places it (SameLine or its own row).
-local function panelChrome()
+local function panelChrome(width)
     local _, tName = fw.getTarget();
     if imgui.Button((tName ~= nil and ('Target: ' .. tostring(tName)) or 'Target fish...')
             .. '##fishtgtopen') then
@@ -877,7 +942,7 @@ local function panelChrome()
     if imgui.IsItemHovered() then
         imgui.SetTooltip('Search a fish, read the rod verdicts, pick a spot + bait.\nOpens a floating window, so it is never buried at the bottom of\nthis panel (also: /dl fish find).');
     end
-    imgui.SameLine(0, 10);
+    if not width or width >= 480 then imgui.SameLine(0, 10); end
     -- The shared pill, at last. This row is no longer the crowded one that
     -- forced a shortened text button here -- Make target / target / Clear
     -- moved to the window -- so Fishing now matches Craft / HELM / Chocobo /
@@ -1118,6 +1183,11 @@ function M.targetHookWarning(oc)
     if fcalc.canHook(f, eff) then
         local book = fishingBook(db, f);
         if book and hasKeyItem(book.ki) == false then return f.n .. ' requires ' .. book.n; end
+        local rod = db.curves and db.rods[fw.getRod()];
+        if rod then
+            local v = fcalc.verdictFor(f, rod, eff);
+            if v.warning then return f.n .. ' / ' .. v.warning; end
+        end
         return nil;
     end
     return string.format('%s cannot bite yet: needs skill %d with gear (you: %d)', f.n,
@@ -1226,10 +1296,15 @@ end
 -- The layout for a pack with a fishing shop (AscensionXI).
 local function renderShopPanel(deps, db, oc, availW, shop)
     imgui.TextColored(COL_HEADER, 'Fishing Gear');
-    imgui.SameLine(0, 16);
-    panelChrome();
-    imgui.Spacing();
-    M.renderMoveDestinations('panel');
+    if (availW or 800) > 600 then imgui.SameLine(0, 16); end
+    panelChrome(availW);
+    local _, rod = fw.getRod();
+    local _, bait = fw.getBait();
+    if rod or bait then
+        coloredLine(COL_TEXT, (rod or 'No rod') .. '  /  ' .. (bait or 'No bait'));
+        local warning = M.targetHookWarning(oc);
+        if warning then coloredLine(COL_WARN, warning); end
+    end
     imgui.Spacing();
     local snap = nil;
     if packFishing() ~= nil then
@@ -1242,9 +1317,14 @@ local function renderShopPanel(deps, db, oc, availW, shop)
     imgui.Spacing();
     imgui.Separator();
     imgui.Spacing();
-    renderShop(deps, db, oc, availW, shop, snap);
-    renderRods(deps, db, oc, math.max(190, math.floor(availW / 4)));
+    if packFishing() and imgui.CollapsingHeader('Catch storage') then M.renderMoveDestinations('panel'); end
+    if imgui.CollapsingHeader('Rods owned and upgrades') then
+        renderRods(deps, db, oc, math.max(190, math.floor(availW / 4)));
+    end
     renderBaits(deps, db);
+    if imgui.CollapsingHeader('Fennella - gear and rewards') then
+        renderShop(deps, db, oc, availW, shop, snap);
+    end
     -- The guild corner: the rank tests still stand (the guild-point shop does
     -- not -- its currency is never earned here).
     if imgui.CollapsingHeader("Fisherman's Guild (Port Windurst)") then
@@ -1516,7 +1596,8 @@ function M.renderSearch(deps)
     if type(imgui.SetNextWindowSize) == 'function' then
         -- Wide enough that the spot list keeps roughly the column widths it had
         -- in the panel; ImGui remembers a resize from here on (imgui.ini).
-        imgui.SetNextWindowSize({ 760, 520 }, (ImGuiCond_FirstUseEver or 0));
+        local compact = _fcok and fcalc.db() and fcalc.db().curves;
+        imgui.SetNextWindowSize(compact and { 580, 400 } or { 760, 520 }, (ImGuiCond_FirstUseEver or 0));
     end
     local shown = imgui.Begin('Fishing -- Target fish###dlac_fish_target', target.open,
                               (ImGuiWindowFlags_NoCollapse or 0));

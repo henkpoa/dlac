@@ -116,7 +116,15 @@ local function draw(db, fc, target, pool, baitId, setup)
             end
         end
     end
-    return rivals, complete and own > 0 and 100 * own / total or nil;
+    if complete and own > 0 then return rivals, 100 * own / total, own; end
+    return rivals;
+end
+
+-- maxhook is an exclusive upper bound. Both the bait and the species
+-- must allow multiples. A rig with maxhook 3 can land one or two.
+local function quantity(f, bait)
+    if not bait or (f.mh or 0) <= 1 then return 1; end
+    return math.max(1, (bait.mh or 1) - 1);
 end
 
 -- Only this pack uses these rows. Keep targeting the whole row and never
@@ -139,14 +147,15 @@ function M.rows(db, fc, id, setup)
     for _, spot in ipairs(fc.watersFor(id)) do
         local z, a = spot.z, spot.a;
         for _, b in ipairs(baits) do
-            local rivals, share = {}, nil;
+            local rivals, share, weight = {}, nil, nil;
             if not item and not blocked then
-                rivals, share = draw(db, fc, id, db.pools[z][a], b.id, setup);
+                rivals, share, weight = draw(db, fc, id, db.pools[z][a], b.id, setup);
             end
             out[#out + 1] = {
                 z = z, a = a, zoneName = db.zones[z].n, areaName = (db.areaNames[z] or {})[a],
                 bait = b.id, power = b.power, baitName = b.bait and b.bait.n or 'Any bait',
                 others = rivals, share = share, item = item, blocked = blocked,
+                quantity = quantity(f, b.bait), weight = weight,
                 mob = b.id and fc.mobRisk(z, a, b.id) or nil,
                 url = 'https://www.ascensionffxi.com/wiki/Fishing?tab=waters&zone=' .. z .. '#water-' .. a,
             };
@@ -154,6 +163,11 @@ function M.rows(db, fc, id, setup)
     end
     table.sort(out, function(a, b)
         if a.share ~= b.share then return (a.share or -1) > (b.share or -1); end
+        if a.share then
+            if a.quantity ~= b.quantity then return a.quantity > b.quantity; end
+            if a.weight ~= b.weight then return a.weight > b.weight; end
+            if a.bait ~= b.bait then return a.bait < b.bait; end
+        end
         if #a.others ~= #b.others then return #a.others < #b.others; end
         if a.power ~= b.power then return a.power > b.power; end
         if a.zoneName ~= b.zoneName then return a.zoneName < b.zoneName; end
@@ -161,6 +175,26 @@ function M.rows(db, fc, id, setup)
         return (a.bait or 0) < (b.bait or 0);
     end);
     cached = { db = db, key = key, rows = out };
+    return out;
+end
+
+-- Use this zone when the target lives here. There is no reliable water
+-- ID on the client, so keep each bait's best water within the zone.
+function M.baits(db, fc, id, setup, zone)
+    local rows = M.rows(db, fc, id, setup);
+    if not rows[1] or not rows[1].share then return fc.baitsFor(id); end
+    local here = false;
+    for _, row in ipairs(rows) do
+        if row.z == zone then here = true; break; end
+    end
+    local out, seen = {}, {};
+    for _, row in ipairs(rows) do
+        if (not here or row.z == zone) and not seen[row.bait] then
+            seen[row.bait] = true;
+            out[#out + 1] = { id = row.bait, bait = db.baits[row.bait], power = row.power,
+                share = row.share, quantity = row.quantity };
+        end
+    end
     return out;
 end
 
