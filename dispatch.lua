@@ -19,6 +19,8 @@
     inert — no gFunc means no command handler, no mode state, and dispatch() no-ops.
 
     Commands (LAC state only; prefix /dl or /dlac):
+        /dl pin <trigger> <slot> <item> [seconds]  override one matching rule
+        /dl unpin <trigger> <slot>         release that override
         /dl mode <name> [on|off|toggle]   flip a mode flag (session-only; no args lists)
         /dl why                            trace of the last dispatch per handler
         /dl triggers reload|init|path      force re-read / seed a starter file / show path
@@ -47,7 +49,8 @@ M._loadStamp = M._loadStamp or string.format('%d:%.3f', os.time(), os.clock());
 -- against the addon-state copy and shows "Reload LAC" when LAC is running stale
 -- code. From v32 the engine self-swaps when the seeded file's version moves, so
 -- the banner should only persist when a swap FAILED (or pre-v32 code is live).
-M.VERSION = 185;  -- 185: optional per-job toggle defaults.
+M.VERSION = 186;  -- Temporary trigger pins.
+                  -- 185: optional per-job toggle defaults.
                   -- 184: opt-in clickable menu for committed modes.
                   -- 183: a job's shared AutoAcc choices can feed opted-in sets.
                   -- 181: Incoming Protection on Default, supplied by the AscensionXI pack.
@@ -1624,6 +1627,7 @@ local function normalize(t)
                             sets    = sets,
                             equip   = (type(r.equip) == 'table') and r.equip or nil,
                             prio    = prio,
+                            key     = type(r.key) == 'string' and r.key or nil,
                             ord     = #list + 1,
                             label   = M.ruleLabel(when, whenAny, cases),
                         };
@@ -6328,6 +6332,17 @@ function M._pinEntriesOf(p)
     return out;
 end
 
+-- No queued unpin callback: replacing a pin also replaces its deadline.
+function M.liveMacroPins(rule, now)
+    local pins = rule.macroPins;
+    if not pins then return nil; end
+    for slot, pin in pairs(pins) do
+        if pin.untilTime and now >= pin.untilTime then pins[slot] = nil; end
+    end
+    if not next(pins) then rule.macroPins = nil; end
+    return rule.macroPins;
+end
+
 -- The pin equip table for a given pin-state, or nil when nothing is in scope.
 -- Split out so tests can pass an explicit state instead of the on-disk file.
 --
@@ -6338,8 +6353,21 @@ end
 -- written LAST, matching both the file's own set order and the engine's
 -- last-writer-wins rule everywhere else.
 local function pinOverlayFor(ps, hits, event)
-    if type(ps) ~= 'table' then return nil; end
-    local equip = nil;
+    local equip, ranks, now;
+    -- Hits are in application order. The last matching pin wins each slot.
+    for rank, rule in ipairs(hits or {}) do
+        if rule.macroPins then
+            now = now or os.clock();
+            local pins = M.liveMacroPins(rule, now);
+            if pins then
+                equip, ranks = equip or {}, ranks or {};
+                for slot, pin in pairs(pins) do
+                    equip[slot], ranks[slot] = pin.name, rank;
+                end
+            end
+        end
+    end
+    if type(ps) ~= 'table' then return equip; end
     for slot, p in pairs(ps) do
         local bestName, bestRank = nil, nil;
         for _, e in ipairs(M._pinEntriesOf(p)) do
@@ -6351,7 +6379,8 @@ local function pinOverlayFor(ps, hits, event)
                 end
             end
         end
-        if bestName ~= nil then
+        -- Saved pins still win at a higher rank. A macro wins ties.
+        if bestName ~= nil and (not ranks or bestRank > (ranks[slot] or -1)) then
             equip = equip or {};
             equip[slot] = bestName;
         end
@@ -8208,6 +8237,7 @@ function M.serializeTriggers(data)
                     action = 'equip = { ' .. table.concat(slots, ', ') .. ' }';
                 end
                 local prio = (tonumber(r.priority) ~= nil) and (', priority = ' .. tostring(r.priority)) or '';
+                if type(r.key) == 'string' then prio = prio .. string.format(', key = %q', r.key); end
                 L[#L + 1] = string.format('        { when = { %s }%s%s, %s%s },',
                     table.concat(conds, ', '), anyStr, casesStr, action, prio);
             end
@@ -8762,6 +8792,111 @@ end
 -- Commands: /dl mode | why | triggers | sets reload   (registered in the LAC
 -- state only, where the mode flags and traces live; the addon copy is silent).
 -- ---------------------------------------------------------------------------
+-- Keep overrides on normalized rules. A new profile or edited trigger file
+-- replaces these objects, so a reordered rule cannot inherit an old pin.
+M.pinRules = ensureLoaded;
+function M.pinCommand(sub, tail)
+    local rules = M.pinRules() or {};
+    local selector, rest = tail:match('^"([^"]+)"%s+(.+)$');
+    if not selector then selector, rest = tail:match('^(%S+)%s+(.+)$'); end
+    local slot, item = (rest or ''):match('^(%S+)%s*(.-)%s*$');
+    local listing = sub == 'pin' and tail == '';
+    local usage = '[dlac] /dl pin <section:rule> <slot> <item> [seconds] | /dl unpin <section:rule> <slot>';
+    if listing then
+        print(usage);
+    else
+        if not slot or (sub == 'pin' and item == '') or (sub == 'unpin' and item ~= '') then
+            print(usage);
+            return;
+        end
+        if not LAC_SLOT_OK[slot:lower()] then
+            print('[dlac] unknown slot: ' .. slot .. ' (use Ring1/Ring2 or Ear1/Ear2 for paired slots)');
+            return;
+        end
+        slot = M.slotLabel(slot);
+        selector = selector:lower();
+    end
+    local section, alias = (selector or ''):match('^([^:]+):(.+)$');
+    alias = alias or selector;
+    local found, id, ambiguous, keyed;
+    for _, event in ipairs(EVENTS) do
+        for i, rule in ipairs(rules[event] or {}) do
+            local key = event .. ':' .. i;
+            if listing then
+                local ref = rule.key and (' ' .. event .. ':' .. rule.key) or '';
+                local line = key .. ref .. ' ' .. rule.label .. ' -> ' .. table.concat(rule.sets or {}, ', ');
+                local now = os.clock();
+                for s, pin in pairs(M.liveMacroPins(rule, now) or {}) do
+                    local left = pin.untilTime and (' ' .. math.ceil(pin.untilTime - now) .. 's') or '';
+                    line = line .. ' [' .. s .. '=' .. pin.name .. left .. ']';
+                end
+                print('[dlac] ' .. line);
+            elseif not section or section == event:lower() then
+                local explicit = rule.key and rule.key:lower() == alias and not alias:match('^%d+$');
+                local match = key:lower() == selector;
+                if not section then
+                    match = rule.label:lower() == alias;
+                    for _, name in ipairs(rule.sets or {}) do
+                        if name:lower() == alias then match = true; end
+                    end
+                    local k, v = next(rule.when);
+                    if k and not next(rule.when, k) and not rule.whenAny and not rule.cases then
+                        if (v == true and k:lower() == alias)
+                            or (type(v) == 'string' and v:lower() == alias) then match = true; end
+                    end
+                end
+                if explicit and not keyed then
+                    found, id, ambiguous, keyed = rule, key, false, true;
+                elseif explicit or (match and not keyed) then
+                    if found then ambiguous = true; end
+                    found, id = rule, key;
+                end
+            end
+        end
+    end
+    if listing then return; end
+    if ambiguous then
+        print('[dlac] ambiguous trigger: ' .. selector .. ' (use an ID from /dl pin)');
+        return;
+    end
+    if not found then print('[dlac] unknown trigger: ' .. selector .. ' (see /dl pin)'); return; end
+    if sub == 'unpin' then
+        if found.macroPins then
+            found.macroPins[slot] = nil;
+            if not next(found.macroPins) then found.macroPins = nil; end
+        end
+        print('[dlac] ' .. id .. ' ' .. slot .. ': temporary pin off');
+        return;
+    end
+    local ok, pool = pcall(function() return require('dlac\\ui\\floatgear').pinCandidates(slot); end);
+    if not ok then print('[dlac] cannot read pin candidates: ' .. tostring(pool)); return; end
+    local function candidate(text)
+        local wanted = (text:match('^"(.+)"$') or text):lower();
+        for _, rec in ipairs(pool) do
+            if rec.Name:lower() == wanted then return rec.Name; end
+        end
+    end
+    -- Prefer a complete item name, including any numeric suffix or +1.
+    local name, seconds = candidate(item);
+    if not name then
+        local prefix, suffix = item:match('^(.+)%s+(%S+)$');
+        if prefix then name = candidate(prefix); end
+        if not name then
+            print('[dlac] ' .. item .. ' is not available for ' .. slot .. ' in the pin menu.');
+            return;
+        end
+        seconds = suffix:match('^%d+%.?%d*$') and tonumber(suffix);
+        if not seconds or seconds <= 0 or seconds == math.huge then
+            print('[dlac] pin duration must be a positive number of seconds.');
+            return;
+        end
+    end
+    found.macroPins = found.macroPins or {};
+    found.macroPins[slot] = { name = name, untilTime = seconds and (os.clock() + seconds) };
+    local duration = seconds and (' for ' .. seconds .. 's') or '';
+    print('[dlac] ' .. id .. ' ' .. slot .. ': pinned ' .. name .. duration);
+end
+
 local function argStart(raw)
     if raw == '/dlac' or string.sub(raw, 1, 6) == '/dlac ' then return 7; end
     if raw == '/dl'   or string.sub(raw, 1, 4) == '/dl '   then return 5; end
@@ -9005,8 +9140,13 @@ if engineActive() then
         -- WHITELIST FIRST, branch second: a new subcommand needs adding HERE as well as
         -- below, or it returns in silence and looks like the command does not exist
         -- (v46's /dl instdiag, an hour lost to exactly this).
-        if sub ~= 'mode' and sub ~= 'why' and sub ~= 'triggers' and sub ~= 'env' and sub ~= 'lock' and sub ~= 'sets' and sub ~= 'profile' and sub ~= 'ls' and sub ~= 'plan' and sub ~= 'prio' and sub ~= 'check' and sub ~= 'debug' and sub ~= 'naked' and sub ~= 'dress' and sub ~= 'disable' and sub ~= 'enable' and sub ~= 'stream' and sub ~= 'claims' then return; end
+        if sub ~= 'mode' and sub ~= 'pin' and sub ~= 'unpin' and sub ~= 'why' and sub ~= 'triggers' and sub ~= 'env' and sub ~= 'lock' and sub ~= 'sets' and sub ~= 'profile' and sub ~= 'ls' and sub ~= 'plan' and sub ~= 'prio' and sub ~= 'check' and sub ~= 'debug' and sub ~= 'naked' and sub ~= 'dress' and sub ~= 'disable' and sub ~= 'enable' and sub ~= 'stream' and sub ~= 'claims' then return; end
         e.blocked = true;
+
+        if sub == 'pin' or sub == 'unpin' then
+            M.pinCommand(sub, table.concat(args, ' ', 2));
+            return;
+        end
 
         if sub == 'claims' then
             -- The Integration surface's WRITE switch (feature\extclaim) -- the

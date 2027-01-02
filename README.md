@@ -223,6 +223,39 @@ or when you or a party member within **10 yalms** starts Protectra or Shellra.
 Default waits for action gear. Include your usual earring in your normal set
 so it goes back on afterward. An instant cast gives DLAC no time to switch.
 
+### Temporary pins in macros
+
+In **Triggers**, edit a rule, give it an optional **Key** such as `fight`, save
+the rule and commit. Use a unique key within each section. Start with a letter
+or underscore and use letters, numbers, underscores or hyphens.
+
+```text
+/dl pin Default:fight Head "Optical Hat" 10
+```
+
+The optional last number is a duration in seconds. This example releases the
+pin after 10 seconds, even if the rule stops matching or the macro is interrupted.
+The clock starts when you issue the command. Positive decimals such as `2.5`
+work too. Run `/dl pin` to see the seconds left.
+
+Omit the duration to keep the pin until you release it. Use
+`/dl unpin Default:fight Head` to release either kind early. Pinning the same
+slot on the same rule again replaces the item and its timer.
+
+Choose an item available in the pin menu. The pin only applies when the rule
+matches. It wins over a saved pin for that same rule. A later matching rule
+with its own pin can still win. Unpinning returns control to the normal gear
+rules on their next pass. Include a replacement in your regular set if you
+want the slot to change back.
+
+Type `/dl pin` to see the loaded rules, their numbers, keys and temporary
+pins. You can use `Default:2` for the second loaded rule, but the number can
+change when you edit the list. A key stays with its rule. A unique key can
+also be used alone. A bare name can match a unique set or simple condition
+such as `Engaged` if no key matches. Use `Section:key` to require an exact
+key. Names ignore case. Quote names containing spaces.
+Temporary pins clear when DLAC reloads the rules, changes jobs or logs out.
+
 ### Modes
 
 A mode is a switch you flip with a button, a key or a macro (`/dl mode TH`).
@@ -363,6 +396,9 @@ you update: your sets, rules and settings live there.
 | `/dl naked`, `/dl dress` | Take everything off and keep it off, then go back to normal |
 | `/dl lock set <name>`, `/dl lock set off` | Wear a set locked, then unlock it |
 | `/dl lock all off` | Release every lock |
+| `/dl pin` | List trigger references and temporary pins |
+| `/dl pin <trigger> <slot> <item> [seconds]` | Pin a piece when that rule matches |
+| `/dl unpin <trigger> <slot>` | Release that temporary pin |
 | `/dl prio` | Show the Claim Priority order |
 | `/dl sync` | Look for new gear in your bags right now |
 | `/dl ls` | Open Lockstyle |

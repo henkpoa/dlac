@@ -21742,6 +21742,102 @@ end)();
         check('CMD4 an unknown subcommand is not blocked', e4.blocked, false);
         check('CMD4b ...and prints nothing',               #said, 0);
 
+        do
+            local prior, float = D.pinRules, package.loaded['dlac\\ui\\floatgear'];
+            package.loaded['dlac\\ui\\floatgear'] = { pinCandidates = function(slot)
+                return slot == 'Head' and { { Name = 'Optical Hat' }, { Name = 'Walahra Turban' }, { Name = 'Hat +1' } } or {};
+            end };
+            local raw = { Default = {
+                { when = { status = 'Engaged' }, set = { 'TP', 'Extra' }, key = 'fight' },
+                { when = { moving = true }, set = 'TP', key = 'run' },
+            }, Midcast = { { when = { name = 'Cure' }, set = 'Healing', key = 'fight' } } };
+            local serialized = D.serializeTriggers(raw);
+            local model = dofile('gear/triggermodel.lua').fromRaw((loadstring or load)(serialized)(), D.canonEvent);
+            check('PIN1 key survives editor roundtrip', model.Default[1].key, 'fight');
+            check('PIN2 key and overlays serialize stably', D.serializeTriggers(model), serialized);
+            local rules = D._normalize(model);
+            D.pinRules = function() return rules; end
+            local a, b = rules.Default[1], rules.Default[2];
+            local function head(hits, ps)
+                return (D._pinOverlayFor(ps, hits, 'Default') or {}).Head;
+            end
+            check('PIN3 command routes', run('/dl pin').blocked, true);
+            check('PIN4 list displays key and index', saidHas('Default:1 Default:fight'), true);
+            run('/dl pin fight head Optical Hat');
+            check('PIN5 ambiguous bare key', saidHas('ambiguous'), true);
+            run('/dl pin Default:Extra head Optical Hat');
+            check('PIN23 scoped keys never fall back to a set', saidHas('unknown trigger'), true);
+            run('/dl pin TP head Optical Hat');
+            check('PIN6 ambiguous set', saidHas('ambiguous'), true);
+            run('/dl pin default:FIGHT head "optical hat"');
+            check('PIN7 canonical name and slot', head({a}), 'Optical Hat');
+            check('PIN8 unmatched', head({b}), nil);
+            check('PIN9 other section untouched', rules.Midcast[1].macroPins, nil);
+            run('/dl pin Default:1 Head Unknown');
+            check('PIN10 bad item preserves previous pin', head({a}), 'Optical Hat');
+            run('/dl pin Default:1 Legs Optical Hat');
+            check('PIN11 wrong slot rejected', saidHas('not available'), true);
+            run('/dl pin Engaged wrong Optical Hat');
+            check('PIN12 invalid slot', saidHas('unknown slot'), true);
+            local savedPins = { Head = { { item = 'Old', scope = { D.pinScopeKey('Default', a.label) } },
+                                         { item = 'Later', scope = { D.pinScopeKey('Default', b.label) } } } };
+            check('PIN13 macro wins same hit', head({a}, savedPins), 'Optical Hat');
+            check('PIN14 later saved hit wins', head({a,b}, savedPins), 'Later');
+            run('/dlac pin Default:2 Head Walahra Turban');
+            check('PIN15 last hit wins', head({a,b}, savedPins), 'Walahra Turban');
+            run('/dl unpin run Head');
+            check('PIN16 unpin leaves sibling', head({a,b}), 'Optical Hat');
+            run('/dl unpin Default:fight Head');
+            check('PIN17 saved pin returns', head({a}, savedPins), 'Old');
+            local clock, now = os.clock, 100;
+            os.clock = function() return now; end
+            run('/dl pin Default:fight Head "Optical Hat" 10');
+            now = 109.9;
+            check('PIN24 timed pin active', head({a}, savedPins), 'Optical Hat');
+            run('/dl pin');
+            check('PIN25 listing rounds remaining time up', saidHas('Optical Hat 1s'), true);
+            now = 110;
+            check('PIN26 saved pin returns at deadline', head({a}, savedPins), 'Old');
+            run('/dl pin Default:fight Head Optical Hat 2.5');
+            now = 111;
+            run('/dl pin Default:1 Head Walahra Turban 4');
+            now = 112.5;
+            check('PIN27 renewal outlives first deadline', head({a}), 'Walahra Turban');
+            for _, bad in ipairs({ '0', '-2', 'oops' }) do
+                run('/dl pin Default:fight Head Optical Hat ' .. bad);
+                check('PIN28 invalid duration ' .. bad, saidHas('positive number'), true);
+            end
+            check('PIN29 invalid duration preserves existing pin', head({a}), 'Walahra Turban');
+            now = 115;
+            check('PIN30 renewed deadline', head({a}), nil);
+            run('/dl pin Default:1 Head Hat +1 1.5');
+            check('PIN31 timed HQ item', head({a}), 'Hat +1');
+            now = 116.5;
+            run('/dl pin');
+            check('PIN32 listing prunes inactive expired pins', saidHas('Hat +1'), false);
+            check('PIN33 fractional deadline', head({a}), nil);
+            run('/dl pin Default:1 Head Optical Hat 8');
+            run('/dl unpin Default:1 Head');
+            check('PIN34 manual release before deadline', head({a}), nil);
+            run('/dl pin Default:1 Head Optical Hat 3');
+            run('/dl pin Default:1 Head Hat +1');
+            now = 130;
+            check('PIN35 untimed replacement cancels deadline', head({a}), 'Hat +1');
+            os.clock = clock;
+            run('/dl pin Engaged head Optical Hat');
+            check('PIN18 status alias', head({a}), 'Optical Hat');
+            model.Default[1], model.Default[2] = model.Default[2], model.Default[1];
+            rules = D._normalize(model);
+            check('PIN19 reload releases temporary pin', head(rules.Default), nil);
+            run('/dl pin Default:fight Head Optical Hat');
+            check('PIN20 explicit key survives reorder', head({rules.Default[2]}), 'Optical Hat');
+            rules.Default[1].key = 'FIGHT';
+            run('/dl unpin Default:fight Head');
+            check('PIN21 duplicate keys refused', saidHas('ambiguous'), true);
+            check('PIN22 no side effect', head({rules.Default[2]}), 'Optical Hat');
+            D.pinRules, package.loaded['dlac\\ui\\floatgear'] = prior, float;
+        end
+
         local e5 = run('/dl lock');
         check('CMD5 /dl lock is owned (blocked)',   e5.blocked, true);
         check('CMD5b ...and reports the lock state', saidHas('locked slots:'), true);

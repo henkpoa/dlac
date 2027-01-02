@@ -44,6 +44,12 @@ local function tip(text)
     if imgui.IsItemHovered() then literalTooltip(text); end
 end
 
+local rosterAccess = 'Put your pet away and stand within 6 yalms of a Stable Master or an available Nomad Moogle in Sky.';
+local skyAccess = 'Island moogles close when their god appears. The Shrine moogle closes when anyone engages Kirin. Each reopens when its boss disappears.';
+local function rosterTip(text)
+    if imgui.IsItemHovered() then literalTooltip(text .. '\n' .. rosterAccess); end
+end
+
 local function button(text, enabled, size)
     if not enabled then imgui.PushStyleVar(ImGuiStyleVar_Alpha, 0.38); end
     local clicked = imgui.Button(text, size or { 0, 0 });
@@ -86,7 +92,7 @@ local function popup(c)
         imgui.InputText('Name##preset', presetName, 16);
         tip('3-15 letters.');
         if button('Rename##preset', not c.readOnly and not c.pending and presetName[1] ~= '') then c.preset(3, presetIndex, presetName[1]); imgui.CloseCurrentPopup(); end
-        imgui.TextColored(dim, 'Changes require the Stable Master.');
+        imgui.TextColored(dim, 'Near a Stable Master or an available\nNomad Moogle in Sky.');
         imgui.EndPopup();
     end
     if renameOpen then imgui.OpenPopup('Rename companion##bst'); renameOpen = false; end
@@ -652,7 +658,9 @@ function M.render(c)
     imgui.TextColored(gold, 'COMPANIONS'); imgui.SameLine();
     if button('Refresh##bst', not c.pending or c.pendingOp == 0xF4) then c.request(0xF0); end
     imgui.SameLine(); imgui.SmallButton('?##bsthelp');
-    tip('Charm > Seal Beast > trade the filled jug to a Stable Master.\nSelect a companion below, then assign it to a roster slot. Use Call Beast in the field.');
+    tip('Charm > Seal Beast > trade the filled jug to a Stable Master in town.\n' ..
+        'Edit or switch rosters on any job. ' .. rosterAccess .. '\n' ..
+        skyAccess .. '\nSelect a companion, assign it to a slot, then use Call Beast as a Beastmaster.');
     if c.readOnly then imgui.TextWrapped('Finish zoning before managing companions.'); end
     if not c.state then
         imgui.TextWrapped(c.pending and 'Loading your Stable...' or c.notice);
@@ -679,13 +687,13 @@ function M.render(c)
     if selectedRoster == nil or selectedRoster == 0 and state.activeRoster ~= 0 then selectedRoster = state.activeRoster; end
     if state.activeRoster == 0 then
         if imgui.RadioButton('Current##roster0', selectedRoster == 0) then selectedRoster = 0; end
-        tip('Your previous lineup is preserved. Choose a roster and use it when ready.');
+        rosterTip('Your previous lineup is preserved. Choose a roster and use it when ready.');
     end
     for index = 1, 3 do
         if index > 1 or state.activeRoster == 0 then imgui.SameLine(); end
         if imgui.RadioButton(slots[index] .. '##roster' .. index, selectedRoster == index) then selectedRoster = index; end
         local saved = state.presets[index];
-        tip(saved and saved.name or 'Roster ' .. slots[index]);
+        rosterTip((saved and saved.name or 'Roster ' .. slots[index]) .. '\nSlot changes save automatically.');
     end
     local editing = selectedRoster ~= 0 and state.presets[selectedRoster] or nil;
     local roster = { roster = editing and editing.roster or state.roster };
@@ -697,13 +705,13 @@ function M.render(c)
     imgui.SameLine();
     if isActive then imgui.TextColored(green, 'Active');
     elseif button('Use roster', not c.readOnly and not c.pending) then c.preset(2, selectedRoster); end
-    tip('The active roster supplies Call Beast slots I, II and III. Switch at a Stable Master.');
+    tip('The active roster supplies Call Beast slots I, II and III.\n' .. rosterAccess .. '\n' .. skyAccess);
     if selectedRoster ~= 0 then
         imgui.SameLine();
         if button('Rename##roster', not c.readOnly and not c.pending) then
             presetIndex, presetOpen, presetName[1] = selectedRoster, true, editing and editing.name or '';
         end
-        tip('Assignments and removals save automatically at the Stable Master.');
+        rosterTip('Rename this roster.');
     end
     imgui.Spacing();
     local stacked = width < px(600);
@@ -728,12 +736,12 @@ function M.render(c)
         local canAssign = state.owned[selected] and not rosterSlot(roster, selected);
         if button('Assign selected##slot', not c.readOnly and not c.pending and canAssign) then assign(slot, selected); end
         local selectedSlot = rosterSlot(roster, selected);
-        tip(canAssign and ('Assign ' .. c.label(selected) .. ' to slot ' .. slots[slot] .. (id ~= 0 and (' in place of ' .. c.label(id)) or '') .. '. At the Stable Master.') or
+        rosterTip(canAssign and ('Assign ' .. c.label(selected) .. ' to slot ' .. slots[slot] .. (id ~= 0 and (' in place of ' .. c.label(id)) or '') .. '.') or
             selectedSlot and ('Already in slot ' .. slots[selectedSlot] .. '. Remove it from that slot first to move it.') or 'Select an available companion in the grid first.');
         if id ~= 0 then
             imgui.SameLine();
             if button('X##remove', not c.readOnly and not c.pending) then assign(slot, 0); end
-            tip('Remove from this roster slot. Your companion stays registered.');
+            rosterTip('Remove from this slot. Your companion stays registered.');
         end
         imgui.EndChild(); imgui.PopID();
     end
@@ -839,7 +847,7 @@ function M.render(c)
             for index = 1, 3 do
                 if index > 1 then imgui.SameLine(); end
                 if button(slots[index] .. '##assign', not c.readOnly and not c.pending, { measure(slots[index]) + 12, actionHeight }) then assign(index, selected); end
-                tip('Assign to slot ' .. slots[index] .. ' in ' .. (editing and editing.name or 'Current') .. ' at the Stable Master.' .. (roster.roster[index] ~= 0 and (' Replaces ' .. c.label(roster.roster[index]) .. '.') or ''));
+                rosterTip('Assign to slot ' .. slots[index] .. ' in ' .. (editing and editing.name or 'Current') .. '.' .. (roster.roster[index] ~= 0 and (' Replaces ' .. c.label(roster.roster[index]) .. '.') or ''));
             end
         end
     else
@@ -860,7 +868,7 @@ function M.render(c)
         for _, capture in ipairs(state.captures) do
             imgui.TextWrapped(c.label(capture.companion));
             if button('Register##jug' .. capture.token, not c.readOnly and not c.pending) then c.register(capture.token); end
-            tip('Keep the jug in your inventory and stand near the Stable Master.');
+            tip('Keep the jug in your inventory and stand within 6 yalms of a Stable Master in town. Sky moogles cannot register jugs.');
         end
     end
     imgui.EndChild();

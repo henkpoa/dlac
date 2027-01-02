@@ -7,6 +7,22 @@ and `view.lua` draws the collection and shared paws. It mounts through the exist
 shared AscensionXI transport and UI host. No private installer is needed for
 a release checkout. Non-AscensionXI packs do not mount it.
 
+## Roster access in Sky
+
+[AscensionXI #1942](https://github.com/henkpoa/AscensionXI/pull/1942)
+checks the nearby moogle and local boss on every roster change. Release the
+server first. DLAC 2027.01.02d adds guidance only. It uses the same F1 and F5
+requests and keeps F3 registration messages specific to city Stable Masters.
+An open window can still receive a refusal after a boss appears.
+
+Run `lua tests/uiscale.lua` for hover text and `lua tests/stable_protocol.lua`
+for refusal messages. From AscensionXI run
+`python tools/bst_playtest/check_protocol.py --dlac <DLAC checkout>`.
+All three passed. Client check pending. Hover Help, Use roster, Assign and
+Register in Stable. With your pet away, switch within six yalms of a Sky
+Nomad Moogle. Keep the tab open through a pull and check the refusal.
+Revert the tooltip commit to restore earlier wording.
+
 ## Family guides
 
 Each of the 67 varieties inherits one of 37 family guides. Hover a card for

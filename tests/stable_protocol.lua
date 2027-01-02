@@ -121,6 +121,23 @@ for _, action in ipairs(actions) do
     tab.render();
     assert(not context.pending and context.state.owned[135], 'management reply must restore the usable snapshot');
 end
+-- Replace the result field in the first page of a real state response.
+local function refusal(action, result)
+    action(); pump(1);
+    local sent = sends[#sends];
+    for page, bytes in ipairs(fixtures.state.frames) do
+        local data = frame(bytes, sent);
+        if page == 1 then data = data:sub(1, 24) .. result .. string.rep('\0', 32 - #result) .. data:sub(57); end
+        receive(data:sub(1, 4) .. string.char(sent[5]) .. data:sub(6));
+    end
+    tab.render();
+    assert(not context.pending and context.state.result == result);
+    return context.notice;
+end
+assert(refusal(function() context.preset(2, 3); end, 'STABLE'):find('Nomad Moogle in Sky', 1, true));
+assert(refusal(function() context.assign(1, 3); end, 'BUSY'):find('pet away', 1, true));
+local jugNotice = refusal(function() context.register(7); end, 'STABLE');
+assert(jugNotice:find('Stable Master in town', 1, true) and not jugNotice:find('Moogle'));
 assert(not client._request(0xF6), 'non-BST cannot request combat clocks');
 context.find(1); pump(1); request = sends[#sends]; assert(request[5] == 0xF4);
 reply(fixtures.habitats, request); tab.render(); assert(context.habitats.rows[1]);
