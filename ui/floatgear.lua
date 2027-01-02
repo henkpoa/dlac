@@ -892,6 +892,12 @@ local function candidatesFor(slot, job, level)
     return out;
 end
 
+-- Macro pins use the same bag, job, level and offhand checks as the menu.
+function M.pinCandidates(slot)
+    S.buildAllEquip();
+    return candidatesFor(slot, S.getPlayerInfo());
+end
+
 -- Footer of the pin menu -- the Teleports menu's Reset position, same words.
 -- (The rest of the remembered-spot code is down by the window, where it is used.)
 local function renderMenuFooter()

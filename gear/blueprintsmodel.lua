@@ -138,6 +138,7 @@ local function sanitizeRule(r)
     if whenAny ~= nil then rule.whenAny = whenAny; end
     if cases ~= nil then rule.cases = cases; end
     if sv ~= nil then rule.set = sv; else rule.equip = equip; end
+    if type(r.key) == 'string' then rule.key = r.key; end
     if tonumber(r.priority) ~= nil then rule.priority = tonumber(r.priority); end
     return rule;
 end
@@ -237,6 +238,7 @@ function M.emitRule(rule, prettyKey)
         action = 'equip = { ' .. table.concat(slots, ', ') .. ' }';
     end
     local prio = (tonumber(rule.priority) ~= nil) and (', priority = ' .. tostring(rule.priority)) or '';
+    if rule.key then prio = prio .. string.format(', key = %q', rule.key); end
     return string.format('when = { %s }%s%s, %s%s', table.concat(conds, ', '), anyStr, casesStr, action, prio);
 end
 

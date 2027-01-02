@@ -114,6 +114,7 @@ function M.fromRaw(raw, canonEvent)
                         cases = cases,
                         set = sv,
                         equip = (type(r.equip) == 'table') and r.equip or nil,
+                        key = type(r.key) == 'string' and r.key or nil,
                         priority = tonumber(r.priority),
                     };
                 end

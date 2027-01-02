@@ -429,7 +429,7 @@ local trig = {
     _addReady = 1,        -- the Pet-Ready cascade's (engine v179)
     _condDrill = false,   -- no-BeginMenu fallback: which drill-down is open --
                           -- false closed, else its CASCADES kind (truthy = open)
-    addValText = { '' }, addValNum = { 0 }, addSet = nil, addPrio = { 0 }, _openAdd = false,
+    addValText = { '' }, addValNum = { 0 }, addSet = nil, addPrio = { 0 }, addKey = { '' }, _openAdd = false,
     addNote = nil, addSwap = nil,   -- "the & leg replaced X with Y" + the swap behind it,
                                     -- so the replace is never silent (see pushCond)
     addCases = {},   -- the rule builder's second tier (issue #127): a list of
@@ -2422,6 +2422,7 @@ local function renderTrigRuleBox(h, i, r, setNames, colX)
         end
     end
 
+    if r.key then imgui.TextColored(COL_DIM, 'Key: ' .. r.key); end
     -- controls row: prio (dim = automatic, gold = custom) + edit + remove.
     -- The auto-priority chip must show the number the ENGINE derives: it scans
     -- BOTH legs (`when` AND `whenAny`), so a rule whose highest-tier condition
@@ -3555,6 +3556,25 @@ local function renderTrigAddPopup()
         imgui.SameLine(0, 6);
         imgui.TextColored(COL_DIM, '(keeps its inline equip)');
     end
+    imgui.TextColored(COL_DIM, 'Key (optional)');
+    imgui.SameLine(0, 4);
+    imgui.PushItemWidth(130); imgui.InputText('##trgkey', trig.addKey, 48); imgui.PopItemWidth();
+    if imgui.IsItemHovered() then
+        imgui.SetTooltip('Use this rule in a macro: /dl pin ' .. h .. ':mykey Head "Optical Hat"');
+    end
+    local key = trig.addKey[1];
+    local keyError;
+    if key ~= '' then
+        if not key:match('^[%a_][%w_%-]*$') then
+            keyError = 'Start the key with a letter or underscore. Use letters, numbers, underscores or hyphens.';
+        elseif not bpEditing then
+            for i, other in ipairs(trig.data[h] or {}) do
+                if i ~= trig.editIdx and other.key and other.key:lower() == key:lower() then
+                    keyError = 'That key is already in use in ' .. h .. '.';
+                end
+            end
+        end
+    end
     imgui.SameLine(0, 8); imgui.TextColored(COL_DIM, 'prio (0 = auto)'); imgui.SameLine(0, 3);
     imgui.PushItemWidth(52); imgui.InputInt('##trgaddprio', trig.addPrio, 0); imgui.PopItemWidth();
     imgui.SameLine(0, 8);
@@ -3563,13 +3583,22 @@ local function renderTrigAddPopup()
     -- Case 1 counts: in box mode an empty body box is an empty case like any other.
     local emptyCase = hasEmptyCase(trig.addCases)
         or (#trig.addCases > 0 and #trig.addConds == 0);
-    local can = (#trig.addConds > 0) and (trig.addSet ~= nil or trig._editEquip ~= nil) and not emptyCase;
+    local can = (#trig.addConds > 0) and (trig.addSet ~= nil or trig._editEquip ~= nil) and not emptyCase and not keyError;
     if imgui.Button((editing and 'Save rule' or 'Add rule') .. '###trgaddgo', { 0, 0 }) and can then
         local when, whenAny, cases = buildRuleShape(trig.addConds, trig.addBodyOp, trig.addCases);
         local rule = { when = when };                   -- serializer canonicalizes (oldest-form-first + guard)
         if whenAny ~= nil then rule.whenAny = whenAny; end
         if cases ~= nil then rule.cases = cases; end
-        if trig.addSet ~= nil then rule.set = trig.addSet;
+        if key ~= '' then rule.key = key; end
+        if trig.addSet ~= nil then
+            local prior = bpEditing and bpUI.lib[trig._bpEdit].rule or (trig.data[h] or {})[trig.editIdx];
+            if prior and type(prior.set) == 'table' then
+                rule.set = {};
+                for i, name in ipairs(prior.set) do rule.set[i] = name; end
+                rule.set[1] = trig.addSet;
+            else
+                rule.set = trig.addSet;
+            end
         else rule.equip = trig._editEquip; end         -- editing an inline-equip rule: keep its payload
         if (tonumber(trig.addPrio[1]) or 0) > 0 then rule.priority = trig.addPrio[1]; end
         if bpEditing then
@@ -3596,7 +3625,8 @@ local function renderTrigAddPopup()
         imgui.CloseCurrentPopup();
     end
     if not can then
-        if emptyCase then
+        if keyError then imgui.TextColored(COL_DIM, keyError);
+        elseif emptyCase then
             imgui.TextColored(COL_DIM, 'A case has no conditions yet -- add one, or delete the case.');
         else
             imgui.TextColored(COL_DIM, 'Add at least one condition and pick a set.');
@@ -4193,6 +4223,7 @@ local function bpEdit(index)
     -- case's split note (an empty-body rule seats its first case as case 1).
     trig.addConds, trig.addCases, trig.addBodyOp, trig.addNote = loadCases(e.rule);
     trig.addSet = (type(e.rule.set) == 'table') and e.rule.set[1] or e.rule.set;
+    trig.addKey[1] = e.rule.key or '';
     trig.addPrio[1] = e.rule.priority or 0;
     trig.addSwap = nil;
     trig._addDef = 1; trig.addValText[1] = ''; trig._addValSel = nil;
@@ -5792,6 +5823,7 @@ function M.render(job, level)
             -- 4th return = a promoted case's split note (empty-body rules).
             trig.addConds, trig.addCases, trig.addBodyOp, trig.addNote = loadCases(r);
             trig.addSet = (type(r.set) == 'table') and r.set[1] or r.set;   -- builder edits ONE set; extras stay on the rule
+            trig.addKey[1] = r.key or '';
             trig.addPrio[1] = r.priority or 0;
             trig.addSwap = nil;
             trig._addDef = 1; trig.addValText[1] = ''; trig._addValSel = nil;
@@ -5799,6 +5831,7 @@ function M.render(job, level)
             trig._openAdd = true;
         end
         if imgui.Button('+ Add rule##trgadd_' .. h, { 0, require('dlac\\ui\\uiscale').px(28) }) then
+            trig.addKey[1] = '';
             trig.addFor = h; trig.addConds = {}; trig.addCases = {}; trig.addBodyOp = '&'; trig._addDef = 1;
             trig.addNote, trig.addSwap = nil, nil;
             trig.addValText[1] = ''; trig._addValSel = nil; trig.addSet = nil; trig.addPrio[1] = 0;
