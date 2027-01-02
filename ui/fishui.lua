@@ -506,7 +506,6 @@ local function renderForecast(model, setup, db, fid, state, availW, oc)
     local f = db.fish[fid];
     local all = model.rows(db, fcalc, fid, setup);
     local rows = state.showAllIso and all or highlights(all);
-    imgui.Spacing();
     if f.item then
         coloredLine(COL_TEXT, model.itemNote(fid, f, setup.rodId));
         coloredLine(COL_DIM, 'Separate item roll. No Fishing Points or skill-ups.');
@@ -534,7 +533,7 @@ local function renderForecast(model, setup, db, fid, state, availW, oc)
         if imgui.Button(label .. '##isomore') then state.showAllIso = not state.showAllIso; end
     end
     coloredLine(COL_DIM, f.item and 'Roll' or 'Share');
-    imgui.SameLine(72); coloredLine(COL_DIM, 'Water');
+    imgui.SameLine(80); coloredLine(COL_DIM, 'Water');
     imgui.SameLine(x); coloredLine(COL_DIM, 'Bait');
     for i = 1, nShow do
         local r = rows[i];
@@ -542,7 +541,7 @@ local function renderForecast(model, setup, db, fid, state, availW, oc)
         local multi = r.share and r.quantity > 1 and (' x1-' .. r.quantity) or '';
         local bait = r.baitName .. multi;
         local value = r.item and 'Item' or r.blocked and 'Locked' or r.share and string.format('%.1f%%', r.share) or '--';
-        local short = fit(place, x - 82);
+        local short = fit(place, x - 90);
         imgui.PushID('iso' .. i);
         local picked = imgui.Selectable('##isorow', false, (ImGuiSelectableFlags_None or 0), { 0, 20 });
         if imgui.IsItemClicked(1) and type(imgui.SetClipboardText) == 'function' then
@@ -567,9 +566,9 @@ local function renderForecast(model, setup, db, fid, state, availW, oc)
             imgui.SetTooltip(esc(table.concat(tip, '\n')));
         end
         if picked and _fwok then fw.setTarget(fid, r.bait); end
-        imgui.SameLine(2);
+        imgui.SameLine(8);
         coloredLine(r.blocked and COL_ERR or r.share == 100 and COL_GOLD or COL_TEXT, value);
-        imgui.SameLine(72);
+        imgui.SameLine(80);
         coloredLine(COL_TEXT, short);
         imgui.SameLine(x);
         coloredLine(owned(oc, r.bait) and GREEN_OWNED or COL_TEXT, fit(bait, availW - x - (r.mob and 34 or 6)));
@@ -698,16 +697,27 @@ function M.renderTargetBody(deps, availW)
             end
             eff = beforeRod + fcalc.rodSkill(selected);
         end
-        imgui.Spacing();
-        imgui.TextColored(COL_GOLD, esc(f.n));
-        imgui.SameLine(0, 10);
+        local active = model and tgtId == fid;
+        if not active then
+            imgui.Spacing();
+            imgui.TextColored(COL_GOLD, esc(f.n));
+            imgui.SameLine(0, 10);
+        end
         local skCol = (eff >= (f.sk or 0)) and GREEN_OWNED or COL_WARN;
         if rules ~= nil and not fcalc.canHook(f, eff) then skCol = COL_ERR; end
         if model then
             local suffix = current and string.format(' (you: %d)', eff) or ' (skill pending)';
-            coloredLine(skCol, f.item and 'item draw' or ('skill ' .. (f.sk or 0) .. suffix));
+            local skillText = f.item and 'item draw' or ('skill ' .. (f.sk or 0) .. suffix);
+            local sizeText = ((f.sz or 0) == 1 and 'LARGE' or 'small') .. (f.leg and ', LEGENDARY' or '');
+            -- Keep the five water rows visible at the initial 580 x 400 size.
+            -- Leave room after Clear and wrap long names or larger fonts.
+            if active and q == '' and imgui.CalcTextSize('target: ' .. tostring(tgtName)
+                    .. 'Clear' .. skillText .. sizeText) + 48 <= availW then
+                imgui.SameLine(0, 16);
+            end
+            coloredLine(skCol, skillText);
             imgui.SameLine(0, 10);
-            coloredLine(COL_DIM, ((f.sz or 0) == 1 and 'LARGE' or 'small') .. (f.leg and ', LEGENDARY' or ''));
+            coloredLine(COL_DIM, sizeText);
         else
             imgui.TextColored(skCol, string.format('skill %d (you: %d)', f.sk or 0, eff));
             imgui.SameLine(0, 10);

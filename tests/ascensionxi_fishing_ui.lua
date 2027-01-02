@@ -323,6 +323,8 @@ fu.render(deps, 420);
 check('compact panel shows active gear', has('Sabiki Rig'), true);
 check('compact panel keeps the shelf and switches folded', not has('Angler') and #boxes == 0, true);
 selectFish('Sandfish');
+check('active target keeps its name', has('target: Sandfish'), true);
+check('active target name only appears once', select(2, all():gsub('Sandfish', '')), 1);
 check('timer penalty visible without expanding', has('10s less time'), true);
 check('multiple catches visible', has('Sabiki Rig x1-2'), true);
 check('skill detail stays folded', has('no skill-ups'), false);

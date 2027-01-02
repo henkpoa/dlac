@@ -1,6 +1,6 @@
 # AscensionXI Fishing Gear
 
-Version 2027.01.02a. Under Gear Helpers > Fishing Gear open Target fish.
+Version 2027.01.02b. Under Gear Helpers > Fishing Gear open Target fish.
 For AXI, spots are ordered by share among eligible fish in stocked
 ordinary waters. The UI previews the selected rod once with the best
 owned fishing outfit. Without a selected owned rod it previews the first
@@ -25,6 +25,17 @@ see the warning. Test **Compare rods**, **Skill-ups and points** and
 clearing the target at 420 and 760 pixels wide. Right-click a row to
 copy its zone and water URL for the wiki map. The link needs the website
 update in [AXI #1838](https://github.com/henkpoa/AscensionXI/pull/1838).
+
+Local client check on January 2, 2027 at 1440 x 900 in Windurst Walls
+with Fishing 50 and Fish Idle off. Run `/dl fish target Sandfish` and
+`/dl fish find`. With both rods and both baits present, the helper
+selected Carbon and Sabiki. The initial 580 x 400 window now shows all
+five waters and the wiki hint. The previous build repeated the target
+name and clipped row five. Remove Carbon and Sabiki from the test bags
+and retarget. Composite showed the orange ten-second warning with Worm
+Lure. The table still showed unowned Sabiki in grey. This tested the
+target window and gear selection. Actual casts and manual controls
+remain to be checked.
 
 `servers/ascensionxi/modules/fishing/forecast.lua` implements the normal
 weighted candidate draw from `src/map/utils/fishingutils.cpp`. The
